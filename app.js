@@ -586,10 +586,18 @@ function say(msg){const a=$('#announce');a.textContent='';clearTimeout(announceT
 // A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 / person".
 function spoken(v,ds=cur){
  if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
- const unit=ds.fmt==='money'?ds.unit.replace(/^US\$\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
- // "1.46G" / "$30.77T" read badly aloud: say large numbers in words.
- const big=[[1e12,'trillion'],[1e9,'billion'],[1e6,'million']].find(([n])=>Math.abs(v)>=n);
- const num=(ds.fmt==='compact'||ds.fmt==='money')&&big?`${ds.fmt==='money'?'$':''}${+(v/big[0]).toFixed(2)} ${big[1]}`:fmt(v,ds);
+ let unit=ds.fmt==='money'?ds.unit.replace(/^US\$\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
+ unit=unit.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
+ // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
+ if(v===1)unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+ let num;
+ if(ds.fmt==='compact'||ds.fmt==='money'){
+  // Say amounts in words ("1.46 billion", "$30.77 trillion") or in full ("796,682"), never "797k" / "1.46G".
+  // The scale is picked after rounding, so 999,999,999 is "1 billion", not "1000 million".
+  const r=n=>+(v/n).toFixed(2), sc=[[1e12,'trillion'],[1e9,'billion'],[1e6,'million']].find(([n])=>Math.abs(r(n))>=1);
+  num=(ds.fmt==='money'?(v<0?'-$':'$'):'')+(sc?`${Math.abs(r(sc[0]))} ${sc[1]}`:d3.format(',')(Math.round(Math.abs(v))));
+  if(ds.fmt!=='money'&&v<0)num='-'+num;
+ }else num=fmt(v,ds);
  return unit?`${num} ${unit}`:num;
 }
 // `announce` is true only for a user's own selection (click, table, search), so a
