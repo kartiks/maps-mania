@@ -55,8 +55,9 @@ only re-checks the source in the background for newer data.
   sample values per dataset, so a truncated download cannot slip through.
 - Browser behaviour: render from `wb/<dataset>.json` → background check of
   api.worldbank.org for recent years only (record's latest year − 6 → current
-  year), at most once per 12 h per dataset → if any value differs, update in
-  place and keep only those recent-year values as a patch in `localStorage`
+  year), at most once per 12 h per dataset → if any value differs (beyond
+  float rounding), update in place and add just the differing values to a
+  patch in `localStorage`
   (`mm-wb4-<dataset>`), applied over the file while it is newer than the
   file's `fetchedAt`. The check is rejected if the API covers fewer than 80%
   of the countries the record has for those years. Older `mm-wb3-*` full

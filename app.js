@@ -170,9 +170,8 @@ function drawMap(){
  g.append('path').attr('class','ocean');
  g.append('path').attr('class','graticule');
  dotLayer=g.append('g').attr('class','dots');
- zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
- svg.on('wheel.hint',e=>{if(!globeView&&!(e.ctrlKey||e.metaKey))flashZoomHint()});
- $('#map').style.minHeight='0'; // the SVG now sets the height
+ zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).wheelDelta(zoomWheelDelta).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
+ svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
   .on('click',(e,d)=>selectCountry(d.id,d.properties.name));
@@ -183,7 +182,9 @@ function drawMap(){
 // wheel scrolls the page and Ctrl/⌘+wheel zooms (a trackpad pinch sends
 // ctrlKey, so it zooms too). On touch, one finger scrolls the page and two
 // fingers pan/zoom the map.
-const zoomFilter=e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):e.type.startsWith('touch')?e.touches.length>1:!e.button;
+const zoomFilter=e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):e.type.startsWith('touch')?e.touches.length>1:(!e.button&&!e.ctrlKey);
+const isPinch=e=>e.ctrlKey&&e.deltaMode===0&&Math.abs(e.deltaY)<50; // trackpad pinch: small pixel deltas
+const zoomWheelDelta=e=>-e.deltaY*(e.deltaMode===1?.05:e.deltaMode?1:.002)*(isPinch(e)?10:1);
 let zoomHintT;function flashZoomHint(){const h=$('#zoomHint');if(!h)return;h.classList.add('show');clearTimeout(zoomHintT);zoomHintT=setTimeout(()=>h.classList.remove('show'),1200)}
 let globeView=false,gRot=[-30,-15],globeK=1;
 let globeQueued=false;
@@ -192,7 +193,7 @@ function fitProjection(spin){
  const box=$('#map'); const W=Math.max(280,Math.round(box.clientWidth||960));
  let H;
  if(globeView)H=Math.round(Math.min(600,Math.max(W*0.6,Math.min(W,440))));
- else{const b=d3.geoPath(d3.geoNaturalEarth1().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(200,b[1][1]-b[0][1]+4)))}
+ else{const b=d3.geoPath(d3.geoNaturalEarth1().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(120,b[1][1]-b[0][1]+4)))}
  mapW=W; mapH=H;
  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
  let proj;
@@ -276,14 +277,16 @@ async function revalidate(ds){
   // Truncation guard: the API must cover most of the countries the record has for the same years.
   const had=new Set(ys.filter(y=>y>=from).flatMap(y=>[...byYear[y].keys()]));
   if(Object.keys(fresh).length<.8*had.size)throw new Error(`incomplete API response (${Object.keys(fresh).length} of ${had.size} countries)`);
-  let changes=0; for(const [iso,v] of Object.entries(fresh))for(const [y,n] of Object.entries(v))if(byYear[y]?.get(iso)!==n)changes++;
+  const same=(a,b)=>a!=null&&Math.abs(a-b)<=1e-9*Math.max(Math.abs(a),Math.abs(b))+1e-9;
+  const diff={}; let changes=0;
+  for(const [iso,v] of Object.entries(fresh))for(const [y,n] of Object.entries(v))if(!same(byYear[y]?.get(iso),n)){(diff[iso]=diff[iso]||{})[y]=n;changes++}
   const now=new Date().toISOString();
   if(!changes){writeStored(WB_KEY+ds.id,{...(stored||{}),checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
-  writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,from,countries:fresh});
-  ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,fresh)},'saved record + World Bank refresh');
+  writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(stored?.countries,diff)});
+  ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh');
   if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=(wasLatest||!yearTouched)?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=year;
-   applyYear();
-   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`)}
+   applyYear()}
+  setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`);
  }catch(e){
   setDsStatus(ds,`📦 Showing saved record — update check unavailable (${e.message}).`);
  }finally{revalidating.delete(ds.id)}
@@ -332,8 +335,8 @@ async function revalidatePoints(ds){
   if(add.length){
    const merged=[...st0.events,...add]; ingestPoints(ds.id,merged,'live refresh',new Date().toISOString());
    try{localStorage.setItem('mm-pt3-'+ds.id,JSON.stringify({fetchedAt:PT[ds.id].meta.fetchedAt,events:merged}))}catch(e){}
-   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(wasLatestPt||!yearTouched){year=+sl.max} sl.value=year; $('#yearLabel').textContent=year; applyYear();
-   setDsStatus(ds,`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`)}
+   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(wasLatestPt||!yearTouched){year=+sl.max} sl.value=year; $('#yearLabel').textContent=year; applyYear()}
+   setDsStatus(ds,`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`);
   }else setDsStatus(ds,`✅ Point record is up to date — ${st0.meta.count} ${ds.ptCount||'points'}, checked just now.`);
  }catch(e){ setDsStatus(ds,`📦 Showing saved record — live check unavailable (${e.message}).`); }
 }
@@ -495,10 +498,12 @@ function renderDatasetList(cat=curCat,q=($('#dsSearch')?.value||'').trim().toLow
 $$('#catPills .pill').forEach(p=>p.onclick=()=>{$$('#catPills .pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');curCat=p.dataset.cat;renderDatasetList()});
 $('#dsSearch').addEventListener('input',()=>renderDatasetList());
 // Country search: alias → exact name → ISO code → name prefix → word prefix → substring.
-const COUNTRY_ALIAS={usa:'USA',us:'USA',america:'USA','united states':'USA',uk:'GBR',britain:'GBR','great britain':'GBR',england:'GBR',uae:'ARE',emirates:'ARE',drc:'COD','dr congo':'COD',russia:'RUS',korea:'KOR','south korea':'KOR','north korea':'PRK',czechia:'CZE','ivory coast':'CIV',"cote d'ivoire":'CIV',"côte d'ivoire":'CIV',burma:'MMR',holland:'NLD',eswatini:'SWZ',tanzania:'TZA',bahamas:'BHS',serbia:'SRB',macedonia:'MKD','north macedonia':'MKD',kosovo:'XKX',palestine:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN'};
-function findCountry(raw){const q=raw.trim().toLowerCase();if(!q||!geo)return null;const fs=geo.features,nm=f=>f.properties.name.toLowerCase(),byId=id=>fs.find(f=>f.id===id);
+const COUNTRY_ALIAS={usa:'USA',us:'USA',america:'USA','united states':'USA',uk:'GBR',britain:'GBR','great britain':'GBR',england:'GBR',uae:'ARE',emirates:'ARE',drc:'COD','dr congo':'COD',russia:'RUS',korea:'KOR','south korea':'KOR','north korea':'PRK',czechia:'CZE','ivory coast':'CIV',"cote d'ivoire":'CIV',"côte d'ivoire":'CIV',burma:'MMR',holland:'NLD',eswatini:'SWZ',tanzania:'TZA',bahamas:'BHS',serbia:'SRB',macedonia:'MKD','north macedonia':'MKD',kosovo:'XKX',palestine:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN','republic of the congo':'COG','congo-brazzaville':'COG','congo-kinshasa':'COD',
+ // too small for this 1:110m map — '' means "not on the map" so they don't match a look-alike (Dominica ≠ Dominican Republic)
+ dominica:'',singapore:'',bahrain:'',maldives:'',mauritius:'',seychelles:'',barbados:'',grenada:'',tonga:'',samoa:'',andorra:'',monaco:'','san marino':'',liechtenstein:'',nauru:'',tuvalu:'',kiribati:'',palau:''};
+function findCountry(raw){const q=raw.trim().toLowerCase();if(!q||!geo||COUNTRY_ALIAS[q]==='')return null;const fs=geo.features,nm=f=>f.properties.name.toLowerCase(),byId=id=>fs.find(f=>f.id===id);
  return (COUNTRY_ALIAS[q]&&byId(COUNTRY_ALIAS[q]))||fs.find(f=>nm(f)===q)||(q.length===3&&byId(q.toUpperCase()))||fs.find(f=>nm(f).startsWith(q))||fs.find(f=>nm(f).split(/[\s-]+/).some(w=>w.startsWith(q)))||fs.find(f=>nm(f).includes(q))||null}
-function runSearch(e){const f=findCountry(e.target.value);e.target.classList.toggle('nomatch',!!e.target.value.trim()&&!f);if(f)selectCountry(f.id,f.properties.name)}
+function runSearch(e){const f=findCountry(e.target.value),miss=!!e.target.value.trim()&&!f;e.target.classList.toggle('nomatch',miss);e.target.title=miss?(COUNTRY_ALIAS[e.target.value.trim().toLowerCase()]===''?'Too small to show on this map':'No country matches'):'';if(f)selectCountry(f.id,f.properties.name)}
 $('#search').addEventListener('change',runSearch);
 $('#search').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(geo?.features.some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
 $('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=year;scheduleApplyYear()});
