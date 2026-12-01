@@ -52,7 +52,7 @@ const AGG = new Set('AFE AFW ARB CEB CSS EAP EAR EAS ECA ECS EMU EUU FCV HIC HPC
 async function fetchIndicator(code) {
   const countries = {}; let page = 1, pages = 1;
   do {
-    const [meta, rows] = await getJson(`https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&per_page=1000&page=${page}&date=1960:2025`);
+    const [meta, rows] = await getJson(`https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&per_page=1000&page=${page}&date=1960:${new Date().getFullYear()}`);
     pages = meta.pages;
     for (const row of rows || []) {
       if (!row.countryiso3code || row.countryiso3code.length !== 3 || AGG.has(row.countryiso3code) || row.value == null || !isFinite(+row.value)) continue;
