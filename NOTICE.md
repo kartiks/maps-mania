@@ -21,6 +21,7 @@ own terms. Detailed provenance per dataset is in `data/README.md`.
 | Median age | same | UN DESA Population Division, World Population Prospects 2024 (CC BY 3.0 IGO), as processed by Our World in Data (CC BY 4.0). |
 | Lake counts | same | HydroLAKES v1.0, Messager, M.L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016), *Nature Communications* 7:13603 — CC BY 4.0 (HydroSHEDS). |
 | Dinosaur localities | same | Paleobiology Database (paleobiodb.org) — CC BY 4.0. |
+| Mammal species | same | Mammal Diversity Database v2.5 (2026), American Society of Mammalogists, doi:10.5281/zenodo.21654811 — CC BY 4.0. |
 | Other curated snapshots | `data/curated-extra.js`, `data/points.js` | Rounded figures and lists compiled from the publishers cited in `data/README.md` and on the site's Sources section (ICO, FAOSTAT, OIV, Kirin, Ethnologue, IUCN Red List, BirdLife, Smithsonian GVP, IANA, WorldStandards, UN-OHRLLS, nobelprize.org, Olympedia, UNESCO WHC, Freedom House, JuriGlobe, CIA Factbook, IAEA PRIS, UN WUP, ACI, Meteoritical Society, Commonwealth Secretariat, EU/NATO/BRICS/OPEC/G20). Each publisher's terms apply to its figures. |
 
 If you reuse the data, keep these attributions.
