@@ -71,6 +71,8 @@ for f in world["features"]:
     # The base file uses "CS-KM" for Kosovo (World Bank uses XKX) and a shared
     # "-99" for both Somaliland and Northern Cyprus, which collide in lookups.
     f["id"] = ID_FIX.get(f["properties"]["name"], f["id"])
+    if f["id"] == "PSE":  # the base file calls it "West Bank"; the data (World Bank PSE, Factbook) cover West Bank + Gaza
+        f["properties"]["name"] = "Palestine"
 assert found, "IND feature not found in world.geo.json"
 ids = [f["id"] for f in world["features"]]
 assert len(ids) == len(set(ids)), "duplicate feature ids in world.geo.json"

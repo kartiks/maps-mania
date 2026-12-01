@@ -1,0 +1,26 @@
+# Third-party data and software
+
+The code in this repository is MIT-licensed (see `LICENSE`). The data files and
+the vendored library below are **not** covered by that licence; each keeps its
+own terms. Detailed provenance per dataset is in `data/README.md`.
+
+## Software
+| What | Where | Licence |
+|---|---|---|
+| D3 v7.9.0 (Mike Bostock and contributors) | `vendor/d3-7.9.0.min.js` | ISC — `vendor/d3-LICENSE` |
+| Fraunces and Outfit fonts | loaded from Google Fonts, not bundled | SIL Open Font License 1.1 |
+
+## Data bundled in this repository
+| Data | Files | Source and licence |
+|---|---|---|
+| World Development Indicators | `data/wb/*.json` | World Bank — CC BY 4.0. Attribution: "World Bank, World Development Indicators". |
+| World boundaries | `data/world.geo.json` | Natural Earth (public domain), via johan/world.geo.json. India's outline replaced as below. |
+| India official outline | `data/india-states-official.geojson`, India in `data/world.geo.json` | MIT — AbhinavSwami28/india-official-geojson (uses india-in-data/kashmir and Subhash9325/GeoJson-Data-of-Indian-States). |
+| M6.0+ earthquakes | `data/earthquakes.json` | U.S. Geological Survey, ANSS Comprehensive Catalog — public domain. |
+| Highest point, coastline | `data/curated-sourced.json` → `data/curated-extra.js` | CIA World Factbook (public domain), via factbook/factbook.json (CC0). |
+| Median age | same | UN DESA Population Division, World Population Prospects 2024 (CC BY 3.0 IGO), as processed by Our World in Data (CC BY 4.0). |
+| Lake counts | same | HydroLAKES v1.0, Messager, M.L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016), *Nature Communications* 7:13603 — CC BY 4.0 (HydroSHEDS). |
+| Dinosaur localities | same | Paleobiology Database (paleobiodb.org) — CC BY 4.0. |
+| Other curated snapshots | `data/curated-extra.js`, `data/points.js` | Rounded figures and lists compiled from the publishers cited in `data/README.md` and on the site's Sources section (ICO, FAOSTAT, OIV, Kirin, Ethnologue, IUCN Red List, BirdLife, Smithsonian GVP, IANA, WorldStandards, UN-OHRLLS, nobelprize.org, Olympedia, UNESCO WHC, Freedom House, JuriGlobe, CIA Factbook, IAEA PRIS, UN WUP, ACI, Meteoritical Society, Commonwealth Secretariat, EU/NATO/BRICS/OPEC/G20). Each publisher's terms apply to its figures. |
+
+If you reuse the data, keep these attributions.
