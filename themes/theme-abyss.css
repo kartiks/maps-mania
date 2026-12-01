@@ -57,3 +57,5 @@ body .honest{background:rgba(80,55,5,.5);border-color:#e9a13b;color:#ffd9a0}
 body footer{background:rgba(2,13,24,.85);color:#9cc2dd}
 body footer a{color:#4de3ff}
 body ::selection{background:rgba(77,227,255,.4)}
+body :focus-visible{outline-color:#4de3ff}
+body .detail .intro{color:#9cc2dd}

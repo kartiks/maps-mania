@@ -15,26 +15,14 @@
  * same files from the official bulk download instead:
  *   python3 scripts/build-snapshot-from-wdi.py WDI_CSV.zip
  */
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const INDICATORS = {
-  population: 'SP.POP.TOTL', density: 'EN.POP.DNST', birthRate: 'SP.DYN.CBRT.IN',
-  lifeExpect: 'SP.DYN.LE00.IN', gdp: 'NY.GDP.MKTP.CD', gdpCap: 'NY.GDP.PCAP.CD',
-  gdpGrowth: 'NY.GDP.MKTP.KD.ZG', unemployment: 'SL.UEM.TOTL.ZS', literacy: 'SE.ADT.LITR.ZS',
-  internet: 'IT.NET.USER.ZS', urban: 'SP.URB.TOTL.IN.ZS', forest: 'AG.LND.FRST.ZS',
-  renewable: 'EG.FEC.RNEW.ZS', co2: 'EN.GHG.CO2.PC.CE.AR5', rainfall: 'AG.LND.PRCP.MM',
-  popGrowth: 'SP.POP.GROW', fertility: 'SP.DYN.TFRT.IN',
-  electricity: 'EG.ELC.ACCS.ZS', mobiles: 'IT.CEL.SETS.P2',
-  childMort: 'SH.DYN.MORT', elderly: 'SP.POP.65UP.TO.ZS',
-  undernourish: 'SN.ITK.DEFC.ZS', gini: 'SI.POV.GINI',
-  military: 'MS.MIL.XPND.GD.ZS', tourism: 'ST.INT.ARVL',
-  protected: 'ER.LND.PTLD.ZS', eduSpend: 'SE.XPD.TOTL.GD.ZS',
-  rdSpend: 'GB.XPD.RSDV.GD.ZS', ageDep: 'SP.POP.DPND',
-  broadband: 'IT.NET.BBND.P2', foodProd: 'AG.PRD.FOOD.XD',
-  trade: 'NE.TRD.GNFS.ZS', maternal: 'SH.STA.MMRT',
-  femaleLabor: 'SL.TLF.CACT.FE.ZS',
-};
+// Dataset ids, indicator codes and the aggregate blocklist live in one file,
+// shared with scripts/build-snapshot-from-wdi.py and checked against app.js
+// by scripts/check-data.mjs.
+const LIST = JSON.parse(readFileSync(new URL('../data/wb/indicators.json', import.meta.url), 'utf8'));
+const INDICATORS = LIST.indicators;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function getJson(url, tries = 4) {
   for (let i = 0; i < tries; i++) {
@@ -46,9 +34,9 @@ async function getJson(url, tries = 4) {
   }
   throw new Error(`World Bank API unreachable for ${url} — keep the existing snapshot, or use the bulk-download builder (see header).`);
 }
-// Exact aggregate code list from WDI WDICountry.csv (rows with no Region).
-// Indicator responses can't be trusted for region info, so filter by code.
-const AGG = new Set('AFE AFW ARB CEB CSS EAP EAR EAS ECA ECS EMU EUU FCV HIC HPC IBD IBT IDA IDB IDX LAC LCN LDC LIC LMC LMY LTE MEA MIC MNA NAC OED OSS PRE PSS PST SAS SSA SSF SST TEA TEC TLA TMN TSA TSS UMC WLD'.split(' '));
+// Aggregates (WDICountry.csv rows with no Region). Indicator responses can't
+// be trusted for region info, so filter by code.
+const AGG = new Set(LIST.aggregates);
 async function fetchIndicator(code) {
   const countries = {}; let page = 1, pages = 1;
   do {
@@ -62,17 +50,34 @@ async function fetchIndicator(code) {
   } while (page <= pages);
   return countries;
 }
-mkdirSync(new URL('../data/wb/', import.meta.url), { recursive: true });
+const wbFile = name => new URL(`../data/wb/${name}`, import.meta.url);
+mkdirSync(wbFile(''), { recursive: true });
+const manifest = existsSync(wbFile('manifest.json')) ? JSON.parse(readFileSync(wbFile('manifest.json'), 'utf8')) : { datasets: {} };
 const only = process.argv[2];
 for (const [id, code] of Object.entries(INDICATORS)) {
   if (only && only !== id) continue;
   process.stdout.write(`${id} (${code})… `);
   const countries = await fetchIndicator(code);
-  for (const must of ['ARG', 'AUS', 'IND']) if (!countries[must]) throw new Error(`${id}: ${must} missing — refusing to write an incomplete snapshot`);
+  // Truncation guard against the committed record: same key countries, similar coverage.
+  const prev = existsSync(wbFile(`${id}.json`)) ? JSON.parse(readFileSync(wbFile(`${id}.json`), 'utf8')).countries : null;
+  if (prev) {
+    for (const must of ['ARG', 'AUS', 'IND']) if (prev[must] && !countries[must]) throw new Error(`${id}: ${must} missing — refusing to write an incomplete snapshot`);
+    const n = Object.keys(countries).length, before = Object.keys(prev).length;
+    if (n < 0.9 * before) throw new Error(`${id}: only ${n} countries (record has ${before}) — refusing to write an incomplete snapshot`);
+  } else if (!countries.IND) throw new Error(`${id}: IND missing — refusing to write an incomplete snapshot`);
   const years = [...new Set(Object.values(countries).flatMap(v => Object.keys(v)))].sort();
-  const payload = { id, code, source: 'World Bank WDI', fetchedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), years, countries };
-  const text = JSON.stringify(payload);
-  writeFileSync(new URL(`../data/wb/${id}.json`, import.meta.url), text);
-  console.log(`${Object.keys(countries).length} countries, ${years[0]}–${years.at(-1)}, sha ${createHash('sha256').update(text).digest('hex').slice(0, 16)}`);
+  const fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const text = JSON.stringify({ id, code, source: 'World Bank WDI', fetchedAt, years, countries });
+  writeFileSync(wbFile(`${id}.json`), text);
+  const latest = years.at(-1), sha = createHash('sha256').update(text).digest('hex').slice(0, 16);
+  manifest.datasets[id] = {
+    code, countries: Object.keys(countries).length, years: [years[0], latest],
+    countriesLatestYear: Object.values(countries).filter(v => latest in v).length, sha256: sha,
+    argentina: countries.ARG?.[latest] ?? null, australia: countries.AUS?.[latest] ?? null, fetchedAt, via: 'api',
+  };
+  console.log(`${Object.keys(countries).length} countries, ${years[0]}–${latest}, sha ${sha}`);
 }
-console.log('Done. Commit data/wb/ to publish the refreshed record.');
+manifest.source = 'World Bank — World Development Indicators (bulk WDI_CSV.zip and/or API; see per-dataset "via")';
+manifest.fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+writeFileSync(wbFile('manifest.json'), JSON.stringify(manifest, null, 1));
+console.log('Done. Commit data/wb/ (including manifest.json) to publish the refreshed record.');
