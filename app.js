@@ -578,16 +578,38 @@ function pointPanel(name){
   +`<p class="hint">${cur.label} • selected: ${esc(name)}</p><div class="big">${big?cur.ptPanelBig(big):'—'}</div>`
   +`<p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${pointSpark()}<p class="hint">${cur.desc} Source: ${esc(cur.source)} — see Sources.</p>`;
 }
+// Screen-reader announcement for a user's own selection. The region is cleared
+// first and refilled a moment later, so choosing the same country again (same
+// text) is still read out.
+let announceT;
+function say(msg){const a=$('#announce');a.textContent='';clearTimeout(announceT);announceT=setTimeout(()=>{a.textContent=msg},100)}
+// A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 per person".
+function spoken(v,ds=cur){
+ if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
+ let unit=ds.fmt==='money'?ds.unit.replace(/^US\$\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
+ unit=unit.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
+ // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
+ if(v===1&&ds.fmt!=='pct1')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+ let num;
+ if(ds.fmt==='compact'||ds.fmt==='money'){
+  // Say amounts in words ("1.46 billion", "$30.77 trillion") or in full ("796,682"), never "797k" / "1.46G".
+  // The scale is picked after rounding, so 999,999,999 is "1 billion", not "1000 million".
+  const r=n=>+(v/n).toFixed(2), sc=[[1e12,'trillion'],[1e9,'billion'],[1e6,'million']].find(([n])=>Math.abs(r(n))>=1);
+  num=(ds.fmt==='money'?(v<0?'-$':'$'):'')+(sc?`${Math.abs(r(sc[0]))} ${sc[1]}`:d3.format(',')(Math.round(Math.abs(v))));
+  if(ds.fmt!=='money'&&v<0)num='-'+num;
+ }else num=fmt(v,ds);
+ return unit?`${num} ${unit}`:num;
+}
 // `announce` is true only for a user's own selection (click, table, search), so a
 // screen reader isn't read the whole panel again on every Play step or dataset switch.
 function selectCountry(iso,name,announce){
  selected=iso;updateMap();
- if(cur.type==='points'){pointPanel(name||iso);if(announce)$('#announce').textContent=`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`;return}
+ if(cur.type==='points'){pointPanel(name||iso);if(announce)say(`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`);return}
  const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
  const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} countries`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
  $('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${cur.type==='wb'?year:'Snapshot '+cur.snapshot}</p>`
   +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${sparkline(iso)}${relatedFact(iso)}`;
- if(announce)$('#announce').textContent=`${name||iso}: ${cur.label} ${fmt(v)} ${standing.replace('• ','')}`;
+ if(announce)say(`${name||iso}: ${cur.label} ${spoken(v)}${standing?', '+standing.replace('• ',''):''}`);
 }
 // UI build
 const cats=['All','People','Economy','Society','Planet','Curiosities'];
