@@ -198,7 +198,7 @@ function drawMap(){
  svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
-  .on('click',(e,d)=>selectCountry(d.id,d.properties.name));
+  .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true));
  fitProjection();
  updateMap();
 }
@@ -547,7 +547,7 @@ function renderTable(){
  const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();
  $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+' Click a row (or press Enter) to spotlight the country on the map.';
  body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,cur.type==='wb'?year:cur.snapshot])).join('');
- $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso]);goExplore()});
+ $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso],true);goExplore()});
 }
 // Keyboard: Enter / Space on a focused table row acts like a click.
 $('#tableBody').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[tabindex]')){e.preventDefault();e.target.click()}});
@@ -578,13 +578,16 @@ function pointPanel(name){
   +`<p class="hint">${cur.label} • selected: ${esc(name)}</p><div class="big">${big?cur.ptPanelBig(big):'—'}</div>`
   +`<p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${pointSpark()}<p class="hint">${cur.desc} Source: ${esc(cur.source)} — see Sources.</p>`;
 }
-function selectCountry(iso,name){
+// `announce` is true only for a user's own selection (click, table, search), so a
+// screen reader isn't read the whole panel again on every Play step or dataset switch.
+function selectCountry(iso,name,announce){
  selected=iso;updateMap();
- if(cur.type==='points')return pointPanel(name||iso);
+ if(cur.type==='points'){pointPanel(name||iso);if(announce)$('#announce').textContent=`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`;return}
  const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
  const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} countries`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
  $('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${cur.type==='wb'?year:'Snapshot '+cur.snapshot}</p>`
   +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${sparkline(iso)}${relatedFact(iso)}`;
+ if(announce)$('#announce').textContent=`${name||iso}: ${cur.label} ${fmt(v)} ${standing.replace('• ','')}`;
 }
 // UI build
 const cats=['All','People','Economy','Society','Planet','Curiosities'];
@@ -606,7 +609,7 @@ const COUNTRY_ALIAS={
  uae:'ARE',emirates:'ARE',drc:'COD','dr congo':'COD','congo-kinshasa':'COD','republic of the congo':'COG','congo-brazzaville':'COG',
  russia:'RUS',korea:'KOR','south korea':'KOR','north korea':'PRK',czechia:'CZE','ivory coast':'CIV',"cote d'ivoire":'CIV',"côte d'ivoire":'CIV',
  burma:'MMR',holland:'NLD',eswatini:'SWZ',tanzania:'TZA',bahamas:'BHS',serbia:'SRB',macedonia:'MKD','north macedonia':'MKD',
- kosovo:'XKX',palestine:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN',
+ kosovo:'XKX',palestine:'PSE','west bank':'PSE',gaza:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN',
  // too small for this 1:110m map — '' means "not on the map" so they don't match a look-alike (Dominica ≠ Dominican Republic)
  dominica:'',singapore:'',bahrain:'',maldives:'',mauritius:'',seychelles:'',barbados:'',grenada:'',tonga:'',samoa:'',andorra:'',monaco:'','san marino':'',liechtenstein:'',nauru:'',tuvalu:'',kiribati:'',palau:''};
 function findCountry(raw){
@@ -624,7 +627,7 @@ function runSearch(e){
  const q=e.target.value.trim(), f=findCountry(q), miss=!!q&&!f;
  e.target.classList.toggle('nomatch',miss);
  e.target.title=miss?(COUNTRY_ALIAS[q.toLowerCase()]===''?'Too small to show on this map':'No country matches'):'';
- if(f)selectCountry(f.id,f.properties.name);
+ if(f)selectCountry(f.id,f.properties.name,true);
 }
 $('#search').addEventListener('change',runSearch);
 $('#search').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(geo?.features.some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list

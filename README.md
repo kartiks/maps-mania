@@ -25,7 +25,9 @@ falls back to system fonts.
    older years arrive when maintainers refresh the committed record (step 3).
 3. Maintainers refresh the committed record with `node scripts/fetch-data.mjs`
    (or `python3 scripts/build-snapshot-from-wdi.py WDI_CSV.zip`) and commit
-   `data/wb/`, including `manifest.json`, which both scripts update.
+   `data/wb/`, including `manifest.json`, which both scripts update. After a
+   `population` refresh, also re-run `python3 scripts/build-curated-extra.py`
+   (Olympic medals per million use it) and commit `data/curated-extra.js`.
 
 Curated country snapshots (no timeline) live in `data/curated-extra.js` (38 maps).
 Five of them are computed from public datasets by `scripts/build-sourced.py`

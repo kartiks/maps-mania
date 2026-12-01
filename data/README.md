@@ -44,7 +44,9 @@ only re-checks the source in the background for newer data.
   factbook/factbook.json (CC0, mirrors the current edition). Factbook
   figures cover the whole country, including overseas parts (the
   Netherlands' highest point is Mount Scenery on Saba); Palestine = West
-  Bank + Gaza Strip; French Guiana is not a Factbook entry (no data).
+  Bank + Gaza Strip (the map feature is named Palestine); Israel's peak is
+  Har Meron (1,208 m) rather than Factbook's Golan Heights figure, because the
+  map draws the Golan as Syria; French Guiana is not a Factbook entry (no data).
 - **Lakes** — HydroLAKES v1.0 natural lakes ≥ 10 ha (`Lake_type` 1; reservoirs
   excluded), counted by the country of each lake's pour point, from the
   points file's attribute table. HydroLAKES files overseas territories under
@@ -79,8 +81,12 @@ only re-checks the source in the background for newer data.
   because live API rows can't be trusted for region info — without it,
   aggregates like OED (OECD members) leak into rankings.
 - Refresh from the API instead: `node scripts/fetch-data.mjs`
-  (paginated, aggregate-filtered, and it refuses to write a snapshot where
-  Argentina/Australia/India are missing).
+  (paginated, aggregate-filtered; it refuses to write a snapshot that drops
+  Argentina/Australia/India where the committed record has them, or that covers
+  fewer than 90% of the record's countries).
+- After refreshing `population`, re-run `python3 scripts/build-curated-extra.py`:
+  Olympic medals per million are computed from the latest population, and CI
+  fails while `data/curated-extra.js` is out of date.
 - `wb/indicators.json` is the single list of World Bank dataset ids, indicator
   codes and the 48-code aggregate blocklist; both refresh scripts read it and
   `scripts/check-data.mjs` checks `app.js` against it.

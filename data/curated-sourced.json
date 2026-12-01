@@ -2,7 +2,7 @@
 "meta":{
 "builtAt":"2026-12-01",
 "medianAge":"UN World Population Prospects 2024, 2024 medium variant (via Our World in Data)",
-"peak":"CIA World Factbook (factbook/factbook.json, CC0), Elevation > highest point",
+"peak":"CIA World Factbook (factbook/factbook.json, CC0), Elevation > highest point; Israel = Har Meron (1,208 m), since the map draws the Golan Heights as Syria",
 "coastline":"CIA World Factbook (factbook/factbook.json, CC0), Coastline",
 "lakes":"HydroLAKES v1.0 (Messager et al. 2016, CC-BY 4.0), natural lakes >= 10 ha by pour-point country",
 "lakesBuiltAt":"2026-12-01",
@@ -265,7 +265,7 @@
 "IRN":5625,
 "IRQ":3611,
 "ISL":2110,
-"ISR":2224,
+"ISR":1208,
 "ITA":4748,
 "JAM":2256,
 "JOR":1854,

@@ -54,6 +54,7 @@ const wbFile = name => new URL(`../data/wb/${name}`, import.meta.url);
 mkdirSync(wbFile(''), { recursive: true });
 const manifest = existsSync(wbFile('manifest.json')) ? JSON.parse(readFileSync(wbFile('manifest.json'), 'utf8')) : { datasets: {} };
 const only = process.argv[2];
+if (only && !INDICATORS[only]) throw new Error(`unknown dataset "${only}" — ids are listed in data/wb/indicators.json`);
 for (const [id, code] of Object.entries(INDICATORS)) {
   if (only && only !== id) continue;
   process.stdout.write(`${id} (${code})… `);
@@ -78,6 +79,6 @@ for (const [id, code] of Object.entries(INDICATORS)) {
   console.log(`${Object.keys(countries).length} countries, ${years[0]}–${latest}, sha ${sha}`);
 }
 manifest.source = 'World Bank — World Development Indicators (bulk WDI_CSV.zip and/or API; see per-dataset "via")';
-manifest.fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+if (!only) manifest.fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); // per-dataset dates live in datasets[id].fetchedAt
 writeFileSync(wbFile('manifest.json'), JSON.stringify(manifest, null, 1));
 console.log('Done. Commit data/wb/ (including manifest.json) to publish the refreshed record.');

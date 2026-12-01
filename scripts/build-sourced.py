@@ -109,6 +109,10 @@ for d in docs:
         coast[i] = int(round(ckm))
 if "PSE" in coast:
     coast["PSE"] += int(round(gaza_coast))
+# Factbook gives Israel's highest point as Mitspe Shlagim (2,224 m) in the Golan Heights, which this
+# map draws as part of Syria; use the highest point within the territory drawn as Israel instead.
+PEAK_OVERRIDE = {"ISR": 1208}  # Har Meron
+peak.update(PEAK_OVERRIDE)
 
 # ---------------------------------------------------------------- UN WPP 2024 median age (OWID)
 med = {}
@@ -180,7 +184,7 @@ maps = {"medianAge": keep(med), "peak": keep(peak), "coastline": keep(coast), "l
 meta = {
     "builtAt": today,
     "medianAge": "UN World Population Prospects 2024, 2024 medium variant (via Our World in Data)",
-    "peak": "CIA World Factbook (factbook/factbook.json, CC0), Elevation > highest point",
+    "peak": "CIA World Factbook (factbook/factbook.json, CC0), Elevation > highest point; Israel = Har Meron (1,208 m), since the map draws the Golan Heights as Syria",
     "coastline": "CIA World Factbook (factbook/factbook.json, CC0), Coastline",
     "lakes": "HydroLAKES v1.0 (Messager et al. 2016, CC-BY 4.0), natural lakes >= 10 ha by pour-point country"
              + ("" if args.hydrolakes else " — counts carried over from " + prev["meta"].get("lakesBuiltAt", "an earlier build")),

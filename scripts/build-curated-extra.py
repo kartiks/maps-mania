@@ -476,7 +476,8 @@ SOURCED = json.loads((root / "data/curated-sourced.json").read_text())["maps"]
 
 # ---------------------------------------------------------------- operational power reactors, end of 2024 (IAEA PRIS; 0 = none)
 # Taiwan: Maanshan-2 was still operating at the end of 2024 (shut down May 2025).
-_NUCLEAR = {"USA": 93, "CHN": 55, "IND": 22, "BRA": 2, "RUS": 37, "CAN": 17, "GBR": 9, "FRA": 56, "JPN": 33, "ESP": 7,
+# USA includes Vogtle 4 (commercial operation April 2024); France Flamanville 3 (grid, December 2024).
+_NUCLEAR = {"USA": 94, "CHN": 55, "IND": 22, "BRA": 2, "RUS": 37, "CAN": 17, "GBR": 9, "FRA": 57, "JPN": 33, "ESP": 7,
 "MEX": 2, "PAK": 6, "IRN": 1, "ZAF": 2, "ARG": 3, "KOR": 26, "UKR": 15, "SWE": 6, "FIN": 5, "CHE": 4,
 "NLD": 1, "CZE": 6, "SVK": 5, "HUN": 4, "ROU": 2, "BGR": 2, "ARE": 4, "ARM": 1, "BLR": 2, "SVN": 1,
 "BEL": 5, "TWN": 1}
