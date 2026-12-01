@@ -253,6 +253,7 @@ async function loadRecord(ds){
  if(!file&&!patch)return false;
  if(patch)ingest(ds,{fetchedAt:patch.fetchedAt,countries:overlay(file?.countries,patch.countries)},file?'saved record + browser refresh':'browser refresh only');
  else ingest(ds,file,'saved record');
+ recordMeta[ds.id].patchApplied=!!patch; // a patch older than the file is ignored — and must not be merged back later
  return true;
 }
 async function revalidate(ds){
@@ -281,9 +282,9 @@ async function revalidate(ds){
   const diff={}; let changes=0;
   for(const [iso,v] of Object.entries(fresh))for(const [y,n] of Object.entries(v))if(!same(byYear[y]?.get(iso),n)){(diff[iso]=diff[iso]||{})[y]=n;changes++}
   const now=new Date().toISOString();
-  if(!changes){writeStored(WB_KEY+ds.id,{...(stored||{}),checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
-  writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(stored?.countries,diff)});
-  ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh');
+  if(!changes){writeStored(WB_KEY+ds.id,recordMeta[ds.id]?.patchApplied?{...stored,checkedAt:now}:{checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
+  writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(recordMeta[ds.id]?.patchApplied?stored?.countries:{},diff)});
+  ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh'); recordMeta[ds.id].patchApplied=true;
   if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=(wasLatest||!yearTouched)?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=year;
    applyYear()}
   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`);
