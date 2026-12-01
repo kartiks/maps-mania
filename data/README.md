@@ -56,12 +56,15 @@ only re-checks the source in the background for newer data.
   code. A country with no collection is 0 (none recorded, not none exist).
 - **Mammal species** — Mammal Diversity Database v2.5 (July 2026,
   doi:10.5281/zenodo.21654811, CC BY 4.0), `MDD_v2.5_6904species.csv`:
-  living wild species whose `countryDistribution` (native range, marine
-  mammals in national waters included) lists the country. Records marked
-  `Country?` are skipped; the Andamans, Azores, Madeira, Canary and Galápagos
-  Islands and the Prince Edward Islands count for their country; overseas
-  territories that aren't map features are dropped, and MDD has no Western
-  Sahara entry (no data). Replaces hand-typed
+  living wild species whose `countryDistribution` (native range — modern
+  introductions aren't listed, long-established ones are — with marine
+  mammals in national waters) lists the country. Records marked `Country?`
+  are skipped. The Andamans, Azores, Madeira, Canary and Galápagos Islands
+  and the Prince Edward Islands count for their country; overseas
+  departments and territories that aren't map features are dropped, as on
+  the lakes map (so France is metropolitan France, without Réunion or the
+  Antilles). MDD files Western Saharan records under Morocco, so Western
+  Sahara has no data. The build checks the CSV's md5. Replaces hand-typed
   "IUCN" figures that were never checked (e.g. the USA had 742 instead of
   ~480, New Zealand 96 instead of ~48). IUCN publishes no tokenless
   per-country totals — its public summary tables list only endemics.

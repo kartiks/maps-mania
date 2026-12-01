@@ -19,7 +19,7 @@ MDD_v2.5_6904species.csv (9.3 MB, md5 533e662fd5b8f66a5f56c191e7efac44):
   https://zenodo.org/records/21654811/files/MDD_v2.5_6904species.csv  (doi:10.5281/zenodo.21654811)
 The output is merged into data/curated-extra.js by scripts/build-curated-extra.py.
 """
-import argparse, collections, csv, datetime, html, io, json, pathlib, re, struct, sys, unicodedata, urllib.request, zipfile
+import argparse, collections, csv, datetime, hashlib, html, io, json, pathlib, re, struct, sys, unicodedata, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -177,13 +177,20 @@ def count_lakes(zpath):
     return {i: out.get(i, 0) for i in geo_ids}  # no natural lake >= 10 ha = a real 0
 
 # ---------------------------------------------------------------- MDD native mammal species
-# countryDistribution is the native range (introduced populations aren't listed) and includes marine
-# mammals in a country's waters. Counted: living wild species recorded there without doubt — entries
-# marked "Country?" and extinct or domesticated species are skipped.
+# countryDistribution is the native range (modern introductions aren't listed; long-established ones
+# such as the rabbit in Britain are) and includes marine mammals in a country's waters. Counted: living
+# wild species recorded there without doubt — entries marked "Country?" and extinct or domesticated
+# species are skipped. Island groups MDD lists on their own count for their country when they are
+# provinces or autonomous regions of it (below); overseas departments and territories elsewhere in the
+# world (Réunion, Guadeloupe, the Caribbean Netherlands, Christmas Island…) are dropped, as on the lakes map.
+MDD_FILE, MDD_MD5 = "MDD_v2.5_6904species.csv", "533e662fd5b8f66a5f56c191e7efac44"  # the release the labels name
 MDD_PART = {"Andaman and Nicobar Islands": "IND", "Azores": "PRT", "Madeira": "PRT", "Canary Islands": "ESP",
-            "Galápagos Islands": "ECU", "Prince Edward Islands": "ZAF"}  # integral parts MDD lists on their own
+            "Galápagos Islands": "ECU", "Prince Edward Islands": "ZAF"}
+MDD_NONE = {"ESH"}  # MDD files Western Saharan records under Morocco
 def count_mammals(path):
-    species = collections.defaultdict(set)
+    if hashlib.md5(pathlib.Path(path).read_bytes()).hexdigest() != MDD_MD5:
+        sys.exit(f"--mdd: {path} is not {MDD_FILE} (md5 {MDD_MD5}); update MDD_FILE/MDD_MD5 and the labels for a new release")
+    species, unmatched = collections.defaultdict(set), set()
     with open(path, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             if r["extinct"] == "1" or r["domestic"] == "1":
@@ -196,7 +203,11 @@ def count_mammals(path):
                 if i:
                     species[i].add(r["sciName"])
                 else:
-                    print("  MDD country not matched (overseas territory, not on the map):", t, file=sys.stderr)
+                    unmatched.add(t)
+    print("  MDD names with no map code (dropped):", "; ".join(sorted(unmatched)) or "-", file=sys.stderr)
+    empty = [i for i in geo_ids if not species.get(i) and i not in NO_DATA | MDD_NONE]
+    if empty:
+        print("  WARNING: map countries with no MDD species — check the name mapping:", " ".join(empty), file=sys.stderr)
     return {i: len(species[i]) for i in geo_ids if species.get(i)}
 
 ap = argparse.ArgumentParser()
