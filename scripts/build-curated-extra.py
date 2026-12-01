@@ -470,7 +470,7 @@ except Exception as e:
     print("olympicsPC skipped:", e)
     olympicsPC = {}
 
-# ---------------------------------------------------------------- data/curated-sourced.json (median age, peak, coastline, lakes, dino)
+# ---------------------------------------------------------------- data/curated-sourced.json (median age, peak, coastline, lakes, dino, mammals)
 # Computed from public datasets by scripts/build-sourced.py — see that file for sources.
 SOURCED = json.loads((root / "data/curated-sourced.json").read_text())["maps"]
 
@@ -483,24 +483,6 @@ _NUCLEAR = {"USA": 94, "CHN": 55, "IND": 22, "BRA": 2, "RUS": 37, "CAN": 17, "GB
 "BEL": 5, "TWN": 1}
 nuclear = {i: _NUCLEAR.get(i, 0) for i in isos}
 
-# ---------------------------------------------------------------- native mammal species (IUCN Red List, rounded)
-# Hand-curated and NOT yet re-checked against IUCN (the IUCN API needs a token);
-# missing country = no data.
-mammals = {"USA": 742, "CHN": 581, "IND": 412, "BRA": 701, "RUS": 320, "CAN": 312, "AUS": 386, "GBR": 94, "FRA": 128, "DEU": 105,
-"JPN": 132, "ITA": 108, "ESP": 110, "MEX": 522, "IDN": 670, "PAK": 198, "BGD": 138, "NGA": 302, "ETH": 295, "EGY": 112,
-"VNM": 330, "PHL": 208, "THA": 311, "TUR": 175, "IRN": 142, "SAU": 84, "ZAF": 297, "ARG": 410, "COL": 510, "PER": 580,
-"KEN": 268, "GHA": 241, "MAR": 157, "DZA": 110, "AGO": 295, "KOR": 172, "PRK": 95, "MMR": 329, "AFG": 127, "IRQ": 97,
-"UZB": 112, "KAZ": 178, "POL": 102, "UKR": 118, "NPL": 210, "MNG": 131, "NZL": 96, "SWE": 68, "NOR": 93, "FIN": 77,
-"CHE": 87, "NLD": 68, "GRC": 116, "PRT": 101, "CHL": 165, "VEN": 308, "ECU": 430, "BOL": 298, "MYS": 242, "SGP": 91,
-"LKA": 128, "KHM": 212, "LAO": 202, "ISL": 14, "IRL": 89, "DNK": 62, "AUT": 98, "CZE": 91, "SVK": 82, "HUN": 76,
-"ROU": 97, "BGR": 88, "SRB": 84, "HRV": 102, "CUB": 68, "DOM": 88, "GTM": 191, "HND": 168, "NIC": 164, "CRI": 238,
-"PAN": 261, "PRY": 214, "URY": 122, "GUY": 225, "JAM": 116, "TTO": 98, "BHS": 88, "BRB": 62, "FJI": 148, "PNG": 268,
-"TZA": 328, "MOZ": 302, "ZMB": 286, "ZWE": 242, "BWA": 198, "NAM": 224, "MDG": 274, "CMR": 288, "CIV": 252, "SEN": 198,
-"MLI": 268, "BFA": 176, "NER": 188, "TCD": 212, "SDN": 164, "SSD": 148, "UGA": 274, "RWA": 168, "SOM": 142, "ERI": 98,
-"DJI": 74, "SYR": 92, "JOR": 84, "LBN": 96, "ISR": 88, "PSE": 72, "YEM": 112, "OMN": 88, "ARE": 74, "QAT": 62,
-"KWT": 66, "BHR": 48, "GEO": 98, "ARM": 88, "AZE": 92, "BLR": 86, "LTU": 74, "LVA": 68, "EST": 62, "MDA": 64,
-"ALB": 72, "MKD": 66, "MNE": 58, "BIH": 74, "SVN": 68, "BEL": 64, "LUX": 52, "MLT": 44, "CYP": 58}
-
 MAPS = {"coffee": coffee, "tea": tea, "beer": beer, "wine": wine,
         "languages": languages, "temperature": temperature, "birds": birds,
         "amphibians": amphibians, "reptiles": reptiles,
@@ -511,7 +493,7 @@ MAPS = {"coffee": coffee, "tea": tea, "beer": beer, "wine": wine,
         "nato": nato, "brics": brics, "opec": opec, "g20": g20,
         "langfam": langfam, "gov": gov, "coffeeProd": coffeeProd,
         "choco": choco, "commonwealth": commonwealth,
-        "nuclear": nuclear, "mammals": mammals,
+        "nuclear": nuclear,
         **{k: {i: v for i, v in m.items() if i in isos} for k, m in SOURCED.items()}}
 FULL_COV = {"timezones", "driving", "landlocked", "nobel", "olympics",
             "olympicsPC", "unesco", "democracy", "legal", "plugs", "metric",

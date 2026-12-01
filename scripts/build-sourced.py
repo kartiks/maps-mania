@@ -7,16 +7,19 @@ datasets instead of hand-typed numbers:
   coastline  CIA World Factbook "Coastline" (km)                     — same
   lakes      HydroLAKES v1.0 natural lakes >= 10 ha (Lake_type 1), by pour-point country — CC-BY 4.0
   dino       Paleobiology Database collections of non-avian dinosaurs (Dinosauria^Aves), by country
+  mammals    Mammal Diversity Database v2.5 native species per country, land and sea — CC-BY 4.0
 
 Usage:
-  python3 scripts/build-sourced.py --hydrolakes /path/to/HydroLAKES_points_v10_shp.zip
-  python3 scripts/build-sourced.py            # keeps the committed lake counts (no 79 MB download)
+  python3 scripts/build-sourced.py --hydrolakes /path/to/HydroLAKES_points_v10_shp.zip --mdd /path/to/MDD_v2.5_6904species.csv
+  python3 scripts/build-sourced.py            # keeps the committed lake and mammal counts (no big downloads)
 
 HydroLAKES_points_v10_shp.zip (78.7 MB): https://data.hydrosheds.org/file/hydrolakes/HydroLAKES_points_v10_shp.zip
 Only the points file's attribute table (.dbf) is read; no GIS libraries are needed.
+MDD_v2.5_6904species.csv (9.3 MB, md5 533e662fd5b8f66a5f56c191e7efac44):
+  https://zenodo.org/records/21654811/files/MDD_v2.5_6904species.csv  (doi:10.5281/zenodo.21654811)
 The output is merged into data/curated-extra.js by scripts/build-curated-extra.py.
 """
-import argparse, collections, csv, datetime, html, io, json, pathlib, re, struct, sys, unicodedata, urllib.request, zipfile
+import argparse, collections, csv, datetime, hashlib, html, io, json, pathlib, re, struct, sys, unicodedata, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -173,14 +176,52 @@ def count_lakes(zpath):
                 print("  HydroLAKES country not matched:", c, file=sys.stderr)
     return {i: out.get(i, 0) for i in geo_ids}  # no natural lake >= 10 ha = a real 0
 
+# ---------------------------------------------------------------- MDD native mammal species
+# countryDistribution is the native range (modern introductions aren't listed; long-established ones
+# such as the rabbit in Britain are) and includes marine mammals in a country's waters. Counted: living
+# wild species recorded there without doubt — entries marked "Country?" and extinct or domesticated
+# species are skipped. Island groups MDD lists on their own count for their country when they are part
+# of its own territory (a province, region or union territory, or part of one; below); overseas
+# departments and territories elsewhere in the
+# world (Réunion, Guadeloupe, the Caribbean Netherlands, Christmas Island…) are dropped, as on the lakes map.
+MDD_FILE, MDD_MD5 = "MDD_v2.5_6904species.csv", "533e662fd5b8f66a5f56c191e7efac44"  # the release the labels name
+MDD_PART = {"Andaman and Nicobar Islands": "IND", "Azores": "PRT", "Madeira": "PRT", "Canary Islands": "ESP",
+            "Galápagos Islands": "ECU", "Prince Edward Islands": "ZAF"}
+MDD_NONE = {"ESH"}  # MDD files Western Saharan records under Morocco
+def count_mammals(path):
+    if hashlib.md5(pathlib.Path(path).read_bytes()).hexdigest() != MDD_MD5:
+        sys.exit(f"--mdd: {path} is not {MDD_FILE} (md5 {MDD_MD5}); update MDD_FILE/MDD_MD5 and the labels for a new release")
+    species, unmatched = collections.defaultdict(set), set()
+    with open(path, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["extinct"] == "1" or r["domestic"] == "1":
+                continue
+            for t in r["countryDistribution"].split("|"):
+                t = t.strip()
+                if not t or t.endswith("?") or t in ("NA", "Domesticated"):
+                    continue
+                i = MDD_PART.get(t) or iso_of(t)
+                if i:
+                    species[i].add(r["sciName"])
+                else:
+                    unmatched.add(t)
+    print("  MDD names with no map code (dropped):", "; ".join(sorted(unmatched)) or "-", file=sys.stderr)
+    empty = [i for i in geo_ids if not species.get(i) and i not in NO_DATA | MDD_NONE]
+    if empty:
+        print("  WARNING: map countries with no MDD species — check the name mapping:", " ".join(empty), file=sys.stderr)
+    return {i: len(species[i]) for i in geo_ids if species.get(i)}
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--hydrolakes", help="path to HydroLAKES_points_v10_shp.zip (omit to keep the committed lake counts)")
+ap.add_argument("--mdd", help="path to MDD_v2.5_6904species.csv (omit to keep the committed mammal counts)")
 args = ap.parse_args()
 prev = json.loads(OUT.read_text()) if OUT.exists() else {"maps": {}, "meta": {}}
 lakes = count_lakes(args.hydrolakes) if args.hydrolakes else prev["maps"].get("lakes", {})
+mammals = count_mammals(args.mdd) if args.mdd else prev["maps"].get("mammals", {})
 
 today = datetime.date.today().isoformat()
-maps = {"medianAge": keep(med), "peak": keep(peak), "coastline": keep(coast), "lakes": keep(lakes), "dino": keep(dino)}
+maps = {"medianAge": keep(med), "peak": keep(peak), "coastline": keep(coast), "lakes": keep(lakes), "dino": keep(dino),
+        "mammals": keep(mammals)}
 meta = {
     "builtAt": today,
     "medianAge": "UN World Population Prospects 2024, 2024 medium variant (via Our World in Data)",
@@ -190,6 +231,10 @@ meta = {
              + ("" if args.hydrolakes else " — counts carried over from " + prev["meta"].get("lakesBuiltAt", "an earlier build")),
     "lakesBuiltAt": today if args.hydrolakes else prev["meta"].get("lakesBuiltAt"),
     "dino": "Paleobiology Database, collections with non-avian dinosaurs (Dinosauria^Aves), accessed " + today,
+    "mammals": "Mammal Diversity Database v2.5 (doi:10.5281/zenodo.21654811, CC-BY 4.0), living wild native species "
+               "per country, land and sea; uncertain records skipped"
+               + ("" if args.mdd else " — counts carried over from " + prev["meta"].get("mammalsBuiltAt", "an earlier build")),
+    "mammalsBuiltAt": today if args.mdd else prev["meta"].get("mammalsBuiltAt"),
 }
 OUT.write_text(json.dumps({"meta": meta, "maps": maps}, indent=0, separators=(",", ":"), sort_keys=False) + "\n")
 for k, m in maps.items():
