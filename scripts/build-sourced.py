@@ -180,8 +180,9 @@ def count_lakes(zpath):
 # countryDistribution is the native range (modern introductions aren't listed; long-established ones
 # such as the rabbit in Britain are) and includes marine mammals in a country's waters. Counted: living
 # wild species recorded there without doubt — entries marked "Country?" and extinct or domesticated
-# species are skipped. Island groups MDD lists on their own count for their country when they are
-# provinces or autonomous regions of it (below); overseas departments and territories elsewhere in the
+# species are skipped. Island groups MDD lists on their own count for their country when they are part
+# of its own territory (a province, region or union territory, or part of one; below); overseas
+# departments and territories elsewhere in the
 # world (Réunion, Guadeloupe, the Caribbean Netherlands, Christmas Island…) are dropped, as on the lakes map.
 MDD_FILE, MDD_MD5 = "MDD_v2.5_6904species.csv", "533e662fd5b8f66a5f56c191e7efac44"  # the release the labels name
 MDD_PART = {"Andaman and Nicobar Islands": "IND", "Azores": "PRT", "Madeira": "PRT", "Canary Islands": "ESP",
