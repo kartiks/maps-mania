@@ -583,13 +583,13 @@ function pointPanel(name){
 // text) is still read out.
 let announceT;
 function say(msg){const a=$('#announce');a.textContent='';clearTimeout(announceT);announceT=setTimeout(()=>{a.textContent=msg},100)}
-// A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 / person".
+// A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 per person".
 function spoken(v,ds=cur){
  if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
  let unit=ds.fmt==='money'?ds.unit.replace(/^US\$\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
  unit=unit.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
  // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
- if(v===1)unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+ if(v===1&&ds.fmt!=='pct1')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
  let num;
  if(ds.fmt==='compact'||ds.fmt==='money'){
   // Say amounts in words ("1.46 billion", "$30.77 trillion") or in full ("796,682"), never "797k" / "1.46G".
