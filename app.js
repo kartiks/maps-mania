@@ -24,8 +24,8 @@ const DATASETS=[
 {id:'peak',icon:'🏔️',label:'Highest Peak',cat:'Curiosities',type:'curated',idx:1,unit:'m',fmt:'int',log:true,color:d3.interpolateYlOrBr,snapshot:2024,desc:'Elevation of highest summit',source:'CIA World Factbook • Curated snapshot'},
 {id:'lakes',icon:'🏞️',label:'Number of Lakes',cat:'Curiosities',type:'curated',idx:2,unit:'lakes',fmt:'int',log:true,color:d3.interpolateBlues,snapshot:2020,desc:'Count of natural lakes (HydroLAKES)',source:'HydroLAKES v1.0 (Messager et al.) • Curated, rounded'},
 {id:'mammals',icon:'🦁',label:'Mammal Species',cat:'Planet',type:'curated',idx:3,unit:'species',fmt:'int',log:true,color:d3.interpolateYlGn,snapshot:2023,desc:'Native mammal species richness',source:'IUCN Red List • Curated snapshot, rounded'},
-{id:'nuclear',icon:'☢️',label:'Nuclear Reactors',cat:'Curiosities',type:'curated',idx:4,unit:'reactors',fmt:'int',color:d3.interpolateReds,snapshot:2024,desc:'Operational power reactors — 0 for most countries',source:'IAEA PRIS 2024 • Curated snapshot'},
-{id:'commonwealth',icon:'👑',label:'Commonwealth',cat:'Curiosities',type:'curated',idx:5,unit:'member?',fmt:'yn',discrete:{0:'#dbeafe',1:'#f59e0b'},discreteLabels:'<span>Not member</span><span>Member</span>',snapshot:2024,desc:'Member of the Commonwealth of Nations (56)',source:'Commonwealth Secretariat 2024 • '+COMMONWEALTH_NAMES},
+{id:'nuclear',icon:'☢️',label:'Nuclear Reactors',cat:'Curiosities',type:'curated',idx:4,unit:'reactors',fmt:'int',log:true,color:d3.interpolateReds,snapshot:2024,desc:'Operational power reactors — 0 for most countries',source:'IAEA PRIS 2024 • Curated snapshot'},
+{id:'commonwealth',icon:'👑',label:'Commonwealth',cat:'Curiosities',type:'curated',map:'commonwealth',unit:'member?',fmt:'yn',discrete:{0:'#dbeafe',1:'#f59e0b'},discreteLabels:'<span>Not member</span><span>Member</span>',snapshot:2024,desc:'Member of the Commonwealth of Nations (56)',source:'Commonwealth Secretariat 2024 • '+COMMONWEALTH_NAMES},
 {id:'dino',icon:'🦕',label:'Dinosaur Fossils',cat:'Curiosities',type:'curated',idx:6,unit:'localities',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2024,desc:'Dinosaur fossil localities (approx.)',source:'Paleobiology Database • Curated, rounded — discovery effort biases this!'},
 {id:'coastline',icon:'🌊',label:'Coastline Length',cat:'Curiosities',type:'curated',idx:7,unit:'km',fmt:'int',log:true,color:d3.interpolatePuBu,snapshot:2024,desc:'Length of coastline',source:'CIA World Factbook • Coastline paradox applies — treat as comparative'},
 {id:'popGrowth',icon:'📈',label:'Population Growth',cat:'People',type:'wb',code:'SP.POP.GROW',unit:'% / year',fmt:'pct1',diverging:true,color:d3.interpolateRdYlGn,range:[1961,2025],desc:'Annual % population change — growth and shrinkage',source:'World Bank WDI (SP.POP.GROW) • UN Population Division'},
@@ -36,13 +36,13 @@ const DATASETS=[
 {id:'birds',icon:'🐦',label:'Bird Species',cat:'Planet',type:'curated',map:'birds',unit:'species',fmt:'int',log:true,color:d3.interpolateYlGnBu,snapshot:2023,desc:'Bird species richness, incl. migrants (rounded)',source:'IUCN Red List / BirdLife • Curated, rounded'},
 {id:'amphibians',icon:'🐸',label:'Amphibian Species',cat:'Planet',type:'curated',map:'amphibians',unit:'species',fmt:'int',log:true,color:d3.interpolateGreens,snapshot:2023,desc:'Amphibian species richness (rounded)',source:'IUCN Red List • Curated, rounded'},
 {id:'reptiles',icon:'🦎',label:'Reptile Species',cat:'Planet',type:'curated',map:'reptiles',unit:'species',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2023,desc:'Reptile species richness (rounded)',source:'IUCN Red List • Curated, rounded'},
-{id:'volcanoes',icon:'🌋',label:'Active Volcanoes',cat:'Planet',type:'curated',map:'volcanoes',unit:'volcanoes',fmt:'int',color:d3.interpolateReds,snapshot:2024,desc:'Holocene (active) volcanoes by country',source:'Smithsonian Institution GVP • Curated counts'},
+{id:'volcanoes',icon:'🌋',label:'Active Volcanoes',cat:'Planet',type:'curated',map:'volcanoes',unit:'volcanoes',fmt:'int',log:true,color:d3.interpolateReds,snapshot:2024,desc:'Holocene (active) volcanoes by country',source:'Smithsonian Institution GVP • Curated counts'},
 {id:'coffee',icon:'☕',label:'Coffee Drinking',cat:'Society',type:'curated',map:'coffee',unit:'kg / person / yr',fmt:'num1',color:d3.interpolateYlOrBr,snapshot:2023,desc:'Coffee consumption per person (approx.)',source:'International Coffee Organization • Curated, rounded, approx.'},
 {id:'tea',icon:'🍵',label:'Tea Drinking',cat:'Society',type:'curated',map:'tea',unit:'kg / person / yr',fmt:'num1',color:d3.interpolateGreens,snapshot:2022,desc:'Tea consumption per person (approx.)',source:'FAOSTAT / industry reports • Curated, rounded, approx.'},
 {id:'beer',icon:'🍺',label:'Beer Drinking',cat:'Society',type:'curated',map:'beer',unit:'L / person / yr',fmt:'int',color:d3.interpolateOranges,snapshot:2023,desc:'Beer consumption per person (approx.)',source:'Kirin Beer University Report (2023 data) • Curated, rounded, approx.'},
 {id:'wine',icon:'🍷',label:'Wine Drinking',cat:'Society',type:'curated',map:'wine',unit:'L / person / yr',fmt:'num1',color:d3.interpolateRdPu,snapshot:2023,desc:'Wine consumption per person (approx.)',source:'OIV State of the Vine and Wine (2023 data) • Curated, rounded, approx.'},
 {id:'languages',icon:'🗣️',label:'Languages Spoken',cat:'Society',type:'curated',map:'languages',unit:'living languages',fmt:'int',log:true,color:d3.interpolateBuGn,snapshot:2024,desc:'Living languages counted in each country (rounded)',source:'Ethnologue, 27th ed. (2024) • Curated, rounded'},
-{id:'timezones',icon:'⏰',label:'Time Zones',cat:'Curiosities',type:'curated',map:'timezones',unit:'zones',fmt:'int',color:d3.interpolatePlasma,snapshot:2024,desc:'Civil time zones incl. overseas territories',source:'IANA time zone database • Curated'},
+{id:'timezones',icon:'⏰',label:'Time Zones',cat:'Curiosities',type:'curated',map:'timezones',unit:'zones',fmt:'int',log:true,color:d3.interpolatePlasma,snapshot:2024,desc:'Civil time zones incl. overseas territories',source:'IANA time zone database • Curated'},
 {id:'driving',icon:'🚗',label:'Driving Side',cat:'Curiosities',type:'curated',map:'driving',unit:'side',fmt:'drive',discrete:{0:'#9db8d6',1:'#e8590c'},discreteLabels:'<span>Right-hand traffic</span><span>⬅ Left-hand traffic</span>',snapshot:2024,desc:'Which side of the road each country drives on',source:'WorldStandards • Curated'},
 {id:'landlocked',icon:'🔒',label:'Landlocked',cat:'Curiosities',type:'curated',map:'landlocked',unit:'status',fmt:'lock',discrete:{0:'#7fb3d5',1:'#f59e0b',2:'#c2255c'},discreteLabels:'<span>Coastline</span><span>Landlocked</span><span>Doubly landlocked</span>',snapshot:2024,desc:'44 landlocked nations — 2 doubly landlocked',source:'UN-OHRLLS • Curated (doubly: Liechtenstein, Uzbekistan)'},
 {id:'earthquakes',icon:'💥',label:'Major Earthquakes',cat:'Planet',type:'points',unit:'M6.0+ events',fmt:'int',range:[2000,2025],desc:'M6.0+ earthquakes as dots — size = magnitude, colour = depth. Drag time.',source:'USGS Earthquake Catalog (ANSS ComCat) • Saved snapshot + live refresh',
@@ -110,10 +110,10 @@ const DATASETS=[
 {id:'protected',icon:'🏞️',label:'Protected Areas',cat:'Planet',type:'wb',code:'ER.LND.PTLD.ZS',unit:'% land',fmt:'pct1',color:d3.interpolateYlGn,range:[1990,2023],desc:'Terrestrial protected areas as % of land',source:'World Bank WDI (ER.LND.PTLD.ZS) • UNEP-WCMC'},
 {id:'eduSpend',icon:'🎓',label:'Education Spending',cat:'Economy',type:'wb',code:'SE.XPD.TOTL.GD.ZS',unit:'% of GDP',fmt:'pct1',color:d3.interpolateBlues,range:[1970,2023],desc:'Government education spending as % of GDP',source:'World Bank WDI (SE.XPD.TOTL.GD.ZS) • UNESCO UIS'},
 {id:'rdSpend',icon:'🔬',label:'R&D Spending',cat:'Economy',type:'wb',code:'GB.XPD.RSDV.GD.ZS',unit:'% of GDP',fmt:'pct1',color:d3.interpolatePurples,range:[1996,2022],desc:'Research & development spending as % of GDP',source:'World Bank WDI (GB.XPD.RSDV.GD.ZS) • UNESCO UIS'},
-{id:'nobel',icon:'🏅',label:'Nobel Laureates',cat:'Society',type:'curated',map:'nobel',unit:'laureates',fmt:'int',color:d3.interpolateOranges,snapshot:2024,desc:'Nobel laureates by country (all prizes, approx.)',source:'nobelprize.org • Curated, rounded, approx.'},
+{id:'nobel',icon:'🏅',label:'Nobel Laureates',cat:'Society',type:'curated',map:'nobel',unit:'laureates',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2024,desc:'Nobel laureates by country (all prizes, approx.)',source:'nobelprize.org • Curated, rounded, approx.'},
 {id:'olympics',icon:'🥇',label:'Olympic Medals',cat:'Society',type:'curated',map:'olympics',unit:'medals',fmt:'int',log:true,color:d3.interpolateYlOrBr,snapshot:2024,desc:'All-time Olympic medals by current nation (approx.)',source:'Olympedia • Curated, rounded, approx.'},
 {id:'olympicsPC',icon:'🥇',label:'Olympics per Million',cat:'Society',type:'curated',map:'olympicsPC',unit:'medals / M people',fmt:'num1',log:true,color:d3.interpolateYlOrBr,snapshot:2024,desc:'All-time Olympic medals per million people — small nations shine',source:'Olympedia + UN population • Curated, computed'},
-{id:'unesco',icon:'🏛️',label:'Heritage Sites',cat:'Curiosities',type:'curated',map:'unesco',unit:'sites',fmt:'int',color:d3.interpolateGreens,snapshot:2024,desc:'UNESCO World Heritage Sites by country (approx.)',source:'UNESCO World Heritage Centre • Curated, rounded, approx.'},
+{id:'unesco',icon:'🏛️',label:'Heritage Sites',cat:'Curiosities',type:'curated',map:'unesco',unit:'sites',fmt:'int',log:true,color:d3.interpolateGreens,snapshot:2024,desc:'UNESCO World Heritage Sites by country (approx.)',source:'UNESCO World Heritage Centre • Curated, rounded, approx.'},
 {id:'democracy',icon:'🗳️',label:'Democracy Status',cat:'Curiosities',type:'curated',map:'democracy',unit:'status',fmt:'demo',discrete:{0:'#2a9d8f',1:'#e9c46a',2:'#e76f51'},discreteLabels:'<span>Free</span><span>Partly free</span><span>Not free</span>',snapshot:2024,desc:'Free, Partly Free or Not Free (approx.)',source:'Freedom House, Freedom in the World • Curated, approx.'},
 {id:'legal',icon:'⚖️',label:'Legal System',cat:'Curiosities',type:'curated',map:'legal',unit:'system',fmt:'legal',discrete:{0:'#7fb3d5',1:'#2a9d8f',2:'#e9c46a',3:'#c2255c'},discreteLabels:'<span>Civil law</span><span>Common law</span><span>Mixed</span><span>Religious</span>',snapshot:2024,desc:'Civil, common, mixed or religious legal tradition',source:'JuriGlobe (Univ. of Ottawa) • Curated, approx.'},
 {id:'plugs',icon:'🔌',label:'Plug Types',cat:'Curiosities',type:'curated',map:'plugs',unit:'plug type',fmt:'plug',discrete:{0:'#e8590c',1:'#2a9d8f',2:'#3a86ff',3:'#8338ec',4:'#ff006e',5:'#6c757d'},discreteLabels:'<span>A / B</span><span>C – F</span><span>G</span><span>D / M</span><span>I</span><span>Other</span>',snapshot:2024,desc:'Which mains plug each country uses (primary type)',source:'WorldStandards • Curated, approx.'},
@@ -138,6 +138,7 @@ let cur=DATASETS[0], year=2024, yearTouched=false, cache={}, series={}, recordMe
 const revalidating=new Set(), revalidated=new Set();
 function fmt(v,ds=cur){if(v==null||isNaN(v))return'No data';if(ds.fmt==='compact')return d3.format('.3~s')(v);if(ds.fmt==='money')return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':'$'+d3.format(',')(Math.round(v));if(ds.fmt==='pct1')return v.toFixed(1)+'%';if(ds.fmt==='num1')return (+v).toFixed(1);if(ds.fmt==='int')return d3.format(',')(Math.round(v));if(ds.fmt==='yn')return v?'✅ Member':'— Not a member';if(ds.fmt==='drive')return v?'⬅ Left-hand':'Right-hand ➡';if(ds.fmt==='lock')return['Coastline','Landlocked','Doubly landlocked'][v]??'No data';if(ds.fmt==='demo')return['Free','Partly free','Not free'][v]??'No data';if(ds.fmt==='legal')return['Civil law','Common law','Mixed','Religious / customary'][v]??'No data';if(ds.fmt==='plug')return['Type A / B','Type C / E / F','Type G','Type D / M','Type I','Other'][v]??'No data';if(ds.fmt==='langfam')return['Indo-European','Afro-Asiatic','Niger-Congo','Nilo-Saharan','Sino-Tibetan','Austronesian','Austroasiatic','Kra-Dai','Turkic','Uralic','Japonic','Koreanic','Mongolic','Trans–New Guinea','Eskimo-Aleut','Other'][v]??'No data';if(ds.fmt==='gov')return['Republic','Monarchy','One-party state','Theocracy'][v]??'No data';if(ds.fmt==='metric')return v?'Metric':'Non-metric';if(ds.fmt==='bloc')return v==null?'No data':v===2?'🤝 Partner':v?'✅ Member':'— Not a member';return d3.format(',')(v)}
 function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title=t}}
+const statusMsg={};function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id)setStatus(t)}
 /* ---------- geometry: local record first, India already official in it ---------- */
 async function fetchJson(urls){let last;for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}}throw last}
 async function loadGeo(){
@@ -146,6 +147,7 @@ async function loadGeo(){
  // over the overlapping de-facto polygons of its neighbours, so draw it last.
  geo.features.sort((a,b)=>(a.id==='IND'?1:0)-(b.id==='IND'?1:0));
  geo.features.forEach(f=>{names[f.id]=f.properties.name});
+ $('#countryList').innerHTML=geo.features.map(f=>f.properties.name).sort().map(n=>`<option value="${n}">`).join('');
  drawMap();
 }
 let svg,g,path,zoomBeh,landFc,dotLayer,projRef,mapW=960,mapH=500;
@@ -168,19 +170,30 @@ function drawMap(){
  g.append('path').attr('class','ocean');
  g.append('path').attr('class','graticule');
  dotLayer=g.append('g').attr('class','dots');
- zoomBeh=d3.zoom().scaleExtent([1,8]).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh);
+ zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
+ svg.on('wheel.hint',e=>{if(!globeView&&!(e.ctrlKey||e.metaKey))flashZoomHint()});
+ $('#map').style.minHeight='0'; // the SVG now sets the height
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
   .on('click',(e,d)=>selectCountry(d.id,d.properties.name));
  fitProjection();
  updateMap();
 }
+// The map sits in a long page, so it must not swallow page scrolling: a plain
+// wheel scrolls the page and Ctrl/⌘+wheel zooms (a trackpad pinch sends
+// ctrlKey, so it zooms too). On touch, one finger scrolls the page and two
+// fingers pan/zoom the map.
+const zoomFilter=e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):e.type.startsWith('touch')?e.touches.length>1:!e.button;
+let zoomHintT;function flashZoomHint(){const h=$('#zoomHint');if(!h)return;h.classList.add('show');clearTimeout(zoomHintT);zoomHintT=setTimeout(()=>h.classList.remove('show'),1200)}
 let globeView=false,gRot=[-30,-15],globeK=1;
 let globeQueued=false;
 const globeDrag=d3.drag().on('drag',e=>{gRot[0]+=e.dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-e.dy*.35));if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;fitProjection(true)})});
 function fitProjection(spin){
- const box=$('#map'); const W=Math.max(320,Math.round(box.clientWidth||960));
- const H=Math.round(Math.min(600,Math.max(440,W*0.60))); mapW=W; mapH=H;
+ const box=$('#map'); const W=Math.max(280,Math.round(box.clientWidth||960));
+ let H;
+ if(globeView)H=Math.round(Math.min(600,Math.max(W*0.6,Math.min(W,440))));
+ else{const b=d3.geoPath(d3.geoNaturalEarth1().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(200,b[1][1]-b[0][1]+4)))}
+ mapW=W; mapH=H;
  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
  let proj;
  if(globeView){proj=d3.geoOrthographic().fitExtent([[4,4],[W-4,H-4]],{type:'Sphere'}).rotate(gRot);proj.scale(proj.scale()*globeK)}
@@ -193,8 +206,8 @@ function fitProjection(spin){
 }
 function setGlobe(on){globeView=on;const b=$('#globeBtn');if(b){b.textContent=globeView?'🗺️ Map':'🌐 Globe';b.classList.toggle('play',globeView)}
  if(!svg)return; try{svg.call(zoomBeh.transform,d3.zoomIdentity)}catch(e){} g.attr('transform',null);
- if(globeView){svg.on('.zoom',null);svg.on('wheel.globe',e=>{e.preventDefault();globeK=Math.max(.7,Math.min(5,globeK*Math.pow(1.0015,-e.deltaY)));fitProjection(true)});svg.call(globeDrag)}
- else{svg.on('wheel.globe',null);svg.on('.drag',null);svg.call(zoomBeh);fitProjection();resetZoom();return}
+ if(globeView){svg.on('.zoom',null);svg.on('wheel.globe',e=>{if(!(e.ctrlKey||e.metaKey)){flashZoomHint();return}e.preventDefault();globeK=Math.max(.7,Math.min(5,globeK*Math.pow(1.0015,-e.deltaY)));fitProjection(true)});svg.call(globeDrag);svg.style('touch-action','none')}
+ else{svg.on('wheel.globe',null);svg.on('.drag',null);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection();resetZoom();return}
  fitProjection(true);}
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection()},200)});
 function resetZoom(){if(globeView){gRot=[-30,-15];globeK=1;fitProjection(true);return}if(svg)svg.transition().duration(500).call(zoomBeh.transform,d3.zoomIdentity)}
@@ -205,10 +218,9 @@ function ingest(ds,payload,origin){
  const byYear={},ser={};
  Object.entries(payload.countries||{}).forEach(([iso,years])=>{if(!iso||iso.length!==3||AGG.has(iso))return;Object.entries(years).forEach(([y,v])=>{const n=+v;if(v==null||!isFinite(n))return;(byYear[y]=byYear[y]||new Map()).set(iso,n);(ser[iso]=ser[iso]||[]).push([+y,n])})});
  cache[ds.id]=byYear; series[ds.id]=ser;
- recordMeta[ds.id]={fetchedAt:payload.fetchedAt||null,origin,signature:signature(byYear)};
+ recordMeta[ds.id]={fetchedAt:payload.fetchedAt||null,origin,countries:payload.countries||{}};
  return byYear;
 }
-function signature(byYear){const ys=Object.keys(byYear).sort();const y=ys[ys.length-1];if(!y)return'';return y+':'+[...byYear[y].entries()].sort().map(([k,v])=>k+'='+v).join(',')}
 function deriveRange(ds){
  const byYear=cache[ds.id]||{};const ys=Object.keys(byYear).map(Number).sort((a,b)=>a-b);
  if(!ys.length)return ds.range;
@@ -219,49 +231,61 @@ function deriveRange(ds){
  const max=[...ys].reverse().find(y=>cnt(y)>=Math.max(50,.6*maxCnt)) ?? ys[ys.length-1];
  return [min,max];
 }
+// The record is the committed file. A background check only asks the World
+// Bank for the most recent years (WB_WINDOW years before the record's latest
+// year, up to this year) — one or two requests instead of ~18 — and keeps any
+// differences as a small patch in localStorage, applied over the file on load
+// while it is newer than the file. Checks are throttled to one per dataset
+// every CHECK_EVERY ms. Older-year revisions arrive via the maintainer refresh.
+const THIS_YEAR=new Date().getFullYear(), WB_KEY='mm-wb4-', WB_WINDOW=6, CHECK_EVERY=12*3600e3, FETCH_TIMEOUT=30000;
+try{Object.keys(localStorage).filter(k=>k.startsWith('mm-wb3-')).forEach(k=>localStorage.removeItem(k))}catch(e){} // old full copies (could fill the quota)
+function readStored(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+function writeStored(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}
+function overlay(countries,patch){const out={};for(const [iso,ys] of Object.entries(countries||{}))out[iso]={...ys};for(const [iso,ys] of Object.entries(patch||{}))out[iso]={...(out[iso]||{}),...ys};return out}
+function ago(ms){const m=Math.round(ms/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
+async function getJSON(url,ms=FETCH_TIMEOUT){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(t)}}
 async function loadRecord(ds){
  if(cache[ds.id])return true;
- let stored=null; try{stored=JSON.parse(localStorage.getItem('mm-wb3-'+ds.id)||'null')}catch(e){}
- try{
-  const payload=await (await fetch(`data/wb/${ds.id}.json`)).json();
-  // Keep whichever record is newer: the committed file, or a background-refreshed copy.
-  if(stored && (!payload.fetchedAt || (stored.fetchedAt||'')>payload.fetchedAt)){ingest(ds,stored,'browser cache (refreshed)')}
-  else ingest(ds,payload,'saved record');
-  return true;
- }catch(e){
-  if(stored){ingest(ds,stored,'browser cache (refreshed)');return true}
-  return false;
- }
+ let file=null; try{const r=await fetch(`data/wb/${ds.id}.json`);if(!r.ok)throw new Error(r.status);file=await r.json()}catch(e){}
+ const stored=readStored(WB_KEY+ds.id);
+ const patch=stored?.countries&&(!file?.fetchedAt||(stored.fetchedAt||'')>file.fetchedAt)?stored:null;
+ if(!file&&!patch)return false;
+ if(patch)ingest(ds,{fetchedAt:patch.fetchedAt,countries:overlay(file?.countries,patch.countries)},file?'saved record + browser refresh':'browser refresh only');
+ else ingest(ds,file,'saved record');
+ return true;
 }
 async function revalidate(ds){
  if(revalidated.has(ds.id)||revalidating.has(ds.id))return;
- revalidated.add(ds.id); revalidating.add(ds.id);
- const wasLatest=cur.id===ds.id&&+($('#yearSlider').max||0)>0&&year>=+$('#yearSlider').max;
- setStatus(`📦 saved record${recordMeta[ds.id]?.fetchedAt?' · '+recordMeta[ds.id].fetchedAt.slice(0,10):''} · checking World Bank…`);
+ revalidated.add(ds.id);
+ const isCur=()=>cur.id===ds.id;
+ const label=()=>`📦 saved record${recordMeta[ds.id]?.fetchedAt?' · '+recordMeta[ds.id].fetchedAt.slice(0,10):''}`;
+ const stored=readStored(WB_KEY+ds.id), age=Date.now()-Date.parse(stored?.checkedAt||0);
+ if(age<CHECK_EVERY){setDsStatus(ds,`${label()} · checked World Bank ${ago(age)}`);return}
+ revalidating.add(ds.id);
+ const wasLatest=isCur()&&+($('#yearSlider').max||0)>0&&year>=+$('#yearSlider').max;
+ setDsStatus(ds,`${label()} · checking World Bank…`);
  try{
-  const countries={}; let page=1,pages=1;
-  do{
-   const r=await fetch(`https://api.worldbank.org/v2/country/all/indicator/${ds.code}?format=json&per_page=1000&page=${page}&date=1960:2025`,{headers:{'Accept':'application/json'}});
-   if(!r.ok)throw new Error('HTTP '+r.status);
-   const j=await r.json(); pages=j[0]?.pages||1;
-   (j[1]||[]).forEach(row=>{if(!row.countryiso3code||AGG.has(row.countryiso3code)||row.value==null||!isFinite(+row.value)||row.country?.region?.id==='NA')return;(countries[row.countryiso3code]=countries[row.countryiso3code]||{})[row.date]=Math.round(row.value*10000)/10000});
-   page++;
-  }while(page<=pages);
-  for(const must of ['ARG','AUS','IND'])if(!countries[must])throw new Error('incomplete API response ('+must+' missing) — keeping saved record');
-  const payload={id:ds.id,code:ds.code,source:'World Bank WDI',fetchedAt:new Date().toISOString(),countries};
-  const before=recordMeta[ds.id]?.signature;
-  ingest(ds,payload,'World Bank API (background refresh)');
-  if(recordMeta[ds.id].signature!==before){
-   try{localStorage.setItem('mm-wb3-'+ds.id,JSON.stringify(payload))}catch(e){}
-   if(cur.id===ds.id){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; if(wasLatest||!yearTouched)year=mx;else year=Math.min(Math.max(year,mn),mx); sl.value=year;
+  const byYear=cache[ds.id]||{}, ys=Object.keys(byYear).map(Number);
+  const from=Math.min(ys.length?Math.max(...ys):THIS_YEAR,THIS_YEAR)-WB_WINDOW;
+  const url=pg=>`https://api.worldbank.org/v2/country/all/indicator/${ds.code}?format=json&per_page=2500&page=${pg}&date=${from}:${THIS_YEAR}`;
+  const first=await getJSON(url(1));
+  if(!Array.isArray(first)||first[0]?.pages==null)throw new Error('unexpected API response');
+  const pages=[first,...await Promise.all(d3.range(2,first[0].pages+1).map(pg=>getJSON(url(pg))))];
+  const fresh={};
+  pages.forEach(j=>(j[1]||[]).forEach(row=>{const iso=row.countryiso3code;if(!iso||iso.length!==3||AGG.has(iso)||row.value==null||!isFinite(+row.value))return;(fresh[iso]=fresh[iso]||{})[row.date]=Math.round(row.value*10000)/10000}));
+  // Truncation guard: the API must cover most of the countries the record has for the same years.
+  const had=new Set(ys.filter(y=>y>=from).flatMap(y=>[...byYear[y].keys()]));
+  if(Object.keys(fresh).length<.8*had.size)throw new Error(`incomplete API response (${Object.keys(fresh).length} of ${had.size} countries)`);
+  let changes=0; for(const [iso,v] of Object.entries(fresh))for(const [y,n] of Object.entries(v))if(byYear[y]?.get(iso)!==n)changes++;
+  const now=new Date().toISOString();
+  if(!changes){writeStored(WB_KEY+ds.id,{...(stored||{}),checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
+  writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,from,countries:fresh});
+  ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,fresh)},'saved record + World Bank refresh');
+  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=(wasLatest||!yearTouched)?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=year;
    applyYear();
-   setStatus('✨ Updated just now from the World Bank API — newer data was available.')}
-  }else if(cur.id===ds.id){
-   setStatus(`✅ Saved record is up to date — checked World Bank just now.`);
-   recordMeta[ds.id].origin='saved record (checked, up to date)';
-  }
+   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`)}
  }catch(e){
-  if(cur.id===ds.id)setStatus(`📦 Showing saved record — update check unavailable (${e.message}).`);
+  setDsStatus(ds,`📦 Showing saved record — update check unavailable (${e.message}).`);
  }finally{revalidating.delete(ds.id)}
 }
 /* ---------- generic point-dot layers (quakes live + curated static sets) ---------- */
@@ -291,18 +315,16 @@ async function loadPointRecord(ds){
 }
 const liveFetchers={
  usgs:async ds=>{
-  const st=P(); const last=new Date(Math.max(...st.events.map(e=>e.t))).toISOString().slice(0,10);
-  const r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${last}&minmagnitude=6&orderby=time&limit=2000`);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json();
-  return (j.features||[]).map(f=>({id:f.id,t:f.properties.time,m:Math.round(f.properties.mag*10)/10,lon:+f.geometry.coordinates[0].toFixed(3),lat:+f.geometry.coordinates[1].toFixed(3),d:f.geometry.coordinates[2]!=null?Math.round(f.geometry.coordinates[2]*10)/10:null,p:(f.properties.place||'Unknown location').slice(0,120)}));
+  const st=PT[ds.id]; const last=new Date(Math.max(...st.events.map(e=>e.t))).toISOString().slice(0,10);
+  const j=await getJSON(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${last}&minmagnitude=6&orderby=time&limit=2000`);
+  return (j.features||[]).map(f=>({id:f.id,t:f.properties.time,m:Math.round(f.properties.mag*10)/10,lon:+f.geometry.coordinates[0].toFixed(3),lat:+f.geometry.coordinates[1].toFixed(3),d:f.geometry.coordinates[2]!=null?Math.round(f.geometry.coordinates[2]*10)/10:null,p:(f.properties.place||'Unknown location').replace(/[<>&"]/g,'').slice(0,120)}));
  }
 };
 async function revalidatePoints(ds){
  if(revalidated.has(ds.id))return; revalidated.add(ds.id);
  const wasLatestPt=cur.id===ds.id&&+($('#yearSlider').max||0)>0&&year>=+$('#yearSlider').max;
- const st0=P();
- setStatus(`📦 saved record • ${st0.meta.count} ${ds.ptCount||'points'} • checking for newer data…`);
+ const st0=PT[ds.id];
+ setDsStatus(ds,`📦 saved record • ${st0.meta.count} ${ds.ptCount||'points'} • checking for newer data…`);
  try{
   if(!ds.points.live)throw new Error('snapshot only');
   const have=new Set(st0.events.map(e=>e.id));
@@ -311,9 +333,9 @@ async function revalidatePoints(ds){
    const merged=[...st0.events,...add]; ingestPoints(ds.id,merged,'live refresh',new Date().toISOString());
    try{localStorage.setItem('mm-pt3-'+ds.id,JSON.stringify({fetchedAt:PT[ds.id].meta.fetchedAt,events:merged}))}catch(e){}
    if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(wasLatestPt||!yearTouched){year=+sl.max} sl.value=year; $('#yearLabel').textContent=year; applyYear();
-   setStatus(`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`)}
-  }else if(cur.id===ds.id)setStatus(`✅ Point record is up to date — ${st0.meta.count} ${ds.ptCount||'points'}, checked just now.`);
- }catch(e){ if(cur.id===ds.id)setStatus(`📦 Showing saved record — live check unavailable (${e.message}).`); }
+   setDsStatus(ds,`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`)}
+  }else setDsStatus(ds,`✅ Point record is up to date — ${st0.meta.count} ${ds.ptCount||'points'}, checked just now.`);
+ }catch(e){ setDsStatus(ds,`📦 Showing saved record — live check unavailable (${e.message}).`); }
 }
 function renderPoints(){
  if(!dotLayer||!projRef)return;
@@ -348,14 +370,16 @@ function setTimelineUI(){
  }
 }
 /* ---------- dataset loading ---------- */
+let loadSeq=0;
 async function loadDataset(ds){
- stopPlay(); cur=ds;
+ stopPlay(); cur=ds; const token=++loadSeq; // a later click supersedes this load
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
   $$('.ds-item').forEach(el=>el.classList.toggle('active',el.dataset.id===ds.id));
   if(ds.type==='points'){
    $('#mapLoading').style.display=P().events.length?'none':'flex';
    const ok=await loadPointRecord(ds);
+   if(token!==loadSeq)return;
    $('#mapLoading').style.display='none';
    if(!ok){setStatus('⚠️ Could not load the point record for '+ds.id+'. Serve the site over http — file:// blocks local data files.');PT[ds.id]={events:[],byYear:{},meta:{}}}
    const ys=Object.keys(P().byYear).map(Number).sort((a,b)=>a-b);
@@ -363,6 +387,7 @@ async function loadDataset(ds){
    const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; if(!yearTouched||year>+sl.max||year<+sl.min)year=+sl.max; sl.value=year;
    $('#rangeLabel').textContent=`${sl.min} — ${sl.max}`; $('#yearLabel').textContent=year;
    applyYear();
+   if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
    if(ok)revalidatePoints(ds);
    return;
   }
@@ -377,6 +402,7 @@ async function loadDataset(ds){
  }
  $('#mapLoading').style.display=cache[ds.id]?'none':'flex';
  const ok=await loadRecord(ds);
+ if(token!==loadSeq)return;
  $('#mapLoading').style.display='none';
  if(!ok){setStatus('⚠️ Could not load the saved record (data/wb/'+ds.id+'.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.');cache[ds.id]={};series[ds.id]={}}
  const [mn,mx]=deriveRange(ds);
@@ -384,6 +410,7 @@ async function loadDataset(ds){
  const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=mx; sl.value=year;
  $('#rangeLabel').textContent=`${mn} — ${mx}`; $('#yearLabel').textContent=year;
  applyYear();
+ if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
  if(ok)revalidate(ds);
 }
 let rafQueued=false;
@@ -391,27 +418,53 @@ function scheduleApplyYear(){if(rafQueued)return;rafQueued=true;requestAnimation
 function applyYear(light){vals=cur.type==='points'?new Map():(cur.type==='wb'?(cache[cur.id]?.[year]||cache[cur.id]?.[String(year)]||new Map()):(cache[cur.id]?.['snap']||new Map()));buildScale();updateMap();renderPoints();renderRankings();if(!light)renderTable();if(selected&&names[selected])selectCountry(selected,names[selected],true)}
 function buildScale(){
  const arr=[...vals.values()].filter(v=>v!=null);
+ $('#legend').hidden=false;$('#legendLabels').classList.remove('legend-swatches');
  if(cur.type==='points'){colorScale=()=>NODATA;$('#legend').style.background=cur.ptLegendCSS();const lb=cur.ptLegendLabels();$('#legendLabels').innerHTML=`<span>${lb[0]}</span><span>${lb[1]}</span>`;return}
- if(cur.discrete){const cols=cur.discrete;colorScale=v=>v==null?NODATA:(cols[v]??NODATA);$('#legend').style.background=`linear-gradient(90deg,${Object.values(cols).join(',')})`;$('#legendLabels').innerHTML=cur.discreteLabels;return}
- let min=d3.min(arr),max=d3.max(arr); if(min==null){colorScale=()=>NODATA;return}
+ if(cur.discrete){const cols=cur.discrete;colorScale=v=>v==null?NODATA:(cols[v]??NODATA);
+  // Categories get one swatch each — a gradient would blend unrelated colours.
+  $('#legend').hidden=true;$('#legendLabels').classList.add('legend-swatches');
+  $('#legendLabels').innerHTML=discreteLegend(cur).map(([k,label])=>`<span><i style="background:${cols[k]}"></i>${label}</span>`).join('');return}
+ let min=d3.min(arr),max=d3.max(arr); if(min==null){colorScale=()=>NODATA;$('#legend').style.background='none';$('#legendLabels').innerHTML='<span>No data for this view</span>';return}
+ // tf maps a value into scale space and inv maps back, so the legend is
+ // sampled in the same space the map is coloured in (log legends used to be
+ // sampled linearly and showed almost nothing but the darkest colour).
+ // Log scales with zeros use log(1+v), so 0 and 1 stay distinguishable.
+ let tf=v=>v,inv=t=>t;
+ if(cur.log){if(min<=0){tf=v=>Math.log1p(Math.max(0,v));inv=Math.expm1}else{tf=Math.log;inv=Math.exp}}
+ let lo=tf(min),hi=tf(max);
+ if(cur.diverging){const a=Math.max(Math.abs(min),Math.abs(max),1e-9);lo=-a;hi=a}
  // Compress the scale so the LOWEST country is still clearly visible against
- // the (fixed, pale-blue) ocean — previously pale low values (e.g. Australia
- // on density, Argentina on several indicators) visually vanished.
- colorScale=v=>{
-  if(v==null)return NODATA;
-  let t;
-  if(cur.diverging){const a=Math.max(Math.abs(min),Math.abs(max),1e-9);t=(v+a)/(2*a)}
-  else if(cur.log){const lo=Math.log(Math.max(min<=0?d3.min(arr.filter(x=>x>0)):min,1e-9)),hi=Math.log(max);t=hi===lo?.5:(Math.log(Math.max(v,Math.exp(lo)))-lo)/(hi-lo)}
-  else t=max===min?.5:(v-min)/(max-min);
-  return cur.color(.16+.84*Math.max(0,Math.min(1,t)));
- };
- $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.01,.1).map(t=>colorScale(min+(max-min)*t)).join(',')})`;
- $('#legendLabels').innerHTML=`<span>${fmt(min)}</span><span>${fmt(max)}</span>`;
+ // the fixed ocean colour — otherwise pale low values (e.g. Australia on
+ // density, Argentina on several indicators) visually vanish.
+ colorScale=v=>v==null?NODATA:cur.color(.16+.84*Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo))));
+ const at=t=>inv(lo+(hi-lo)*t);
+ $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.0001,.1).map(t=>colorScale(at(t))).join(',')})`;
+ $('#legendLabels').innerHTML=hi===lo?`<span>${fmt(min)}</span>`:`<span>${fmt(at(0))}</span><span>${fmt(at(.5))}</span><span>${fmt(at(1))}</span>`;
 }
+// [key, label] per category, in legend order. Uses the dataset's own legend
+// wording when it names every category, else the value formatter.
+function discreteLegend(ds){const keys=Object.keys(ds.discrete).map(Number);const custom=[...(ds.discreteLabels||'').matchAll(/<span>(.*?)<\/span>/g)].map(m=>m[1]);return keys.map((k,i)=>[k,custom.length===keys.length?custom[i]:fmt(k,ds)])}
 const PT_BASE='#ece5d3';
 function updateMap(){if(!g)return;if(cur.type==='points'){g.selectAll('.country').attr('fill',PT_BASE).attr('stroke',d=>d.id===selected?'#000':'#1a1a1a').attr('stroke-width',d=>d.id===selected?2.2:.7);return}g.selectAll('.country').attr('fill',d=>{const v=vals.get(d.id);return v==null?NODATA:colorScale(v)}).attr('stroke',d=>d.id===selected?'#000':'#1a1a1a').attr('stroke-width',d=>d.id===selected?2.2:.7)}
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
-function renderRankings(){if(cur.type==='points')return renderPointRankings();$$('.rank-col h4')[0].textContent='🏆 Highest';$$('.rank-col h4')[1].textContent='Lowest (with data)';$$('thead th')[1].textContent='Country';$$('thead th')[3].textContent='Year';const s=sortedVals();$('#topList').innerHTML=s.slice(0,5).map(x=>`<li><b>${x.name}</b> — ${fmt(x.v)}</li>`).join('')||'No data';$('#bottomList').innerHTML=s.slice(-5).reverse().map(x=>`<li><b>${x.name}</b> — ${fmt(x.v)}</li>`).join('');const top=s[0];$('#insight').textContent=top?`${top.name} leads on ${cur.label} (${fmt(top.v)} ${cur.type==='wb'?'in '+year:'in '+cur.snapshot}). ${s.length} countries have data for this view${s.length<100?' — ⚠️ partial coverage for this year; try a different year.':'.'} Hatched grey = no data reported — we never fill gaps with guesses.`:'No data loaded for this year. Try another year — many series (especially literacy) are only measured in survey years.';$('#thMetric').textContent=cur.label+' ('+cur.unit+')'}
+function renderRankings(){if(cur.type==='points')return renderPointRankings();
+ $$('thead th')[1].textContent='Country';$$('thead th')[3].textContent='Year';$('#thMetric').textContent=cur.label+' ('+cur.unit+')';
+ const s=sortedVals(), when=cur.type==='wb'?'in '+year:'in '+cur.snapshot;
+ if(cur.discrete){
+  // Categories have no "highest": show how many countries fall in each, and who is in the rarest one.
+  const groups=discreteLegend(cur).map(([k,label])=>({k,label,members:s.filter(x=>x.v===k)})).filter(g=>g.members.length).sort((a,b)=>b.members.length-a.members.length);
+  const chip=k=>`<i class="chip" style="background:${cur.discrete[k]}"></i>`;
+  $$('.rank-col h4')[0].textContent='📊 Breakdown';$$('.rank-col h4')[1].textContent='🔎 Rarest group';
+  $('#topList').innerHTML=groups.map(g=>`<li>${chip(g.k)}<b>${g.label}</b> — ${g.members.length}</li>`).join('')||'No data';
+  const rare=groups[groups.length-1];
+  $('#bottomList').innerHTML=rare?rare.members.slice(0,5).map(x=>`<li><b>${x.name}</b> — ${rare.label}</li>`).join('')+(rare.members.length>5?`<li>…and ${rare.members.length-5} more</li>`:''):'';
+  $('#insight').textContent=groups.length?`Most common: ${groups[0].label} (${groups[0].members.length} of ${s.length} countries with data, ${when}). Rarest: ${rare.label} (${rare.members.length}). Hatched grey = no data — we never fill gaps with guesses.`:'No data loaded for this view.';
+  return}
+ $$('.rank-col h4')[0].textContent='🏆 Highest';$$('.rank-col h4')[1].textContent='Lowest (with data)';
+ $('#topList').innerHTML=s.slice(0,5).map(x=>`<li><b>${x.name}</b> — ${fmt(x.v)}</li>`).join('')||'No data';
+ $('#bottomList').innerHTML=s.slice(-5).reverse().map(x=>`<li><b>${x.name}</b> — ${fmt(x.v)}</li>`).join('');
+ const top=s[0], partial=s.length<100?(cur.type==='wb'?' — ⚠️ partial coverage for this year; try a different year.':' — ⚠️ this snapshot only covers some countries.'):'.';
+ $('#insight').textContent=top?`${top.name} leads on ${cur.label} (${fmt(top.v)} ${when}). ${s.length} countries have data for this view${partial} Hatched grey = no data reported — we never fill gaps with guesses.`:(cur.type==='wb'?'No data loaded for this year. Try another year — many series (especially literacy) are only measured in survey years.':'No data loaded for this snapshot.')}
 function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur.ptVal(x);
  const big=[...evs].sort((a,b)=>val(b)-val(a)).slice(0,5);
  const small=cur.ptSortBottomDesc?[...evs].filter(x=>cur.ptVal2(x)!=null).sort((a,b)=>cur.ptVal2(b)-cur.ptVal2(a)).slice(0,5):[...evs].sort((a,b)=>val(a)-val(b)).slice(0,5);
@@ -421,18 +474,33 @@ function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur
  $('#topList').innerHTML=big.map(x=>`<li><b>${cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||('No '+cur.ptCount+' this year');
  $('#bottomList').innerHTML=small.map(x=>`<li><b>${cur.ptSortBottomDesc?cur.ptVal2Fmt(cur.ptVal2(x)):cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||'—';
  $('#insight').textContent=evs.length?`${evs.length} ${cur.ptCount} in ${year}${big[0]?`, top: ${cur.ptValFmt(val(big[0]))} — ${cur.ptPlace(big[0])}`:''}. ${cur.desc} Click a table row to fly to it.`:`No ${cur.ptCount} recorded this year.`}
-function renderTable(){if(cur.type==='points'){const evs=[...((P().byYear[year])||[])].sort((a,b)=>cur.ptVal(b)-cur.ptVal(a));$('#tableBody').innerHTML=evs.map((x,i)=>{const c=cur.ptRow(x);return `<tr data-qid="${x.id}"><td>${i+1}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`}).join('')||`<tr><td colspan="4">No ${cur.ptCount} this year.</td></tr>`;$$('#tableBody tr[data-qid]').forEach(tr=>tr.onclick=()=>zoomToPoint(tr.dataset.qid));return}const s=sortedVals();$('#tableBody').innerHTML=s.map((x,i)=>`<tr data-iso="${x.iso}"><td>${i+1}</td><td><b>${x.name}</b> <small>${x.iso}</small></td><td><b>${fmt(x.v)}</b></td><td>${cur.type==='wb'?year:cur.snapshot}</td></tr>`).join('');$$('#tableBody tr').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso]);document.querySelector('#explore').scrollIntoView({behavior:'smooth'})})}
+function renderTable(){if(cur.type==='points'){$('#tableSub').textContent='Largest first. Click a row to fly to it on the map.';const evs=[...((P().byYear[year])||[])].sort((a,b)=>cur.ptVal(b)-cur.ptVal(a));$('#tableBody').innerHTML=evs.map((x,i)=>{const c=cur.ptRow(x);return `<tr data-qid="${x.id}"><td>${i+1}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`}).join('')||`<tr><td colspan="4">No ${cur.ptCount} this year.</td></tr>`;$$('#tableBody tr[data-qid]').forEach(tr=>tr.onclick=()=>zoomToPoint(tr.dataset.qid));return}const order=cur.discrete?Object.keys(cur.discrete).map(Number):null;const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();$('#tableSub').textContent=order?'Grouped by category. Click a row to spotlight the country on the map.':'Ranked highest-first. Click a row to spotlight the country on the map.';$('#tableBody').innerHTML=s.map((x,i)=>`<tr data-iso="${x.iso}"><td>${i+1}</td><td><b>${x.name}</b> <small>${x.iso}</small></td><td><b>${fmt(x.v)}</b></td><td>${cur.type==='wb'?year:cur.snapshot}</td></tr>`).join('');$$('#tableBody tr').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso]);document.querySelector('#explore').scrollIntoView({behavior:'smooth'})})}
 function sparkline(iso){const s=(series[cur.id]?.[iso]||[]).sort((a,b)=>a[0]-b[0]);if(s.length<2)return'<p class="hint">Timeline unavailable for this country in this dataset (snapshot / single year only).</p>';const w=260,h=70,x=d3.scaleLinear().domain(d3.extent(s,d=>d[0])).range([4,w-4]),y=d3.scaleLinear().domain(d3.extent(s,d=>d[1])).range([h-6,6]);const line=d3.line().x(d=>x(d[0])).y(d=>y(d[1]));return `<svg class="spark" width="${w}" height="${h}"><path d="${line(s)}" fill="none" stroke="#0e7a5f" stroke-width="2.5"/></svg><div class="kv"><span>${s[0][0]}</span><b>${fmt(s[0][1])}</b></div><div class="kv"><span>${s[s.length-1][0]}</span><b>${fmt(s[s.length-1][1])}</b></div>`}
-const RELATED_FACT={medianAge:{idx:0,icon:'👵',label:'Median age',fmt:v=>`${v} yrs`,src:'UN WPP 2024'},peak:{idx:1,icon:'🏔️',label:'Highest peak',fmt:v=>`${d3.format(',')(v)} m`,src:'CIA World Factbook'},lakes:{idx:2,icon:'🏞️',label:'Lakes',fmt:v=>d3.format(',')(v),src:'HydroLAKES v1.0'},mammals:{idx:3,icon:'🦁',label:'Mammal species',fmt:v=>`${v} species`,src:'IUCN Red List'},nuclear:{idx:4,icon:'☢️',label:'Nuclear reactors',fmt:v=>`${v}`,src:'IAEA PRIS 2024'},commonwealth:{idx:5,icon:'👑',label:'Commonwealth',fmt:v=>v?'Yes':'No',src:'Commonwealth Secretariat 2024'},dino:{idx:6,icon:'🦕',label:'Dino localities',fmt:v=>`~${d3.format(',')(v)}`,src:'Paleobiology Database'},coastline:{idx:7,icon:'🌊',label:'Coastline',fmt:v=>`${d3.format(',')(v)} km`,src:'CIA World Factbook'},coffee:{map:'coffee',icon:'☕',label:'Coffee',fmt:v=>`${v} kg / person / yr`,src:'ICO 2023'},tea:{map:'tea',icon:'🍵',label:'Tea',fmt:v=>`${v} kg / person / yr`,src:'FAOSTAT / industry 2022'},beer:{map:'beer',icon:'🍺',label:'Beer',fmt:v=>`${d3.format(',')(v)} L / person / yr`,src:'Kirin Beer University 2023'},wine:{map:'wine',icon:'🍷',label:'Wine',fmt:v=>`${v} L / person / yr`,src:'OIV 2023'},languages:{map:'languages',icon:'🗣️',label:'Living languages',fmt:v=>`${v} languages`,src:'Ethnologue 2024'},temperature:{map:'temperature',icon:'🌡️',label:'Mean temperature',fmt:v=>`${v} °C (1991–2020)`,src:'World Bank CCKP'},birds:{map:'birds',icon:'🐦',label:'Bird species',fmt:v=>`${v} species`,src:'IUCN / BirdLife'},amphibians:{map:'amphibians',icon:'🐸',label:'Amphibian species',fmt:v=>`${v} species`,src:'IUCN Red List'},reptiles:{map:'reptiles',icon:'🦎',label:'Reptile species',fmt:v=>`${v} species`,src:'IUCN Red List'},volcanoes:{map:'volcanoes',icon:'🌋',label:'Active volcanoes',fmt:v=>`${v} Holocene`,src:'Smithsonian GVP'},timezones:{map:'timezones',icon:'⏰',label:'Time zones',fmt:v=>`${v} zones`,src:'IANA tz database'},driving:{map:'driving',icon:'🚗',label:'Driving side',fmt:v=>v?'⬅ Left-hand':'Right-hand ➡',src:'WorldStandards'},landlocked:{map:'landlocked',icon:'🔒',label:'Status',fmt:v=>['Coastline','Landlocked','Doubly landlocked'][v],src:'UN-OHRLLS'},nobel:{map:'nobel',icon:'🏅',label:'Nobel laureates',fmt:v=>`${v}`,src:'nobelprize.org'},olympics:{map:'olympics',icon:'🥇',label:'Olympic medals',fmt:v=>d3.format(',')(v),src:'Olympedia'},olympicsPC:{map:'olympicsPC',icon:'🥇',label:'Medals per million',fmt:v=>`${v} / M`,src:'Olympedia + UN pop'},unesco:{map:'unesco',icon:'🏛️',label:'Heritage sites',fmt:v=>`${v}`,src:'UNESCO WHC'},democracy:{map:'democracy',icon:'🗳️',label:'Status',fmt:v=>['Free','Partly free','Not free'][v],src:'Freedom House 2024'},legal:{map:'legal',icon:'⚖️',label:'Legal system',fmt:v=>['Civil law','Common law','Mixed','Religious / customary'][v],src:'JuriGlobe'},plugs:{map:'plugs',icon:'🔌',label:'Plug type',fmt:v=>['A / B','C / E / F','G','D / M','I','Other'][v],src:'WorldStandards'},metric:{map:'metric',icon:'📏',label:'System',fmt:v=>v?'Metric':'Non-metric',src:'WorldStandards'},eu:{map:'eu',icon:'🇪🇺',label:'EU',fmt:v=>v?'✅ Member':'—',src:'European Union'},nato:{map:'nato',icon:'🛡️',label:'NATO',fmt:v=>v?'✅ Member':'—',src:'NATO'},brics:{map:'brics',icon:'🧱',label:'BRICS',fmt:v=>v===2?'🤝 Partner':v?'✅ Full member':'—',src:'BRICS'},opec:{map:'opec',icon:'🛢️',label:'OPEC',fmt:v=>v?'✅ Member':'—',src:'OPEC'},g20:{map:'g20',icon:'🤝',label:'G20',fmt:v=>v?'✅ Member':'—',src:'G20'},langfam:{map:'langfam',icon:'💬',label:'Language family',fmt:v=>['Indo-European','Afro-Asiatic','Niger-Congo','Nilo-Saharan','Sino-Tibetan','Austronesian','Austroasiatic','Kra-Dai','Turkic','Uralic','Japonic','Koreanic','Mongolic','Trans–New Guinea','Eskimo-Aleut','Other'][v],src:'Ethnologue'},gov:{map:'gov',icon:'🏛️',label:'Government',fmt:v=>['Republic','Monarchy','One-party','Theocracy'][v],src:'CIA Factbook'},coffeeProd:{map:'coffeeProd',icon:'🌱',label:'Coffee grown',fmt:v=>d3.format(',')(v)+' t / yr',src:'FAOSTAT'},choco:{map:'choco',icon:'🍫',label:'Chocolate',fmt:v=>`${v} kg / person / yr`,src:'Industry reports'}};
+const RELATED_FACT={medianAge:{idx:0,icon:'👵',label:'Median age',fmt:v=>`${v} yrs`,src:'UN WPP 2024'},peak:{idx:1,icon:'🏔️',label:'Highest peak',fmt:v=>`${d3.format(',')(v)} m`,src:'CIA World Factbook'},lakes:{idx:2,icon:'🏞️',label:'Lakes',fmt:v=>d3.format(',')(v),src:'HydroLAKES v1.0'},mammals:{idx:3,icon:'🦁',label:'Mammal species',fmt:v=>`${v} species`,src:'IUCN Red List'},nuclear:{idx:4,icon:'☢️',label:'Nuclear reactors',fmt:v=>`${v}`,src:'IAEA PRIS 2024'},commonwealth:{map:'commonwealth',icon:'👑',label:'Commonwealth',fmt:v=>v?'Yes':'No',src:'Commonwealth Secretariat 2024'},dino:{idx:6,icon:'🦕',label:'Dino localities',fmt:v=>`~${d3.format(',')(v)}`,src:'Paleobiology Database'},coastline:{idx:7,icon:'🌊',label:'Coastline',fmt:v=>`${d3.format(',')(v)} km`,src:'CIA World Factbook'},coffee:{map:'coffee',icon:'☕',label:'Coffee',fmt:v=>`${v} kg / person / yr`,src:'ICO 2023'},tea:{map:'tea',icon:'🍵',label:'Tea',fmt:v=>`${v} kg / person / yr`,src:'FAOSTAT / industry 2022'},beer:{map:'beer',icon:'🍺',label:'Beer',fmt:v=>`${d3.format(',')(v)} L / person / yr`,src:'Kirin Beer University 2023'},wine:{map:'wine',icon:'🍷',label:'Wine',fmt:v=>`${v} L / person / yr`,src:'OIV 2023'},languages:{map:'languages',icon:'🗣️',label:'Living languages',fmt:v=>`${v} languages`,src:'Ethnologue 2024'},temperature:{map:'temperature',icon:'🌡️',label:'Mean temperature',fmt:v=>`${v} °C (1991–2020)`,src:'World Bank CCKP'},birds:{map:'birds',icon:'🐦',label:'Bird species',fmt:v=>`${v} species`,src:'IUCN / BirdLife'},amphibians:{map:'amphibians',icon:'🐸',label:'Amphibian species',fmt:v=>`${v} species`,src:'IUCN Red List'},reptiles:{map:'reptiles',icon:'🦎',label:'Reptile species',fmt:v=>`${v} species`,src:'IUCN Red List'},volcanoes:{map:'volcanoes',icon:'🌋',label:'Active volcanoes',fmt:v=>`${v} Holocene`,src:'Smithsonian GVP'},timezones:{map:'timezones',icon:'⏰',label:'Time zones',fmt:v=>`${v} zones`,src:'IANA tz database'},driving:{map:'driving',icon:'🚗',label:'Driving side',fmt:v=>v?'⬅ Left-hand':'Right-hand ➡',src:'WorldStandards'},landlocked:{map:'landlocked',icon:'🔒',label:'Status',fmt:v=>['Coastline','Landlocked','Doubly landlocked'][v],src:'UN-OHRLLS'},nobel:{map:'nobel',icon:'🏅',label:'Nobel laureates',fmt:v=>`${v}`,src:'nobelprize.org'},olympics:{map:'olympics',icon:'🥇',label:'Olympic medals',fmt:v=>d3.format(',')(v),src:'Olympedia'},olympicsPC:{map:'olympicsPC',icon:'🥇',label:'Medals per million',fmt:v=>`${v} / M`,src:'Olympedia + UN pop'},unesco:{map:'unesco',icon:'🏛️',label:'Heritage sites',fmt:v=>`${v}`,src:'UNESCO WHC'},democracy:{map:'democracy',icon:'🗳️',label:'Status',fmt:v=>['Free','Partly free','Not free'][v],src:'Freedom House 2024'},legal:{map:'legal',icon:'⚖️',label:'Legal system',fmt:v=>['Civil law','Common law','Mixed','Religious / customary'][v],src:'JuriGlobe'},plugs:{map:'plugs',icon:'🔌',label:'Plug type',fmt:v=>['A / B','C / E / F','G','D / M','I','Other'][v],src:'WorldStandards'},metric:{map:'metric',icon:'📏',label:'System',fmt:v=>v?'Metric':'Non-metric',src:'WorldStandards'},eu:{map:'eu',icon:'🇪🇺',label:'EU',fmt:v=>v?'✅ Member':'—',src:'European Union'},nato:{map:'nato',icon:'🛡️',label:'NATO',fmt:v=>v?'✅ Member':'—',src:'NATO'},brics:{map:'brics',icon:'🧱',label:'BRICS',fmt:v=>v===2?'🤝 Partner':v?'✅ Full member':'—',src:'BRICS'},opec:{map:'opec',icon:'🛢️',label:'OPEC',fmt:v=>v?'✅ Member':'—',src:'OPEC'},g20:{map:'g20',icon:'🤝',label:'G20',fmt:v=>v?'✅ Member':'—',src:'G20'},langfam:{map:'langfam',icon:'💬',label:'Language family',fmt:v=>['Indo-European','Afro-Asiatic','Niger-Congo','Nilo-Saharan','Sino-Tibetan','Austronesian','Austroasiatic','Kra-Dai','Turkic','Uralic','Japonic','Koreanic','Mongolic','Trans–New Guinea','Eskimo-Aleut','Other'][v],src:'Ethnologue'},gov:{map:'gov',icon:'🏛️',label:'Government',fmt:v=>['Republic','Monarchy','One-party','Theocracy'][v],src:'CIA Factbook'},coffeeProd:{map:'coffeeProd',icon:'🌱',label:'Coffee grown',fmt:v=>d3.format(',')(v)+' t / yr',src:'FAOSTAT'},choco:{map:'choco',icon:'🍫',label:'Chocolate',fmt:v=>`${v} kg / person / yr`,src:'Industry reports'}};
+// The "related fact" shows a DIFFERENT dataset that pairs with the current
+// one (keyed by current dataset id → RELATED_FACT key). Showing the current
+// dataset's own value again would just repeat the big number above it.
+const RELATED_PAIR={population:'medianAge',birthRate:'medianAge',fertility:'medianAge',lifeExpect:'medianAge',elderly:'medianAge',ageDep:'medianAge',
+ coffee:'coffeeProd',coffeeProd:'coffee',tea:'coffee',choco:'coffee',beer:'wine',wine:'beer',olympics:'olympicsPC',olympicsPC:'olympics',
+ mammals:'birds',birds:'mammals',amphibians:'reptiles',reptiles:'amphibians',forest:'mammals',protected:'birds',
+ volcanoes:'peak',peak:'volcanoes',lakes:'coastline',coastline:'lakes',rainfall:'lakes',landlocked:'coastline',
+ languages:'langfam',langfam:'languages',eu:'nato',nato:'eu',democracy:'gov',gov:'democracy',
+ commonwealth:'driving',driving:'commonwealth',legal:'commonwealth',renewable:'nuclear',electricity:'nuclear',tourism:'unesco'};
 function pointPanel(name,iso){const evs=(P().byYear[year])||[];const big=[...evs].sort((a,b)=>cur.ptVal(b)-cur.ptVal(a))[0];$('#detailBody').innerHTML=`<div class="panel-h">YEAR IN ${cur.ptCount.toUpperCase()}</div><h3>${year} • ${evs.length} ${cur.ptCount}</h3><p class="hint">${cur.label} • selected: ${name||iso}</p><div class="big">${big?cur.ptPanelBig(big):'—'}</div><p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${pointSpark()}<p class="hint">${cur.desc} Source: ${cur.source} — see Sources.</p>`}
-function selectCountry(iso,name,keep){if(cur.type==='points'){selected=iso;updateMap();return pointPanel(name||iso,iso)}selected=iso;updateMap();const v=vals.get(iso),s=sortedVals(),rank=s.findIndex(x=>x.iso===iso)+1,rel=RELATED_FACT[cur.id];const relVal=rel?(rel.map?((typeof CURATED_EXTRA!=='undefined'?CURATED_EXTRA[rel.map]:{})||{})[iso]:(CURATED[iso]||[])[rel.idx]):null;const relHtml=(rel&&relVal!=null)?`<div class="panel-h" style="margin-top:14px">RELATED FACT</div><div class="kv"><span>${rel.icon} ${rel.label}</span><b>${rel.fmt(relVal)}</b></div><p class="hint">Source: ${rel.src} — see Sources.</p>`:'';$('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>${name||iso}</h3><p class="hint">${iso} • ${cur.type==='wb'?year:'Snapshot '+cur.snapshot}</p><div class="big">${fmt(v)}</div><p>${cur.label} ${rank?`• Rank #${rank} of ${s.length}`:''}</p>${sparkline(iso)}${relHtml}`}
+function selectCountry(iso,name,keep){if(cur.type==='points'){selected=iso;updateMap();return pointPanel(name||iso,iso)}selected=iso;updateMap();const v=vals.get(iso),s=sortedVals(),rank=s.findIndex(x=>x.iso===iso)+1,rel=RELATED_FACT[RELATED_PAIR[cur.id]];const relVal=rel?(rel.map?((typeof CURATED_EXTRA!=='undefined'?CURATED_EXTRA[rel.map]:{})||{})[iso]:(CURATED[iso]||[])[rel.idx]):null;const relHtml=(rel&&relVal!=null)?`<div class="panel-h" style="margin-top:14px">RELATED FACT</div><div class="kv"><span>${rel.icon} ${rel.label}</span><b>${rel.fmt(relVal)}</b></div><p class="hint">Source: ${rel.src} — see Sources.</p>`:'';$('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>${name||iso}</h3><p class="hint">${iso} • ${cur.type==='wb'?year:'Snapshot '+cur.snapshot}</p><div class="big">${fmt(v)}</div><p>${cur.label} ${cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} countries`:''):(rank?`• Rank #${rank} of ${s.length}`:'')}</p>${sparkline(iso)}${relHtml}`}
 // UI build
 const cats=['All','People','Economy','Society','Planet','Curiosities'];$('#catPills').innerHTML=cats.map((c,i)=>`<button class="pill ${i==0?'active':''}" data-cat="${c}">${c}</button>`).join('');
 let curCat='All';
 function renderDatasetList(cat=curCat,q=($('#dsSearch')?.value||'').trim().toLowerCase()){const list=DATASETS.filter(d=>(cat==='All'||d.cat===cat)&&(!q||(d.label+' '+d.desc).toLowerCase().includes(q)));$('#datasetList').innerHTML=list.map(d=>`<button class="ds-item ${d.id===cur.id?'active':''}" data-id="${d.id}"><span class="ic">${d.icon}</span><span><b>${d.label} <span class="badge ${d.type==='curated'?'cur':''}">${d.type==='wb'?'● Live':d.type==='points'?'● Dots':'◆ Snap'}</span></b><small>${d.desc}</small></span></button>`).join('')||'<p class="hint">No datasets match — clear the filter.</p>';$('#dsCount').textContent=`• ${list.length} of ${DATASETS.length}`;$$('.ds-item').forEach(el=>el.onclick=()=>loadDataset(DATASETS.find(d=>d.id===el.dataset.id)))}
 $$('#catPills .pill').forEach(p=>p.onclick=()=>{$$('#catPills .pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');curCat=p.dataset.cat;renderDatasetList()});
 $('#dsSearch').addEventListener('input',()=>renderDatasetList());
-$('#search').addEventListener('change',e=>{const q=e.target.value.toLowerCase();const f=geo?.features.find(f=>f.properties.name.toLowerCase().includes(q));if(f)selectCountry(f.id,f.properties.name)});
+// Country search: alias → exact name → ISO code → name prefix → word prefix → substring.
+const COUNTRY_ALIAS={usa:'USA',us:'USA',america:'USA','united states':'USA',uk:'GBR',britain:'GBR','great britain':'GBR',england:'GBR',uae:'ARE',emirates:'ARE',drc:'COD','dr congo':'COD',russia:'RUS',korea:'KOR','south korea':'KOR','north korea':'PRK',czechia:'CZE','ivory coast':'CIV',"cote d'ivoire":'CIV',"côte d'ivoire":'CIV',burma:'MMR',holland:'NLD',eswatini:'SWZ',tanzania:'TZA',bahamas:'BHS',serbia:'SRB',macedonia:'MKD','north macedonia':'MKD',kosovo:'XKX',palestine:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN'};
+function findCountry(raw){const q=raw.trim().toLowerCase();if(!q||!geo)return null;const fs=geo.features,nm=f=>f.properties.name.toLowerCase(),byId=id=>fs.find(f=>f.id===id);
+ return (COUNTRY_ALIAS[q]&&byId(COUNTRY_ALIAS[q]))||fs.find(f=>nm(f)===q)||(q.length===3&&byId(q.toUpperCase()))||fs.find(f=>nm(f).startsWith(q))||fs.find(f=>nm(f).split(/[\s-]+/).some(w=>w.startsWith(q)))||fs.find(f=>nm(f).includes(q))||null}
+function runSearch(e){const f=findCountry(e.target.value);e.target.classList.toggle('nomatch',!!e.target.value.trim()&&!f);if(f)selectCountry(f.id,f.properties.name)}
+$('#search').addEventListener('change',runSearch);
+$('#search').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(geo?.features.some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
 $('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=year;scheduleApplyYear()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function togglePlay(){if(playing){stopPlay();return}if(!hasTimeline)return;const sl=$('#yearSlider');if(+sl.value>=+sl.max)sl.value=sl.min;year=+sl.value;$('#yearLabel').textContent=year;applyYear();$('#playBtn').textContent='⏸ Pause';$('#playBtn2').textContent='⏸';$('#timelineBar').classList.add('playing');playing=setInterval(()=>{const s2=$('#yearSlider');year++;if(year>=+s2.max){year=+s2.max;s2.value=year;$('#yearLabel').textContent=year;applyYear();stopPlay();return}s2.value=year;$('#yearLabel').textContent=year;applyYear()},700)}
@@ -441,5 +509,6 @@ $('#latestBtn').onclick=()=>{stopPlay();const sl=$('#yearSlider');year=+sl.max;s
 $('#globeBtn').onclick=()=>setGlobe(!globeView);
 // init
 $('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>Click any country</h3><p style="line-height:1.6;color:#5a6d66">You’ll see its value, world rank and trend over time for the selected dataset.</p><p class="hint">Try: 🇮🇳 India • 🇦🇷 Argentina • 🇦🇺 Australia • 🇯🇵 Japan • 🇨🇦 Canada</p>`;
+$('#mapHint').textContent=matchMedia('(pointer:coarse)').matches?'💡 Pinch with two fingers to zoom • Tap a country for details, sparkline & rankings':'💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a country for details, sparkline & rankings';
 renderDatasetList();
 (async()=>{await loadGeo();await loadDataset(DATASETS[0]);selectCountry('IND','India')})();

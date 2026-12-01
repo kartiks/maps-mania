@@ -18,7 +18,11 @@ only re-checks the source in the background for newer data.
   and metric adoption (WorldStandards), EU/NATO/BRICS/OPEC/G20 membership,
   dominant language families (Ethnologue), government type (CIA Factbook),
   coffee production (FAO) and chocolate consumption (industry reports).
-  Zero-default maps (Nobel, Olympics, UNESCO, blocs, coffee production…)
+  Commonwealth membership (all 56 members, thecommonwealth.org 2024) is
+  generated here too; the matching column in `data.js` is kept in sync but
+  not used by the map. Somaliland (`SOL`) and Northern Cyprus (`CYN`) are
+  excluded from every curated map (no data).
+  Zero-default maps (Nobel, Olympics, UNESCO, blocs, Commonwealth, coffee production…)
   treat missing-from-list as a real 0; the rest omit unknowns (hatched grey
   — never invented).
 
@@ -50,13 +54,21 @@ only re-checks the source in the background for newer data.
 - `wb/manifest.json` records fetch date, coverage and Argentina/Australia
   sample values per dataset, so a truncated download cannot slip through.
 - Browser behaviour: render from `wb/<dataset>.json` → background check of
-  api.worldbank.org → if newer, update in place and keep the refreshed copy
-  in `localStorage` (`mm-wb3-<dataset>`). A static site cannot write back to
-  this repo; maintainers re-run a refresh script and commit.
+  api.worldbank.org for recent years only (record's latest year − 6 → current
+  year), at most once per 12 h per dataset → if any value differs, update in
+  place and keep only those recent-year values as a patch in `localStorage`
+  (`mm-wb4-<dataset>`), applied over the file while it is newer than the
+  file's `fetchedAt`. The check is rejected if the API covers fewer than 80%
+  of the countries the record has for those years. Older `mm-wb3-*` full
+  copies are deleted on load. A static site cannot write back to this repo;
+  maintainers re-run a refresh script and commit.
 
 ## `world.geo.json` — world boundaries, India as per Govt. of India
 - Base: Natural Earth via johan/world.geo.json (vendored, 180 features —
-  Argentina `ARG`, Australia `AUS`, India `IND` all present).
+  Argentina `ARG`, Australia `AUS`, India `IND` all present). The base file's
+  `CS-KM` (Kosovo) is renamed `XKX` to match the World Bank, and its shared
+  `-99` id is split into `SOL` (Somaliland) and `CYN` (Northern Cyprus);
+  `scripts/build-india-world.py` applies the same fix.
 - India's geometry is **replaced** with the Survey-of-India-aligned official
   outline (full Jammu & Kashmir incl. PoK/Gilgit-Baltistan, Ladakh incl.
   Aksai Chin, Arunachal Pradesh; bbox reaches 37.08°N, vs ~35.5°N for the

@@ -12,15 +12,21 @@ python3 -m http.server 8000
 1. The map renders **immediately from the committed record** in `data/wb/*.json`
    (World Bank WDI, built from the official bulk download — see `data/README.md`).
    It works offline and can never show a half-downloaded country list.
-2. In the background the app re-checks `api.worldbank.org` (fully paginated,
-   aggregates excluded, Argentina/Australia/India presence-validated). If the
-   API has newer data, the map updates in place and keeps the refreshed copy in
-   `localStorage`; the status line under the map title tells you which happened.
+2. In the background the app asks `api.worldbank.org` for the most recent years
+   only (about 6 years before the record's latest year, up to the current year —
+   usually one request), with aggregates excluded, a coverage check against the
+   record, and a 30 s timeout. If the API has newer or revised values, the map
+   updates in place and keeps just those values as a small patch in
+   `localStorage`. Each dataset is checked at most every 12 hours per browser;
+   the status line under the map title tells you which happened. Revisions to
+   older years arrive when maintainers refresh the committed record (step 3).
 3. Maintainers refresh the committed record with `node scripts/fetch-data.mjs`
    (or `python3 scripts/build-snapshot-from-wdi.py WDI_CSV.zip`) and commit `data/wb/`.
 
 ## Map boundaries
-- World: Natural Earth, vendored in `data/world.geo.json` (180 countries incl.
+- World: Natural Earth, vendored in `data/world.geo.json` (180 countries — Kosovo
+  is `XKX` to match the World Bank; Somaliland `SOL` and Northern Cyprus `CYN` carry
+  no curated data — incl.
   Argentina & Australia). The ocean is drawn once in a fixed colour (`#bfe0ee`)
   and is never recoloured by data; "no data" is a hatched grey, distinct from both.
 - **India is depicted as per the Government of India / Survey of India**:

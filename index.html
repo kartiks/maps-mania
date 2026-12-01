@@ -18,14 +18,14 @@
    <aside class="panel datasets"><div class="panel-h">DATASETS <span id="dsCount"></span></div><input id="dsSearch" placeholder="🔍 Filter datasets…" aria-label="Filter datasets"><div id="datasetList"></div><p id="sourceNote" class="source-note"></p></aside>
    <section class="mapwrap">
     <div class="map-toolbar"><div><h3 id="mapTitle">Population</h3><p id="mapSub"></p><p id="dataStatus" class="data-status">Loading saved record…</p></div><div class="toolbar-btns"><button id="globeBtn" title="Toggle globe view" aria-label="Toggle globe view">🌐 Globe</button><button id="playBtn" class="play" aria-label="Play timeline">▶ Play timeline</button><button onclick="resetZoom()" aria-label="Reset map view">Reset view</button></div></div>
-    <div id="map"><div id="tooltip"></div><div id="mapLoading" class="loading">Loading saved data record…</div></div>
+    <div id="map"><div id="tooltip"></div><div id="zoomHint" class="zoom-hint" aria-hidden="true">Hold Ctrl (⌘ on Mac) and scroll to zoom</div><div id="mapLoading" class="loading">Loading saved data record…</div></div>
     <div class="map-legend"><div class="map-legend-bar"><div id="legend"></div><div id="legendLabels" class="legend-labels"></div></div><div class="map-legend-meta"><span><span class="nodata-chip"></span>No data</span><span>🌊 Ocean: fixed colour</span></div></div>
     <div class="timeline" id="timelineBar"><button id="playBtn2" aria-label="Play timeline">▶</button><span id="yearLabel" class="year">2024</span><input type="range" id="yearSlider" min="2000" max="2024" value="2024" step="1" aria-label="Year"><button id="latestBtn" title="Jump to latest year" aria-label="Jump to latest year">⏭</button><span class="range-label" id="rangeLabel">1960 — 2024</span></div>
    <div class="timeline-na" id="timelineNA" hidden>🕰️ <b>Timeline unavailable</b> for this dataset — it is a single snapshot<span id="timelineNAYear"></span>, so there is no year slider. <span id="timelineNASource"></span></div>
-   <p class="hint">💡 Scroll to zoom • Drag to pan • Click a country for details, sparkline & rankings</p>
+   <p class="hint" id="mapHint">💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a country for details, sparkline &amp; rankings</p>
    <div class="rankings"><div class="rank-col"><h4>🏆 Highest</h4><ol id="topList"></ol></div><div class="rank-col"><h4>Lowest (with data)</h4><ol id="bottomList"></ol></div><div class="rank-col insight"><h4>⚡ Insight</h4><p id="insight"></p></div></div>
   </section>
-   <aside class="panel detail"><input id="search" placeholder="🔍 Search country… e.g. Japan" aria-label="Search country"><div id="detailBody"></div></aside>
+   <aside class="panel detail"><input id="search" list="countryList" autocomplete="off" placeholder="🔍 Search country… e.g. Japan" aria-label="Search country"><datalist id="countryList"></datalist><div id="detailBody"></div></aside>
  </div>
 </main>
 

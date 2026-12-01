@@ -59,6 +59,7 @@ def rnd(c):
     return [rnd(x) for x in c]
 geo = rewind({"type": geo["type"], "coordinates": rnd(geo["coordinates"])})
 
+ID_FIX = {"Kosovo": "XKX", "Somaliland": "SOL", "Northern Cyprus": "CYN"}
 found = False
 for f in world["features"]:
     if f["id"] == "IND":
@@ -67,7 +68,12 @@ for f in world["features"]:
         found = True
     if f["id"] == "BMU":  # reversed ring in the base file flooded the sphere/ocean
         f["geometry"] = rewind(f["geometry"])
+    # The base file uses "CS-KM" for Kosovo (World Bank uses XKX) and a shared
+    # "-99" for both Somaliland and Northern Cyprus, which collide in lookups.
+    f["id"] = ID_FIX.get(f["properties"]["name"], f["id"])
 assert found, "IND feature not found in world.geo.json"
+ids = [f["id"] for f in world["features"]]
+assert len(ids) == len(set(ids)), "duplicate feature ids in world.geo.json"
 
 world_path.write_text(json.dumps(world, separators=(",", ":")))
 coords = []
