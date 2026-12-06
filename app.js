@@ -486,7 +486,7 @@ function setTimelineUI(){
  bar.hidden=!hasTimeline; $('#playBtn').style.display=hasTimeline?'':'none';
  na.hidden=hasTimeline;
  if(!hasTimeline){
-  const snap=cur.type==='curated'?cur.snapshot:cur.type==='in'?yl(Object.keys(cache[cur.id]||{})[0]??''):'';
+  const snap=cur.type==='curated'?cur.snapshot:cur.type==='in'?(k=>k?yl(k):'')(Object.keys(cache[cur.id]||{})[0]):'';
   $('#timelineNAYear').textContent=snap?` (${snap})`:'';
   $('#timelineNASource').textContent=cur.type==='curated'||cur.type==='in'?`Source: ${cur.source}.`:'This dataset has only one year of data in the record.';
  }
@@ -762,10 +762,11 @@ $('#globeBtn').onclick=()=>setGlobe(!globeView);
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
 // ?view=india in the address opens the India view directly.
-let viewSeq=0;
+let viewSeq=0; const lastDs={}; // view id -> the dataset last shown there
 async function setView(id){
  const v=VIEWS[id]; if(!v)return;
- const token=++viewSeq; stopPlay(); view=v; selected=null; yearTouched=false;
+ if(geo)lastDs[view.id]=cur;
+ const token=++viewSeq; stopPlay(); view=v; selected=null; yearTouched=false; const was=cur;
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
  $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
@@ -788,7 +789,7 @@ async function setView(id){
   $('#mapLoading').style.display='none';
   const msg=`⚠️ Could not load the ${v.title.replace(' Explorer','')} map (${e.message}). Serve the site over http (python3 -m http.server).`;
   setStatus(msg);
-  if(id!=='world'&&geo)setView('world').then(()=>setStatus(msg)); // go back to the map that is already loaded
+  if(id!=='world')setView('world').then(()=>setStatus(msg)); // fall back to the world map
   return;
  }
  if(token!==viewSeq)return;
@@ -796,7 +797,9 @@ async function setView(id){
  $('#countryList').innerHTML=geo.features.map(f=>f.properties.name).sort().map(n=>`<option value="${esc(n)}">`).join('');
  $('#map svg')?.remove(); svg=null; utLayer=null; drawMap();
  renderDatasetList();
- await loadDataset(v.datasets.find(d=>d.id===v.first)||v.datasets[0]);
+ // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
+ const pick=cur!==was&&v.datasets.includes(cur)?cur:v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first)||v.datasets[0];
+ await loadDataset(pick);
  if(token!==viewSeq)return;
  if(v.select)selectCountry(...v.select);
 }
