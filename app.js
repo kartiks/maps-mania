@@ -135,6 +135,34 @@ const DATASETS=[
 {id:'maternal',icon:'🤱',label:'Maternal Mortality',cat:'People',type:'wb',code:'SH.STA.MMRT',unit:'per 100,000 births',fmt:'int',log:true,color:d3.interpolateReds,range:[2000,2023],desc:'Maternal deaths per 100,000 live births — the great decline',source:'World Bank WDI (SH.STA.MMRT) • WHO / UNICEF'},
 {id:'femaleLabor',icon:'👩‍💼',label:'Women Working',cat:'Society',type:'wb',code:'SL.TLF.CACT.FE.ZS',unit:'% women 15+',fmt:'pct1',color:d3.interpolateBuGn,range:[1990,2025],desc:'Labour force participation of women 15+ (ILO modelled)',source:'World Bank WDI (SL.TLF.CACT.FE.ZS) • ILOSTAT'},
 ];
+// India view — states and union territories. Each record is a committed file,
+// data/india/<rec>.json, computed from official publications by
+// scripts/build-india.py. There is no live API for these, so there is no
+// background refresh. Ids start with "in-" so they never collide with world ids.
+const INDIA_DATASETS=[
+{id:'in-population',rec:'population',icon:'👥',label:'Population',cat:'People',type:'in',unit:'people',fmt:'lakh',log:true,color:d3.interpolateYlOrRd,desc:'People counted in Census 2011, the latest full count',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-sexRatio',rec:'sexRatio',icon:'🚻',label:'Sex Ratio',cat:'People',type:'in',unit:'females per 1,000 males',fmt:'int',color:d3.interpolatePuRd,desc:'Females per 1,000 males, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-imr',rec:'imr',icon:'👶',label:'Infant Mortality',cat:'People',type:'in',unit:'per 1,000 live births',fmt:'int',color:d3.interpolateOrRd,desc:'Infant deaths per 1,000 live births, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
+{id:'in-incomePC',rec:'incomePC',icon:'💰',label:'Income per Person',cat:'Economy',type:'in',fy:true,unit:'₹ / person',fmt:'inr',log:true,color:d3.interpolateGreens,desc:'Per capita Net State Domestic Product at current prices, 2011-12 to 2024-25',source:'Economic Survey 2025-26, Statistical Appendix Table 1.11A • state Directorates of Economics & Statistics'},
+{id:'in-literacy',rec:'literacy',icon:'📚',label:'Literacy Rate',cat:'Society',type:'in',unit:'% aged 7+',fmt:'pct1',color:d3.interpolateBlues,desc:'Literates as a share of people aged 7 and over, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-urban',rec:'urban',icon:'🏙️',label:'Urban Population',cat:'Society',type:'in',unit:'% urban',fmt:'pct1',color:d3.interpolateYlOrBr,desc:'Share of people living in towns, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-forest',rec:'forest',icon:'🌲',label:'Forest Cover',cat:'Planet',type:'in',unit:'% of area',fmt:'pct1',color:d3.interpolateGreens,desc:'Forest cover as a share of geographical area, 2023',source:'India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India)'},
+];
+// The "related fact" in the state spotlight: another India dataset that pairs with the current one.
+const INDIA_RELATED={'in-population':'in-urban','in-urban':'in-incomePC','in-incomePC':'in-literacy','in-literacy':'in-sexRatio','in-sexRatio':'in-literacy','in-imr':'in-incomePC','in-forest':'in-population'};
+// Everything that differs between the world map and the India map.
+const VIEWS={
+ world:{id:'world',title:'World Explorer',lead:'Pick a dataset → read the colours → drag time → click any country for its full story.',datasets:DATASETS,first:'population',select:['IND','India'],
+  unit:'country',units:'countries',Unit:'Country',fullCov:50,partial:100,table:'All Countries, One Table',search:'🔍 Search country… e.g. Japan',
+  intro:'<h3>Click any country</h3><p class="intro">You’ll see its value, world rank and trend over time for the selected dataset.</p><p class="hint">Try: 🇮🇳 India • 🇦🇷 Argentina • 🇦🇺 Australia • 🇯🇵 Japan • 🇨🇦 Canada</p>'},
+ india:{id:'india',title:'India Explorer',lead:'36 states and union territories, from official statistics. Pick a dataset → click any state for its story.',datasets:INDIA_DATASETS,first:'in-population',select:null,
+  unit:'state',units:'states & UTs',Unit:'State / UT',fullCov:30,partial:30,table:'All States & UTs, One Table',search:'🔍 Search state… e.g. Kerala',
+  intro:'<h3>Click any state or UT</h3><p class="intro">You’ll see its value, its rank among the 36 states and union territories, and its trend where the data has one.</p><p class="hint">Tiny UTs (Chandigarh, Puducherry, Lakshadweep…) are drawn as dots. Try: Kerala • Bihar • Ladakh • Goa</p>'},
+};
+let view=VIEWS.world;
+const isSeries=ds=>ds.type==='wb'||ds.type==='in';
+// Year as shown: fiscal-year datasets read "2024-25", not "2024".
+const yl=(y,ds=cur)=>ds.fy?`${y}-${String((+y+1)%100).padStart(2,'0')}`:String(y);
 let cur=DATASETS[0], year=2024, yearTouched=false, cache={}, series={}, recordMeta={}, geo=null, selected=null, playing=null, colorScale=null, vals=new Map(), names={}, hasTimeline=false;
 const revalidating=new Set(), revalidated=new Set();
 // Category labels — the single source for values, legends and the country panel.
@@ -150,6 +178,7 @@ const LABELS={
  gov:['Republic','Monarchy','One-party state','Theocracy'],
  metric:['Non-metric','Metric'],
 };
+const INR=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
 function fmt(v,ds=cur){
  if(v==null||isNaN(v))return 'No data';
  if(LABELS[ds.fmt])return LABELS[ds.fmt][v]??'No data';
@@ -159,6 +188,9 @@ function fmt(v,ds=cur){
   case 'pct1':return v.toFixed(1)+'%';
   case 'num1':return (+v).toFixed(1);
   case 'int':return d3.format(',')(Math.round(v));
+  // Indian numbering: lakh (1,00,000) and crore (1,00,00,000).
+  case 'lakh':return v>=1e7?(v/1e7).toFixed(2)+' crore':v>=1e5?(v/1e5).toFixed(2)+' lakh':INR.format(Math.round(v));
+  case 'inr':return '₹'+INR.format(Math.round(v));
  }
  return d3.format(',')(v);
 }
@@ -166,16 +198,24 @@ function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title
 const statusMsg={};function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id)setStatus(t)}
 /* ---------- geometry: local record first, India already official in it ---------- */
 async function fetchJson(urls){let last;for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}}throw last}
-async function loadGeo(){
- geo=await fetchJson(['data/world.geo.json','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json']);
+const GEO={}; // view id -> FeatureCollection
+async function loadGeo(id){
+ if(GEO[id])return GEO[id];
+ if(id==='india'){GEO.india=await fetchJson(['data/india/states.geo.json']);return GEO.india}
+ const w=await fetchJson(['data/world.geo.json','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json']);
  // India (official outline incl. PoK/Gilgit-Baltistan + Aksai Chin) must paint
  // over the overlapping de-facto polygons of its neighbours, so draw it last.
- geo.features.sort((a,b)=>(a.id==='IND'?1:0)-(b.id==='IND'?1:0));
- geo.features.forEach(f=>{names[f.id]=f.properties.name});
- $('#countryList').innerHTML=geo.features.map(f=>f.properties.name).sort().map(n=>`<option value="${n}">`).join('');
- drawMap();
+ w.features.sort((a,b)=>(a.id==='IND'?1:0)-(b.id==='IND'?1:0));
+ return GEO.world=w;
 }
-let svg,g,path,zoomBeh,landFc,dotLayer,projRef,mapW=960,mapH=500;
+// The India map shows its neighbours in a flat land colour for context. They
+// sit underneath the states, so India's official outline covers any overlap.
+const INDIA_BOX=[[60,0],[105,40]];
+function neighbours(){
+ const [[x0,y0],[x1,y1]]=INDIA_BOX;
+ return (GEO.world?.features||[]).filter(f=>{if(f.id==='IND')return false;const [[a,b],[c,d]]=d3.geoBounds(f);return a<=x1&&c>=x0&&b<=y1&&d>=y0});
+}
+let svg,g,path,zoomBeh,landFc,dotLayer,utLayer,projRef,mapW=960,mapH=500;
 const PT={}; // point-dataset id -> {events, byYear, meta}
 function P(){return PT[cur.id]||{events:[],byYear:{},meta:{}}}
 const quakeColor=d3.scaleSequential(d3.interpolateTurbo).domain([600,0]);
@@ -193,14 +233,32 @@ function drawMap(){
  // the choropleth selection — changing datasets cannot recolour the sea.
  g.append('path').attr('class','ocean');
  g.append('path').attr('class','graticule');
+ g.append('g').attr('class','context').selectAll('path').data(view.id==='india'?neighbours():[]).join('path');
  dotLayer=g.append('g').attr('class','dots');
- zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).wheelDelta(zoomWheelDelta).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
+ zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).wheelDelta(zoomWheelDelta).on('zoom',e=>{g.attr('transform',e.transform);utLayer?.selectAll('circle').attr('r',utR(e.transform.k))}); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
  svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
   .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true));
+ utLayer=g.append('g').attr('class','ut-dots');
  fitProjection();
  updateMap();
+}
+// States/UTs too small to see or click at full view (Chandigarh, Puducherry,
+// Lakshadweep, Dadra & Nagar Haveli and Daman & Diu) also get a dot, placed on
+// their largest piece. Like microstates on the world map, they are always in
+// the table and the search too.
+const utR=(k=svg?d3.zoomTransform(svg.node()).k:1)=>4.5/k; // dots stay the same size on screen at any zoom
+const anchorOf=f=>{const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
+ const big=polys.map(c=>({type:'Polygon',coordinates:c})).sort((a,b)=>d3.geoArea(b)-d3.geoArea(a))[0];return d3.geoCentroid(big)};
+function placeUtDots(){
+ if(!utLayer)return; let added=false;
+ const small=view.id==='india'&&!globeView?landFc.features.filter(f=>path.area(f)<40):[];
+ utLayer.selectAll('circle').data(small,d=>d.id).join(enter=>(added=enter.size()>0,enter.append('circle').attr('class','ut-dot country').attr('r',utR())
+   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
+   .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true))))
+  .each(function(d){const p=projRef(anchorOf(d));d3.select(this).attr('cx',p[0]).attr('cy',p[1])});
+ if(added&&vals)updateMap(); // a resize can turn a state into a dot; colour it now, not at the next year change
 }
 // The map sits in a long page, so it must not swallow page scrolling: a plain
 // wheel scrolls the page and Ctrl/⌘+wheel zooms (a trackpad pinch sends
@@ -215,18 +273,24 @@ let globeQueued=false;
 const globeDrag=d3.drag().on('drag',e=>{gRot[0]+=e.dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-e.dy*.35));if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;fitProjection(true)})});
 function fitProjection(spin){
  const box=$('#map'); const W=Math.max(280,Math.round(box.clientWidth||960));
+ // India: Lambert conformal conic (standard parallels 12°N/28°N), the
+ // projection of Survey of India maps. World: Natural Earth.
+ const india=view.id==='india'&&!globeView, flat=()=>india?d3.geoConicConformal().parallels([12,28]).rotate([-80,0]):d3.geoNaturalEarth1();
  let H;
  if(globeView)H=Math.round(Math.min(600,Math.max(W*0.6,Math.min(W,440))));
- else{const b=d3.geoPath(d3.geoNaturalEarth1().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(120,b[1][1]-b[0][1]+4)))}
+ else{const b=d3.geoPath(flat().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(120,b[1][1]-b[0][1]+4)))}
  mapW=W; mapH=H;
  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
  let proj;
  if(globeView){proj=d3.geoOrthographic().fitExtent([[4,4],[W-4,H-4]],{type:'Sphere'}).rotate(gRot);proj.scale(proj.scale()*globeK)}
- else{proj=d3.geoNaturalEarth1().fitExtent([[2,2],[W-2,H-2]],landFc)}
+ else proj=flat().fitExtent(india?[[8,8],[W-8,H-8]]:[[2,2],[W-2,H-2]],landFc);
  projRef=proj; path=d3.geoPath(proj);
- g.select('.ocean').attr('d',path({type:'Sphere'}));
- g.select('.graticule').attr('d',path(d3.geoGraticule10()));
- g.selectAll('.country').attr('d',path);
+ // A conic projection has no finite outline of the globe: there the sea is the whole frame.
+ g.select('.ocean').attr('d',india?`M0,0H${W}V${H}H0Z`:path({type:'Sphere'}));
+ g.select('.graticule').attr('d',path(india?d3.geoGraticule().extent([[55,-5],[110,45]]).step([5,5])():d3.geoGraticule10()));
+ g.selectAll('.context path').attr('d',path);
+ g.selectAll('path.country').attr('d',path);
+ placeUtDots();
  renderPoints();
 }
 function setGlobe(on){globeView=on;const b=$('#globeBtn');if(b){b.textContent=globeView?'🗺️ Map':'🌐 Globe';b.classList.toggle('play',globeView)}
@@ -243,7 +307,7 @@ function showTip(e,d){
   const n=((P().byYear[year])||[]).length;
   tt.innerHTML=`<b>${name}</b><br>${cur.icon} ${n} ${cur.ptCount} worldwide in ${year}<br><small>Click for the year summary • hover a dot for details</small>`;
  }else{
-  tt.innerHTML=`<b>${name}</b><br>${cur.label}: <b>${fmt(vals.get(d.id))}</b><br><small>${cur.type==='wb'?year:'Snapshot '+cur.snapshot} • ${cur.unit}</small>`;
+  tt.innerHTML=`<b>${name}</b><br>${cur.label}: <b>${fmt(vals.get(d.id))}</b><br><small>${isSeries(cur)?yl(year):'Snapshot '+cur.snapshot} • ${cur.unit}</small>`;
  }
  placeTip(e);
 }
@@ -251,20 +315,23 @@ function showTip(e,d){
 const AGG=new Set('AFE AFW ARB CEB CSS EAP EAR EAS ECA ECS EMU EUU FCV HIC HPC IBD IBT IDA IDB IDX LAC LCN LDC LIC LMC LMY LTE MEA MIC MNA NAC OED OSS PRE PSS PST SAS SSA SSF SST TEA TEC TLA TMN TSA TSS UMC WLD'.split(' '));
 function ingest(ds,payload,origin){
  const byYear={},ser={};
- Object.entries(payload.countries||{}).forEach(([iso,years])=>{if(!iso||iso.length!==3||AGG.has(iso))return;Object.entries(years).forEach(([y,v])=>{const n=+v;if(v==null||!isFinite(n))return;(byYear[y]=byYear[y]||new Map()).set(iso,n);(ser[iso]=ser[iso]||[]).push([+y,n])})});
+ const ok=ds.type==='in'?k=>/^IN-[A-Z]{2}$/.test(k):k=>k&&k.length===3&&!AGG.has(k);
+ Object.entries(payload.countries||payload.states||{}).forEach(([iso,years])=>{if(!ok(iso))return;Object.entries(years).forEach(([y,v])=>{const n=+v;if(v==null||!isFinite(n))return;(byYear[y]=byYear[y]||new Map()).set(iso,n);(ser[iso]=ser[iso]||[]).push([+y,n])})});
  cache[ds.id]=byYear; series[ds.id]=ser;
- recordMeta[ds.id]={fetchedAt:payload.fetchedAt||null,origin,countries:payload.countries||{}};
+ recordMeta[ds.id]={fetchedAt:payload.fetchedAt||null,origin,countries:payload.countries||{},note:payload.note||'',builtAt:payload.builtAt||null};
  return byYear;
 }
 function deriveRange(ds){
  const byYear=cache[ds.id]||{};const ys=Object.keys(byYear).map(Number).sort((a,b)=>a-b);
- if(!ys.length)return ds.range;
+ if(!ys.length)return ds.range||[THIS_YEAR,THIS_YEAR,THIS_YEAR];
  const cnt=y=>byYear[y]?.size||0;
  const maxCnt=Math.max(...ys.map(cnt));
  const min=ys.find(y=>cnt(y)>=15) ?? ys[0];
  // Latest year with near-full coverage (avoids landing on a stub year with a handful of early reporters).
- const max=[...ys].reverse().find(y=>cnt(y)>=Math.max(50,.6*maxCnt)) ?? ys[ys.length-1];
- return [min,max];
+ const full=[...ys].reverse().find(y=>cnt(y)>=Math.max(view.fullCov,.6*maxCnt)) ?? ys[ys.length-1];
+ // India's records are small and curated, so the slider runs to the latest year
+ // (states that have not reported yet show as no data), but opens on `full`.
+ return [min,ds.type==='in'?ys[ys.length-1]:full,full];
 }
 // The record is the committed file. A background check only asks the World
 // Bank for the most recent years (WB_WINDOW years before the record's latest
@@ -280,7 +347,7 @@ function overlay(countries,patch){const out={};for(const [iso,ys] of Object.entr
 function ago(ms){const m=Math.round(ms/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
 async function getJSON(url,ms=FETCH_TIMEOUT){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(t)}}
 async function loadRecord(ds){
- if(cache[ds.id])return true;
+ if(loaded(ds.id))return true;
  let file=null; try{const r=await fetch(`data/wb/${ds.id}.json`);if(!r.ok)throw new Error(r.status);file=await r.json()}catch(e){}
  const stored=readStored(WB_KEY+ds.id);
  const patch=stored?.countries&&(!file?.fetchedAt||(stored.fetchedAt||'')>file.fetchedAt)?stored:null;
@@ -289,6 +356,12 @@ async function loadRecord(ds){
  else ingest(ds,file,'saved record');
  recordMeta[ds.id].patchApplied=!!patch; // a patch older than the file is ignored — and must not be merged back later
  return true;
+}
+const loaded=id=>cache[id]&&Object.keys(cache[id]).length>0; // a failed load leaves {} behind; retry it
+async function loadIndiaRecord(ds){
+ if(loaded(ds.id))return true;
+ try{const r=await fetch(`data/india/${ds.rec}.json`);if(!r.ok)throw new Error(r.status);ingest(ds,await r.json(),'saved record');return true}
+ catch(e){return false}
 }
 async function revalidate(ds){
  if(revalidated.has(ds.id)||revalidating.has(ds.id))return;
@@ -319,7 +392,7 @@ async function revalidate(ds){
   if(!changes){writeStored(WB_KEY+ds.id,recordMeta[ds.id]?.patchApplied?{...stored,checkedAt:now}:{checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
   writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(recordMeta[ds.id]?.patchApplied?stored?.countries:{},diff)});
   ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh'); recordMeta[ds.id].patchApplied=true;
-  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=(wasLatest||!yearTouched)?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=year;
+  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=(wasLatest||!yearTouched)?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=yl(year);
    applyYear()}
   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`);
  }catch(e){
@@ -413,8 +486,9 @@ function setTimelineUI(){
  bar.hidden=!hasTimeline; $('#playBtn').style.display=hasTimeline?'':'none';
  na.hidden=hasTimeline;
  if(!hasTimeline){
-  $('#timelineNAYear').textContent=cur.type==='curated'?` (${cur.snapshot})`:'';
-  $('#timelineNASource').textContent=cur.type==='curated'?`Source: ${cur.source}.`:'This dataset has only one year of data in the record.';
+  const snap=cur.type==='curated'?cur.snapshot:cur.type==='in'?(k=>k?yl(k):'')(Object.keys(cache[cur.id]||{})[0]):'';
+  $('#timelineNAYear').textContent=snap?` (${snap})`:'';
+  $('#timelineNASource').textContent=cur.type==='curated'||cur.type==='in'?`Source: ${cur.source}.`:'This dataset has only one year of data in the record.';
  }
 }
 /* ---------- dataset loading ---------- */
@@ -424,7 +498,7 @@ async function loadDataset(ds){
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
   $$('.ds-item').forEach(el=>{const on=el.dataset.id===ds.id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on)});
- $('#map svg')?.setAttribute('aria-label',`${ds.label} world map — use the country search or the table below to explore by keyboard`);
+ $('#map svg')?.setAttribute('aria-label',`${ds.label} ${view.id==='india'?'map of India by state':'world map'} — use the ${view.unit} search or the table below to explore by keyboard`);
   if(ds.type==='points'){
    $('#mapLoading').style.display=P().events.length?'none':'flex';
    const ok=await loadPointRecord(ds);
@@ -449,15 +523,16 @@ async function loadDataset(ds){
   $('#mapLoading').style.display='none'; applyYear(); return;
  }
  $('#mapLoading').style.display=cache[ds.id]?'none':'flex';
- const ok=await loadRecord(ds);
+ const india=ds.type==='in', ok=await (india?loadIndiaRecord(ds):loadRecord(ds));
  if(token!==loadSeq)return;
  $('#mapLoading').style.display='none';
- if(!ok){setStatus('⚠️ Could not load the saved record (data/wb/'+ds.id+'.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.');cache[ds.id]={};series[ds.id]={}}
- const [mn,mx]=deriveRange(ds);
+ if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
+ const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
- const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=mx; sl.value=year;
- $('#rangeLabel').textContent=`${mn} — ${mx}`; $('#yearLabel').textContent=year;
+ const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=start; sl.value=year;
+ $('#rangeLabel').textContent=`${yl(mn)} — ${yl(mx)}`; $('#yearLabel').textContent=yl(year);
  applyYear();
+ if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
  if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
  if(ok)revalidate(ds);
 }
@@ -465,7 +540,7 @@ let rafQueued=false;
 function scheduleApplyYear(){if(rafQueued)return;rafQueued=true;requestAnimationFrame(()=>{rafQueued=false;applyYear(true)})}
 function applyYear(light){
  const c=cache[cur.id];
- vals=cur.type==='points'?new Map():cur.type==='wb'?(c?.[year]||c?.[String(year)]||new Map()):(c?.snap||new Map());
+ vals=cur.type==='points'?new Map():isSeries(cur)?(c?.[year]||c?.[String(year)]||new Map()):(c?.snap||new Map());
  buildScale();updateMap();renderPoints();renderRankings();
  if(!light)renderTable();
  if(selected&&names[selected])selectCountry(selected,names[selected]);
@@ -507,8 +582,8 @@ function updateMap(){
 }
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
 function renderRankings(){if(cur.type==='points')return renderPointRankings();
- $$('thead th')[1].textContent='Country';$$('thead th')[3].textContent='Year';$('#thMetric').textContent=cur.label+' ('+cur.unit+')';
- const s=sortedVals(), when=cur.type==='wb'?'in '+year:'in '+cur.snapshot;
+ $$('thead th')[1].textContent=view.Unit;$$('thead th')[3].textContent='Year';$('#thMetric').textContent=cur.label+' ('+cur.unit+')';
+ const s=sortedVals(), when=isSeries(cur)?'in '+yl(year):'in '+cur.snapshot;
  if(cur.discrete){
   // Categories have no "highest": show how many countries fall in each, and who is in the rarest one.
   const groups=discreteLegend(cur).map(([k,label])=>({k,label,members:s.filter(x=>x.v===k)})).filter(g=>g.members.length).sort((a,b)=>b.members.length-a.members.length);
@@ -517,13 +592,13 @@ function renderRankings(){if(cur.type==='points')return renderPointRankings();
   $('#topList').innerHTML=groups.map(g=>`<li>${chip(g.k)}<b>${g.label}</b> — ${g.members.length}</li>`).join('')||'No data';
   const rare=groups[groups.length-1];
   $('#bottomList').innerHTML=rare?rare.members.slice(0,5).map(x=>`<li><b>${esc(x.name)}</b> — ${rare.label}</li>`).join('')+(rare.members.length>5?`<li>…and ${rare.members.length-5} more</li>`:''):'';
-  $('#insight').textContent=groups.length?`Most common: ${groups[0].label} (${groups[0].members.length} of ${s.length} countries with data, ${when}). Rarest: ${rare.label} (${rare.members.length}). Hatched grey = no data — we never fill gaps with guesses.`:'No data loaded for this view.';
+  $('#insight').textContent=groups.length?`Most common: ${groups[0].label} (${groups[0].members.length} of ${s.length} ${view.units} with data, ${when}). Rarest: ${rare.label} (${rare.members.length}). Hatched grey = no data — we never fill gaps with guesses.`:'No data loaded for this view.';
   return}
  $$('.rank-col h4')[0].textContent='🏆 Highest';$$('.rank-col h4')[1].textContent='Lowest (with data)';
  $('#topList').innerHTML=s.slice(0,5).map(x=>`<li><b>${esc(x.name)}</b> — ${fmt(x.v)}</li>`).join('')||'No data';
  $('#bottomList').innerHTML=s.slice(-5).reverse().map(x=>`<li><b>${esc(x.name)}</b> — ${fmt(x.v)}</li>`).join('');
- const top=s[0], partial=s.length<100?(cur.type==='wb'?' — ⚠️ partial coverage for this year; try a different year.':' — ⚠️ this snapshot only covers some countries.'):'.';
- $('#insight').textContent=top?`${top.name} leads on ${cur.label} (${fmt(top.v)} ${when}). ${s.length} countries have data for this view${partial} Hatched grey = no data reported — we never fill gaps with guesses.`:(cur.type==='wb'?'No data loaded for this year. Try another year — many series (especially literacy) are only measured in survey years.':'No data loaded for this snapshot.')}
+ const top=s[0], partial=s.length<view.partial?(isSeries(cur)?' — ⚠️ partial coverage for this year; try a different year.':` — ⚠️ this snapshot only covers some ${view.units}.`):'.';
+ $('#insight').textContent=top?`${top.name} leads on ${cur.label} (${fmt(top.v)} ${when}). ${s.length} ${view.units} have data for this view${partial} Hatched grey = no data reported — we never fill gaps with guesses.`:(isSeries(cur)?'No data loaded for this year. Try another year — many series (especially literacy) are only measured in survey years.':'No data loaded for this snapshot.')}
 function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur.ptVal(x);
  const big=[...evs].sort((a,b)=>val(b)-val(a)).slice(0,5);
  const small=cur.ptSortBottomDesc?[...evs].filter(x=>cur.ptVal2(x)!=null).sort((a,b)=>cur.ptVal2(b)-cur.ptVal2(a)).slice(0,5):[...evs].sort((a,b)=>val(a)-val(b)).slice(0,5);
@@ -545,17 +620,17 @@ function renderTable(){
  }
  const order=cur.discrete?Object.keys(cur.discrete).map(Number):null;
  const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();
- $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+' Click a row (or press Enter) to spotlight the country on the map.';
- body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,cur.type==='wb'?year:cur.snapshot])).join('');
+ $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+` Click a row (or press Enter) to spotlight the ${view.unit} on the map.`;
+ body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,isSeries(cur)?yl(year):cur.snapshot])).join('');
  $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso],true);goExplore()});
 }
 // Keyboard: Enter / Space on a focused table row acts like a click.
 $('#tableBody').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[tabindex]')){e.preventDefault();e.target.click()}});
 function sparkline(iso){
  const s=(series[cur.id]?.[iso]||[]).sort((a,b)=>a[0]-b[0]);
- if(s.length<2)return '<p class="hint">Timeline unavailable for this country in this dataset (snapshot / single year only).</p>';
+ if(s.length<2)return `<p class="hint">Timeline unavailable for this ${view.unit} in this dataset (snapshot / single year only).</p>`;
  return sparkSvg(s,'#0e7a5f',d3.extent(s,d=>d[1]))
-  +`<div class="kv"><span>${s[0][0]}</span><b>${fmt(s[0][1])}</b></div><div class="kv"><span>${s[s.length-1][0]}</span><b>${fmt(s[s.length-1][1])}</b></div>`;
+  +`<div class="kv"><span>${yl(s[0][0])}</span><b>${fmt(s[0][1])}</b></div><div class="kv"><span>${yl(s[s.length-1][0])}</span><b>${fmt(s[s.length-1][1])}</b></div>`;
 }
 
 // The "related fact" shows a DIFFERENT dataset that pairs with the current
@@ -568,9 +643,16 @@ const RELATED_PAIR={population:'medianAge',birthRate:'medianAge',fertility:'medi
  languages:'langfam',langfam:'languages',eu:'nato',nato:'eu',democracy:'gov',gov:'democracy',
  commonwealth:'driving',driving:'commonwealth',legal:'commonwealth',renewable:'nuclear',electricity:'nuclear',tourism:'unesco'};
 function relatedFact(iso){
- const ds=DATASETS.find(d=>d.id===RELATED_PAIR[cur.id]), v=ds&&CURATED_EXTRA[ds.map]?.[iso];
+ let ds,v,when='';
+ if(view.id==='india'){
+  // Latest year of the paired India dataset (all India records load with the view).
+  ds=INDIA_DATASETS.find(d=>d.id===INDIA_RELATED[cur.id]);
+  const s=ds&&[...(series[ds.id]?.[iso]||[])].sort((a,b)=>a[0]-b[0]).pop();
+  if(s){v=s[1];when=` (${yl(s[0],ds)})`}
+ }else{ds=DATASETS.find(d=>d.id===RELATED_PAIR[cur.id]);v=ds&&CURATED_EXTRA[ds.map]?.[iso]}
  if(v==null)return '';
- return `<div class="panel-h related">RELATED FACT</div><div class="kv"><span>${ds.icon} ${ds.label}</span><b>${fmt(v,ds)}${ds.discrete?'':' '+ds.unit}</b></div><p class="hint">Source: ${esc(ds.source)} — see Sources.</p>`;
+ const unit=ds.discrete||!unitText(ds)?'':' '+unitText(ds);
+ return `<div class="panel-h related">RELATED FACT</div><div class="kv"><span>${ds.icon} ${ds.label}${when}</span><b>${fmt(v,ds)}${unit}</b></div><p class="hint">Source: ${esc(ds.source)} — see Sources.</p>`;
 }
 function pointPanel(name){
  const evs=(P().byYear[year])||[], big=[...evs].sort((a,b)=>cur.ptVal(b)-cur.ptVal(a))[0];
@@ -583,11 +665,15 @@ function pointPanel(name){
 // text) is still read out.
 let announceT;
 function say(msg){const a=$('#announce');a.textContent='';clearTimeout(announceT);announceT=setTimeout(()=>{a.textContent=msg},100)}
+// A unit in words, without the symbol the number already carries: "per person", "labour force".
+function unitText(ds){
+ const u=ds.fmt==='money'||ds.fmt==='inr'?ds.unit.replace(/^(US\$|₹)\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
+ return u.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
+}
 // A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 per person".
 function spoken(v,ds=cur){
  if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
- let unit=ds.fmt==='money'?ds.unit.replace(/^US\$\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
- unit=unit.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
+ let unit=unitText(ds);
  // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
  if(v===1&&ds.fmt!=='pct1')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
  let num;
@@ -606,9 +692,10 @@ function selectCountry(iso,name,announce){
  selected=iso;updateMap();
  if(cur.type==='points'){pointPanel(name||iso);if(announce)say(`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`);return}
  const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
- const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} countries`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
- $('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${cur.type==='wb'?year:'Snapshot '+cur.snapshot}</p>`
-  +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${sparkline(iso)}${relatedFact(iso)}`;
+ const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} ${view.units}`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
+ const note=cur.type==='in'&&recordMeta[cur.id]?.note?`<p class="hint data-note">ℹ️ ${esc(recordMeta[cur.id].note)}</p>`:'';
+ $('#detailBody').innerHTML=`<div class="panel-h">${view.unit.toUpperCase()} SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${isSeries(cur)?yl(year):'Snapshot '+cur.snapshot}</p>`
+  +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${sparkline(iso)}${relatedFact(iso)}${note}`;
  if(announce)say(`${name||iso}: ${cur.label} ${spoken(v)}${standing?', '+standing.replace('• ',''):''}`);
 }
 // UI build
@@ -616,12 +703,13 @@ const cats=['All','People','Economy','Society','Planet','Curiosities'];
 $('#catPills').innerHTML=cats.map((c,i)=>`<button class="pill ${i==0?'active':''}" data-cat="${c}" aria-pressed="${i==0}">${c}</button>`).join('');
 let curCat='All';
 function renderDatasetList(cat=curCat,q=($('#dsSearch')?.value||'').trim().toLowerCase()){
- const list=DATASETS.filter(d=>(cat==='All'||d.cat===cat)&&(!q||(d.label+' '+d.desc).toLowerCase().includes(q)));
- const badge=d=>`<span class="badge ${d.type==='curated'?'cur':''}">${d.type==='wb'?'● Live':d.type==='points'?'● Dots':'◆ Snap'}</span>`;
+ const all=view.datasets, list=all.filter(d=>(cat==='All'||d.cat===cat)&&(!q||(d.label+' '+d.desc).toLowerCase().includes(q)));
+ const multi=d=>d.type==='in'&&Object.keys(cache[d.id]||{}).length>1;
+ const badge=d=>`<span class="badge ${d.type==='curated'||(d.type==='in'&&!multi(d))?'cur':''}">${d.type==='wb'?'● Live':d.type==='points'?'● Dots':multi(d)?'● Timeline':'◆ Snap'}</span>`;
  $('#datasetList').innerHTML=list.map(d=>`<button class="ds-item ${d.id===cur.id?'active':''}" data-id="${d.id}" aria-pressed="${d.id===cur.id}"><span class="ic" aria-hidden="true">${d.icon}</span><span><b>${d.label} ${badge(d)}</b><small>${d.desc}</small></span></button>`).join('')
   ||'<p class="hint">No datasets match — clear the filter.</p>';
- $('#dsCount').textContent=`• ${list.length} of ${DATASETS.length}`;
- $$('.ds-item').forEach(el=>el.onclick=()=>loadDataset(DATASETS.find(d=>d.id===el.dataset.id)));
+ $('#dsCount').textContent=`• ${list.length} of ${all.length}`;
+ $$('.ds-item').forEach(el=>el.onclick=()=>loadDataset(all.find(d=>d.id===el.dataset.id)));
 }
 $$('#catPills .pill').forEach(p=>p.onclick=()=>{$$('#catPills .pill').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false')});p.classList.add('active');p.setAttribute('aria-pressed','true');curCat=p.dataset.cat;renderDatasetList()});
 $('#dsSearch').addEventListener('input',()=>renderDatasetList());
@@ -634,13 +722,17 @@ const COUNTRY_ALIAS={
  kosovo:'XKX',palestine:'PSE','west bank':'PSE',gaza:'PSE',vietnam:'VNM',laos:'LAO',syria:'SYR',iran:'IRN',
  // too small for this 1:110m map — '' means "not on the map" so they don't match a look-alike (Dominica ≠ Dominican Republic)
  dominica:'',singapore:'',bahrain:'',maldives:'',mauritius:'',seychelles:'',barbados:'',grenada:'',tonga:'',samoa:'',andorra:'',monaco:'','san marino':'',liechtenstein:'',nauru:'',tuvalu:'',kiribati:'',palau:''};
+// Old names and short forms for the India view; codes like "MH" or "IN-MH" work too.
+const STATE_ALIAS={orissa:'IN-OD',pondicherry:'IN-PY',uttaranchal:'IN-UK','j&k':'IN-JK','j & k':'IN-JK',kashmir:'IN-JK',
+ andaman:'IN-AN',nicobar:'IN-AN','andaman and nicobar':'IN-AN',dadra:'IN-DH','nagar haveli':'IN-DH',daman:'IN-DH',diu:'IN-DH',dnh:'IN-DH',
+ 'new delhi':'IN-DL',ncr:'IN-DL','nct of delhi':'IN-DL',bengal:'IN-WB',pondy:'IN-PY'};
 function findCountry(raw){
- const q=raw.trim().toLowerCase();
- if(!q||!geo||COUNTRY_ALIAS[q]==='')return null;
+ const q=raw.trim().toLowerCase(), india=view.id==='india', alias=india?STATE_ALIAS:COUNTRY_ALIAS;
+ if(!q||!geo||alias[q]==='')return null;
  const fs=geo.features,nm=f=>f.properties.name.toLowerCase(),byId=id=>fs.find(f=>f.id===id);
- return (COUNTRY_ALIAS[q]&&byId(COUNTRY_ALIAS[q]))
+ return (alias[q]&&byId(alias[q]))
   ||fs.find(f=>nm(f)===q)
-  ||(q.length===3&&byId(q.toUpperCase()))
+  ||(india?/^(in-)?[a-z]{2}$/.test(q)&&byId('IN-'+q.slice(-2).toUpperCase()):q.length===3&&byId(q.toUpperCase()))
   ||fs.find(f=>nm(f).startsWith(q))
   ||fs.find(f=>nm(f).split(/[\s-]+/).some(w=>w.startsWith(q)))
   ||fs.find(f=>nm(f).includes(q))||null;
@@ -648,14 +740,14 @@ function findCountry(raw){
 function runSearch(e){
  const q=e.target.value.trim(), f=findCountry(q), miss=!!q&&!f;
  e.target.classList.toggle('nomatch',miss);
- e.target.title=miss?(COUNTRY_ALIAS[q.toLowerCase()]===''?'Too small to show on this map':'No country matches'):'';
+ e.target.title=miss?(view.id==='world'&&COUNTRY_ALIAS[q.toLowerCase()]===''?'Too small to show on this map':`No ${view.unit} matches`):'';
  if(f)selectCountry(f.id,f.properties.name,true);
 }
 $('#search').addEventListener('change',runSearch);
 $('#search').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(geo?.features.some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
-$('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=year;scheduleApplyYear()});
+$('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
-function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=y;applyYear()}
+function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
  if(!hasTimeline)return;
@@ -667,8 +759,50 @@ function togglePlay(){
 $('#playBtn').onclick=togglePlay;$('#playBtn2').onclick=togglePlay;
 $('#latestBtn').onclick=()=>{stopPlay();showYear(+$('#yearSlider').max)};
 $('#globeBtn').onclick=()=>setGlobe(!globeView);
+/* ---------- World ⇄ India ---------- */
+// Switching rebuilds the map from the other view's shapes and dataset list.
+// ?view=india in the address opens the India view directly.
+let viewSeq=0; const lastDs={}; // view id -> the dataset last shown there
+async function setView(id){
+ const v=VIEWS[id]; if(!v)return;
+ if(geo)lastDs[view.id]=cur;
+ const token=++viewSeq; stopPlay(); view=v; selected=null; yearTouched=false; const was=cur;
+ if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
+ $('#globeBtn').hidden=id!=='world';
+ $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
+ $('#data .sec-head h2').textContent=v.table;
+ const sb=$('#search'); sb.placeholder=v.search; sb.setAttribute('aria-label',v.search.replace(/^🔍\s*|….*$/g,'')); sb.value=''; sb.classList.remove('nomatch');
+ $$('#viewSwitch button').forEach(b=>{const on=b.dataset.view===id;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
+ // Hide category filters that would come up empty in this view.
+ $$('#catPills .pill').forEach(p=>{p.hidden=p.dataset.cat!=='All'&&!v.datasets.some(d=>d.cat===p.dataset.cat)});
+ if($(`#catPills .pill[data-cat="${curCat}"]`)?.hidden)$('#catPills .pill[data-cat="All"]').click();
+ try{const u=new URL(location.href);if(id==='world')u.searchParams.delete('view');else u.searchParams.set('view',id);history.replaceState(null,'',u)}catch(e){}
+ $('#detailBody').innerHTML=`<div class="panel-h">${v.unit.toUpperCase()} SPOTLIGHT</div>${v.intro}`;
+ $('#mapHint').textContent=matchMedia('(pointer:coarse)').matches?`💡 Pinch with two fingers to zoom • Tap a ${v.unit} for details, sparkline & rankings`:`💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a ${v.unit} for details, sparkline & rankings`;
+ $('#dsSearch').value=''; renderDatasetList();
+ $('#mapLoading').style.display='flex';
+ // The India map draws its neighbours from the world shapes, so it needs both.
+ let gj;
+ try{[gj]=await Promise.all([loadGeo(id),id==='india'?loadGeo('world'):null,id==='india'?Promise.all(INDIA_DATASETS.map(loadIndiaRecord)):null])}
+ catch(e){
+  if(token!==viewSeq)return;
+  $('#mapLoading').style.display='none';
+  const msg=`⚠️ Could not load the ${v.title.replace(' Explorer','')} map (${e.message}). Serve the site over http (python3 -m http.server).`;
+  setStatus(msg);
+  if(id!=='world')setView('world').then(()=>setStatus(msg)); // fall back to the world map
+  return;
+ }
+ if(token!==viewSeq)return;
+ geo=gj; names={}; geo.features.forEach(f=>{names[f.id]=f.properties.name});
+ $('#countryList').innerHTML=geo.features.map(f=>f.properties.name).sort().map(n=>`<option value="${esc(n)}">`).join('');
+ $('#map svg')?.remove(); svg=null; utLayer=null; drawMap();
+ renderDatasetList();
+ // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
+ const pick=cur!==was&&v.datasets.includes(cur)?cur:v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first)||v.datasets[0];
+ await loadDataset(pick);
+ if(token!==viewSeq)return;
+ if(v.select)selectCountry(...v.select);
+}
+$$('#viewSwitch button').forEach(b=>b.onclick=()=>{if(b.dataset.view!==view.id)setView(b.dataset.view)});
 // init
-$('#detailBody').innerHTML=`<div class="panel-h">COUNTRY SPOTLIGHT</div><h3>Click any country</h3><p class="intro">You’ll see its value, world rank and trend over time for the selected dataset.</p><p class="hint">Try: 🇮🇳 India • 🇦🇷 Argentina • 🇦🇺 Australia • 🇯🇵 Japan • 🇨🇦 Canada</p>`;
-$('#mapHint').textContent=matchMedia('(pointer:coarse)').matches?'💡 Pinch with two fingers to zoom • Tap a country for details, sparkline & rankings':'💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a country for details, sparkline & rankings';
-renderDatasetList();
-(async()=>{await loadGeo();await loadDataset(DATASETS[0]);selectCountry('IND','India')})();
+setView(new URLSearchParams(location.search).get('view')==='india'?'india':'world');

@@ -30,9 +30,10 @@ vm.runInContext([
   'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s;',
   slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const RELATED_PAIR={', '};'),
   slice('const AGG=new Set(', ');'),
-  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;',
+  slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
+  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
 ].join('\n'), ctx);
-const { DATASETS, LABELS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA } = ctx;
+const { DATASETS, LABELS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
 const byId = Object.fromEntries(DATASETS.map(d => [d.id, d]));
 if (Object.keys(byId).length !== DATASETS.length) err('app.js: duplicate dataset ids');
 
@@ -94,6 +95,47 @@ for (const d of DATASETS.filter(d => d.type === 'points')) {
   }
 }
 
+// ---------------------------------------------------------------- India view (data/india/, built by scripts/build-india.py)
+const ig = json('data/india/states.geo.json').features;
+const iIds = ig.map(f => f.id), iSet = new Set(iIds);
+if (iIds.length !== 36) err(`india/states.geo.json: ${iIds.length} features, expected 36 states and UTs`);
+if (iSet.size !== iIds.length) err('india/states.geo.json: duplicate ids');
+for (const f of ig) {
+  if (!/^IN-[A-Z]{2}$/.test(f.id)) err(`india/states.geo.json: id "${f.id}" is not an ISO 3166-2:IN code`);
+  if (!f.properties?.name || !['State', 'UT'].includes(f.properties.type)) err(`india/states.geo.json: ${f.id} lacks a name or State/UT type`);
+}
+const states = ig.filter(f => f.properties.type === 'State').length;
+if (states !== 28) err(`india/states.geo.json: ${states} states, expected 28 (+ 8 UTs)`);
+const iById = Object.fromEntries(INDIA_DATASETS.map(d => [d.id, d]));
+if (Object.keys(iById).length !== INDIA_DATASETS.length) err('app.js: duplicate India dataset ids');
+const FMTS = new Set([...app.matchAll(/case '([a-z0-9]+)':return/g)].map(m => m[1]));
+for (const d of INDIA_DATASETS) {
+  if (!d.id.startsWith('in-')) err(`${d.id}: India dataset ids must start with "in-" (world ids share the cache)`);
+  if (byId[d.id]) err(`${d.id}: also a world dataset id`);
+  if (d.type !== 'in') err(`${d.id}: type should be "in"`);
+  if (!FMTS.has(d.fmt)) err(`${d.id}: fmt "${d.fmt}" is not one fmt() in app.js handles`);
+  if ('fy' in d && d.fy !== true) err(`${d.id}: fy must be true or absent`);
+  const f = `data/india/${d.rec}.json`;
+  if (!existsSync(new URL(f, root))) { err(`${d.id}: ${f} missing`); continue; }
+  const rec = json(f);
+  if (rec.id !== d.rec) err(`${f}: id ${rec.id} ≠ ${d.rec}`);
+  const codes = Object.keys(rec.states || {});
+  if (codes.length < 30) err(`${f}: only ${codes.length} states/UTs`);
+  for (const c of codes) {
+    if (!iSet.has(c)) err(`${f}: ${c} is not on the India map`);
+    for (const [y, v] of Object.entries(rec.states[c])) {
+      if (!/^\d{4}$/.test(y) || !rec.years.includes(y)) err(`${f}: ${c} has year "${y}" not in its years list`);
+      if (typeof v !== 'number' || !isFinite(v)) err(`${f}: ${c} ${y} = ${v} is not a number`);
+    }
+  }
+  for (const y of rec.years || []) if (!codes.some(c => y in rec.states[c])) err(`${f}: year ${y} is listed but has no values`);
+  if (d.fy && !(rec.years || []).every(y => /^\d{4}$/.test(y))) err(`${f}: fiscal years must be stored as their starting year`);
+}
+for (const [from, to] of Object.entries(INDIA_RELATED)) {
+  if (!iById[from] || !iById[to]) err(`INDIA_RELATED: unknown dataset in "${from}" → "${to}"`);
+  if (from === to) err(`INDIA_RELATED: "${from}" points to itself`);
+}
+
 for (const w of warnings) console.warn('warn:', w);
 if (errors.length) { for (const e of errors) console.error('error:', e); console.error(`\n${errors.length} problem(s).`); process.exit(1); }
-console.log(`OK — ${DATASETS.length} datasets, ${ids.length} map features, ${Object.keys(list.indicators).length} World Bank indicators checked.`);
+console.log(`OK — ${DATASETS.length} datasets, ${ids.length} map features, ${Object.keys(list.indicators).length} World Bank indicators, ${INDIA_DATASETS.length} India datasets on ${iIds.length} states/UTs checked.`);
