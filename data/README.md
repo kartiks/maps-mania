@@ -134,6 +134,44 @@ only re-checks the source in the background for newer data.
   one fixed colour that no dataset can change (`#bfe0ee` in the base styles,
   `#0a2f52` in the Deep Ocean Glass theme).
 
+## `india/` — India view: 36 states and union territories
+Built by `scripts/build-india.py`, which downloads every source itself, checks
+its md5 (a re-published file fails the build instead of being misread) and
+computes each figure — nothing is typed in by hand. Each record carries a
+`note` that the state spotlight shows. Codes are ISO 3166-2:IN as revised in
+2023 (`IN-CG`, `IN-OD`, `IN-TS`, `IN-UK`; `IN-DH` for Dadra & Nagar Haveli and
+Daman & Diu).
+- **`states.geo.json`** — DataMeet India, `States/Admin2` at commit `2c0c306`
+  (CC BY 4.0): the 36 current states/UTs on the Survey of India outline,
+  including Gilgit-Baltistan in Ladakh as on the 2019 Survey of India map.
+  Simplified to ~1 km and rewound for D3, like `world.geo.json`.
+- **`population`, `sexRatio`, `literacy`, `urban`** — Census of India 2011,
+  Primary Census Abstract, India/State/District file
+  (censusindia.gov.in, catalog 42557). Computed from district rows, so the
+  2011 figures for Telangana (its 10 districts of 2011, 3,51,93,978 people) and
+  Ladakh (Leh + Kargil, 2,74,289) are exact sums. The seven Khammam mandals
+  moved to Andhra Pradesh in 2014 stay in Telangana (sub-district detail is not
+  in this file). Dadra & Nagar Haveli and Daman & Diu are added together.
+  Literacy = literates ÷ people aged 7+; sex ratio = females per 1,000 males;
+  urban = people in statutory and census towns. The build checks the published
+  totals (India 1,21,08,54,977; Kerala 1,084 and 94.00%; Bihar 61.80%).
+- **`incomePC`** — Economic Survey 2025-26, Statistical Appendix Table 1.11A,
+  per capita NSDP at current prices, 2011-12 series, "as on 01.08.2025"
+  (figures from the state Directorates of Economics & Statistics). The table's
+  "₹ in crore" heading is a misprint: the values are rupees per person. Year
+  2024 = fiscal 2024-25; the latest year is reported by 25 of 34 states/UTs,
+  so the map opens on 2023-24. J&K includes Ladakh up to 2018-19. No figures
+  for Lakshadweep or Dadra & Nagar Haveli and Daman & Diu.
+- **`imr`** — Sample Registration System bulletins, reference years 2014-2024,
+  Table 1 (ORGI, on censusindia.gov.in). From 2014 so Telangana is always
+  separate. Smaller states and UTs are three-year averages ending in the year
+  shown (as the bulletins publish them). J&K includes Ladakh up to 2019;
+  Dadra & Nagar Haveli and Daman & Diu appear from the 2020 merger, because
+  their separate earlier rates can't be combined without births data.
+- **`forest`** — India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest
+  Survey of India): forest cover 2023 ÷ geographical area. FSI gives no separate
+  geographical areas for J&K and Ladakh, so both are "no data" here.
+
 ## `india-states-official.geojson`
 - India states/UTs with correct boundaries (MIT,
   AbhinavSwami28/india-official-geojson; J&K/Ladakh from
