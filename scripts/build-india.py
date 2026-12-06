@@ -34,7 +34,7 @@ OUT = ROOT / "data/india"
 UA = {"User-Agent": "maps-mania-data-build/1.0"}
 
 DATAMEET = "https://raw.githubusercontent.com/datameet/maps/2c0c306a0c786a83876065a62b7b82646d8a639d/States/"
-CENSUS = "https://censusindia.gov.in/nada/index.php/catalog/42557/download/46183/2011-IndiaStateDist-0000.xlsx"
+CENSUS = "https://censusindia.mha.gov.in/nada/index.php/catalog/42557/download/46183/2011-IndiaStateDist-0000.xlsx"
 ES_NSDP = "https://www.indiabudget.gov.in/economicsurvey/doc/stat/tab1.11a.xlsx"
 ISFR = "https://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf"
 SRS = {  # reference year -> (catalog id, file id) on censusindia.gov.in/nada
@@ -56,7 +56,7 @@ SRS_MD5 = {2014: "ae56dcfe346d09755616e91b60e311d0", 2015: "9f3719b3bf6d8caf90b1
            2022: "0630e54e694d9225276a244c70a59241", 2023: "671dc03d81b5e89c7484c4dd73af90e0",
            2024: "8b4b0f160f0286d060d04536338e28ff"}
 for y, (cat, fid) in SRS.items():
-    SOURCES[f"srs-bulletin-{y}.pdf"] = (f"https://censusindia.gov.in/nada/index.php/catalog/{cat}/download/{fid}", SRS_MD5[y])
+    SOURCES[f"srs-bulletin-{y}.pdf"] = (f"https://censusindia.mha.gov.in/nada/index.php/catalog/{cat}/download/{fid}", SRS_MD5[y])
 
 # ---------------------------------------------------------------- the 36 states / UTs (ISO 3166-2:IN, 2023 codes)
 STATES = [  # code, display name, type, DataMeet ST_NM
@@ -134,6 +134,13 @@ def fetch(cache):
         if got != md5:
             sys.exit(f"{name}: md5 {got} ≠ {md5}. The source was re-published — check the parser against it, then update SOURCES.")
     return cache
+
+def put(out, code, year, value, src):
+    """Set out[code][year], refusing to let a second source row silently replace a different value."""
+    old = out.setdefault(code, {}).get(year)
+    assert old is None or old == value, f"{src}: two rows give {code} {year}: {old} and {value}"
+    out[code][year] = value
+
 
 def write(name, obj):
     (OUT / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -251,7 +258,9 @@ def build_income(cache):
         if not isinstance(r[0], (int, float)) or not r[1]:
             continue
         code = code_of(str(r[1]))
-        out[code] = {str(y): round(r[i]) for i, y in years.items() if isinstance(r[i], (int, float))}
+        for i, y in years.items():
+            if isinstance(r[i], (int, float)):
+                put(out, code, str(y), round(r[i]), "income")
     assert len(out) == 34 and out["IN-TS"]["2024"] > 300000, len(out)
     write("incomePC.json", record("incomePC", "Economic Survey 2025-26, Statistical Appendix Table 1.11A (state DESs, as on 01.08.2025)", out,
           "Per capita Net State Domestic Product at current prices, 2011-12 series; year = start of the fiscal year (2024 = 2024-25). "
@@ -306,7 +315,7 @@ def build_imr(cache):
         for name, nums in rows[1:]:
             code = code_of(name)
             if code and NUM.match(nums[9]) and re.match(r"\d", nums[9]):
-                out.setdefault(code, {})[str(y)] = float(nums[9]) if "." in nums[9] else int(nums[9])
+                put(out, code, str(y), float(nums[9]) if "." in nums[9] else int(nums[9]), f"SRS {y}")
         print(f"imr {y}: India {rows[0][1][9]}, {sum(str(y) in v for v in out.values())} states/UTs", file=sys.stderr)
     assert out["IN-KL"]["2024"] == 8 and out["IN-CG"]["2024"] == 36 and out["IN-TS"]["2014"] == 35
     write("imr.json", record("imr", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", out,
@@ -338,7 +347,7 @@ def build_forest(cache):
                 assert abs(100 * cover / area - 21.76) < .01, "India forest cover should be 21.76%"
                 continue
             code = nm if nm in CODES else code_of(nm)
-            out[code] = {"2023": round(100 * cover / area, 2)}
+            put(out, code, "2023", round(100 * cover / area, 2), "ISFR")
     assert len(out) == 34 and out["IN-MZ"]["2023"] > 80, (len(out), sorted(CODES - set(out)))
     write("forest.json", record("forest", "India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India)", out,
           "Forest cover (canopy density ≥ 10%, ≥ 1 ha) as % of geographical area. FSI has not received separate "

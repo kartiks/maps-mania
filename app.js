@@ -235,7 +235,7 @@ function drawMap(){
  g.append('path').attr('class','graticule');
  g.append('g').attr('class','context').selectAll('path').data(view.id==='india'?neighbours():[]).join('path');
  dotLayer=g.append('g').attr('class','dots');
- zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).wheelDelta(zoomWheelDelta).on('zoom',e=>g.attr('transform',e.transform)); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
+ zoomBeh=d3.zoom().scaleExtent([1,8]).filter(zoomFilter).wheelDelta(zoomWheelDelta).on('zoom',e=>{g.attr('transform',e.transform);utLayer?.selectAll('circle').attr('r',utR(e.transform.k))}); svg.call(zoomBeh); svg.style('touch-action','pan-x pan-y');
  svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
@@ -248,15 +248,17 @@ function drawMap(){
 // Lakshadweep, Dadra & Nagar Haveli and Daman & Diu) also get a dot, placed on
 // their largest piece. Like microstates on the world map, they are always in
 // the table and the search too.
+const utR=(k=svg?d3.zoomTransform(svg.node()).k:1)=>4.5/k; // dots stay the same size on screen at any zoom
 const anchorOf=f=>{const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
  const big=polys.map(c=>({type:'Polygon',coordinates:c})).sort((a,b)=>d3.geoArea(b)-d3.geoArea(a))[0];return d3.geoCentroid(big)};
 function placeUtDots(){
- if(!utLayer)return;
+ if(!utLayer)return; let added=false;
  const small=view.id==='india'&&!globeView?landFc.features.filter(f=>path.area(f)<40):[];
- utLayer.selectAll('circle').data(small,d=>d.id).join(enter=>enter.append('circle').attr('class','ut-dot country').attr('r',4.5)
+ utLayer.selectAll('circle').data(small,d=>d.id).join(enter=>(added=enter.size()>0,enter.append('circle').attr('class','ut-dot country').attr('r',utR())
    .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
-   .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true)))
+   .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true))))
   .each(function(d){const p=projRef(anchorOf(d));d3.select(this).attr('cx',p[0]).attr('cy',p[1])});
+ if(added&&vals)updateMap(); // a resize can turn a state into a dot; colour it now, not at the next year change
 }
 // The map sits in a long page, so it must not swallow page scrolling: a plain
 // wheel scrolls the page and Ctrl/⌘+wheel zooms (a trackpad pinch sends
@@ -321,13 +323,15 @@ function ingest(ds,payload,origin){
 }
 function deriveRange(ds){
  const byYear=cache[ds.id]||{};const ys=Object.keys(byYear).map(Number).sort((a,b)=>a-b);
- if(!ys.length)return ds.range;
+ if(!ys.length)return ds.range||[THIS_YEAR,THIS_YEAR,THIS_YEAR];
  const cnt=y=>byYear[y]?.size||0;
  const maxCnt=Math.max(...ys.map(cnt));
  const min=ys.find(y=>cnt(y)>=15) ?? ys[0];
  // Latest year with near-full coverage (avoids landing on a stub year with a handful of early reporters).
- const max=[...ys].reverse().find(y=>cnt(y)>=Math.max(view.fullCov,.6*maxCnt)) ?? ys[ys.length-1];
- return [min,max];
+ const full=[...ys].reverse().find(y=>cnt(y)>=Math.max(view.fullCov,.6*maxCnt)) ?? ys[ys.length-1];
+ // India's records are small and curated, so the slider runs to the latest year
+ // (states that have not reported yet show as no data), but opens on `full`.
+ return [min,ds.type==='in'?ys[ys.length-1]:full,full];
 }
 // The record is the committed file. A background check only asks the World
 // Bank for the most recent years (WB_WINDOW years before the record's latest
@@ -343,7 +347,7 @@ function overlay(countries,patch){const out={};for(const [iso,ys] of Object.entr
 function ago(ms){const m=Math.round(ms/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
 async function getJSON(url,ms=FETCH_TIMEOUT){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(t)}}
 async function loadRecord(ds){
- if(cache[ds.id])return true;
+ if(loaded(ds.id))return true;
  let file=null; try{const r=await fetch(`data/wb/${ds.id}.json`);if(!r.ok)throw new Error(r.status);file=await r.json()}catch(e){}
  const stored=readStored(WB_KEY+ds.id);
  const patch=stored?.countries&&(!file?.fetchedAt||(stored.fetchedAt||'')>file.fetchedAt)?stored:null;
@@ -353,8 +357,9 @@ async function loadRecord(ds){
  recordMeta[ds.id].patchApplied=!!patch; // a patch older than the file is ignored — and must not be merged back later
  return true;
 }
+const loaded=id=>cache[id]&&Object.keys(cache[id]).length>0; // a failed load leaves {} behind; retry it
 async function loadIndiaRecord(ds){
- if(cache[ds.id])return true;
+ if(loaded(ds.id))return true;
  try{const r=await fetch(`data/india/${ds.rec}.json`);if(!r.ok)throw new Error(r.status);ingest(ds,await r.json(),'saved record');return true}
  catch(e){return false}
 }
@@ -522,9 +527,9 @@ async function loadDataset(ds){
  if(token!==loadSeq)return;
  $('#mapLoading').style.display='none';
  if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
- const [mn,mx]=deriveRange(ds);
+ const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
- const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=mx; sl.value=year;
+ const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=start; sl.value=year;
  $('#rangeLabel').textContent=`${yl(mn)} — ${yl(mx)}`; $('#yearLabel').textContent=yl(year);
  applyYear();
  if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
@@ -773,9 +778,19 @@ async function setView(id){
  try{const u=new URL(location.href);if(id==='world')u.searchParams.delete('view');else u.searchParams.set('view',id);history.replaceState(null,'',u)}catch(e){}
  $('#detailBody').innerHTML=`<div class="panel-h">${v.unit.toUpperCase()} SPOTLIGHT</div>${v.intro}`;
  $('#mapHint').textContent=matchMedia('(pointer:coarse)').matches?`💡 Pinch with two fingers to zoom • Tap a ${v.unit} for details, sparkline & rankings`:`💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a ${v.unit} for details, sparkline & rankings`;
+ $('#dsSearch').value=''; renderDatasetList();
  $('#mapLoading').style.display='flex';
  // The India map draws its neighbours from the world shapes, so it needs both.
- const [gj]=await Promise.all([loadGeo(id),id==='india'?loadGeo('world'):null,id==='india'?Promise.all(INDIA_DATASETS.map(loadIndiaRecord)):null]);
+ let gj;
+ try{[gj]=await Promise.all([loadGeo(id),id==='india'?loadGeo('world'):null,id==='india'?Promise.all(INDIA_DATASETS.map(loadIndiaRecord)):null])}
+ catch(e){
+  if(token!==viewSeq)return;
+  $('#mapLoading').style.display='none';
+  const msg=`⚠️ Could not load the ${v.title.replace(' Explorer','')} map (${e.message}). Serve the site over http (python3 -m http.server).`;
+  setStatus(msg);
+  if(id!=='world'&&geo)setView('world').then(()=>setStatus(msg)); // go back to the map that is already loaded
+  return;
+ }
  if(token!==viewSeq)return;
  geo=gj; names={}; geo.features.forEach(f=>{names[f.id]=f.properties.name});
  $('#countryList').innerHTML=geo.features.map(f=>f.properties.name).sort().map(n=>`<option value="${esc(n)}">`).join('');

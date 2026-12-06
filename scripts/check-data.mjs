@@ -108,10 +108,13 @@ const states = ig.filter(f => f.properties.type === 'State').length;
 if (states !== 28) err(`india/states.geo.json: ${states} states, expected 28 (+ 8 UTs)`);
 const iById = Object.fromEntries(INDIA_DATASETS.map(d => [d.id, d]));
 if (Object.keys(iById).length !== INDIA_DATASETS.length) err('app.js: duplicate India dataset ids');
+const FMTS = new Set([...app.matchAll(/case '([a-z0-9]+)':return/g)].map(m => m[1]));
 for (const d of INDIA_DATASETS) {
   if (!d.id.startsWith('in-')) err(`${d.id}: India dataset ids must start with "in-" (world ids share the cache)`);
   if (byId[d.id]) err(`${d.id}: also a world dataset id`);
   if (d.type !== 'in') err(`${d.id}: type should be "in"`);
+  if (!FMTS.has(d.fmt)) err(`${d.id}: fmt "${d.fmt}" is not one fmt() in app.js handles`);
+  if ('fy' in d && d.fy !== true) err(`${d.id}: fy must be true or absent`);
   const f = `data/india/${d.rec}.json`;
   if (!existsSync(new URL(f, root))) { err(`${d.id}: ${f} missing`); continue; }
   const rec = json(f);
@@ -125,6 +128,8 @@ for (const d of INDIA_DATASETS) {
       if (typeof v !== 'number' || !isFinite(v)) err(`${f}: ${c} ${y} = ${v} is not a number`);
     }
   }
+  for (const y of rec.years || []) if (!codes.some(c => y in rec.states[c])) err(`${f}: year ${y} is listed but has no values`);
+  if (d.fy && !(rec.years || []).every(y => /^\d{4}$/.test(y))) err(`${f}: fiscal years must be stored as their starting year`);
 }
 for (const [from, to] of Object.entries(INDIA_RELATED)) {
   if (!iById[from] || !iById[to]) err(`INDIA_RELATED: unknown dataset in "${from}" → "${to}"`);

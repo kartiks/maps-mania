@@ -147,7 +147,7 @@ Daman & Diu).
   Simplified to ~1 km and rewound for D3, like `world.geo.json`.
 - **`population`, `sexRatio`, `literacy`, `urban`** — Census of India 2011,
   Primary Census Abstract, India/State/District file
-  (censusindia.gov.in, catalog 42557). Computed from district rows, so the
+  (censusindia.mha.gov.in, catalog 42557). Computed from district rows, so the
   2011 figures for Telangana (its 10 districts of 2011, 3,51,93,978 people) and
   Ladakh (Leh + Kargil, 2,74,289) are exact sums. The seven Khammam mandals
   moved to Andhra Pradesh in 2014 stay in Telangana (sub-district detail is not
@@ -160,10 +160,11 @@ Daman & Diu).
   (figures from the state Directorates of Economics & Statistics). The table's
   "₹ in crore" heading is a misprint: the values are rupees per person. Year
   2024 = fiscal 2024-25; the latest year is reported by 25 of 34 states/UTs,
-  so the map opens on 2023-24. J&K includes Ladakh up to 2018-19. No figures
+  so the map opens on 2023-24; the slider still reaches 2024-25, where the
+  rest show as no data. J&K includes Ladakh up to 2018-19. No figures
   for Lakshadweep or Dadra & Nagar Haveli and Daman & Diu.
 - **`imr`** — Sample Registration System bulletins, reference years 2014-2024,
-  Table 1 (ORGI, on censusindia.gov.in). From 2014 so Telangana is always
+  Table 1 (ORGI, on censusindia.mha.gov.in). From 2014 so Telangana is always
   separate. Smaller states and UTs are three-year averages ending in the year
   shown (as the bulletins publish them). J&K includes Ladakh up to 2019;
   Dadra & Nagar Haveli and Daman & Diu appear from the 2020 merger, because
