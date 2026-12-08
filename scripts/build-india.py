@@ -159,9 +159,9 @@ ALIAS.update({k: v for k, v in {
     "nctofdelhi": "IN-DL", "orissa": "IN-OD", "uttaranchal": "IN-UK", "pondicherry": "IN-PY",
     "andamanandnicobarislands": "IN-AN", "anislands": "IN-AN", "jammuandkashmir": "IN-JK",
     "dadraandnagarhavelianddamananddiu": "IN-DH", "jammuandkashmirut": "IN-JK", "ladakhut": "IN-LA",
-    "jammuandkashmirandladakh": "IN-JK",
+    "jammuandkashmirandladakh": "IN-JK",  # SRS 2018-19: one figure for both, kept on J&K (see the note)
     "andamanandnisland": "IN-AN", "andamanandnislands": "IN-AN", "aandnislands": "IN-AN", "andamanandnicobar": "IN-AN",
-    "puduchery": "IN-PY", "tamilnadu": "IN-TN", "dadarandnagarhavelidamananddiu": "IN-DH",  # SRS 2018-19: one figure for both, kept on J&K (see the note)
+    "puduchery": "IN-PY", "tamilnadu": "IN-TN", "dadarandnagarhavelidamananddiu": "IN-DH",
 }.items()})
 SPLIT_ONLY = {"dadraandnagarhaveli", "damananddiu"}  # pre-2020 halves of IN-DH: separate rates can't be merged
 def code_of(name):
@@ -675,7 +675,7 @@ def plfs_table(pdf, page, kind):
         if not n:
             continue
         name = " ".join(toks[:len(toks) - n])
-        assert n == 9 or (n == 6 and key(name) == "chandigarh"), f"PLFS {kind}: {line!r}"  # Chandigarh: urban only
+        assert n == 9 or (n == 6 and key(name) == "chandigarh"), f"PLFS {kind}: {line!r}"  # Chandigarh 2023-24: urban only
         rows[name] = [float(x) for x in toks[len(toks) - n:]]
     return rows
 
@@ -709,7 +709,7 @@ def build_plfs(cache):
     assert all(len(v) == 7 for c, v in ur.items() if c not in ("IN-LA", "IN-DH")), "a state is missing a PLFS year"
     src = "Periodic Labour Force Survey, Annual Reports 2017-18 to 2023-24, state/UT tables for usual status (ps+ss), age 15+ (NSO, MoSPI)"
     tail = (" Survey years run July to June (2023 = July 2023 - June 2024). Jammu & Kashmir includes Ladakh up to 2018-19. "
-            "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Chandigarh is surveyed as wholly urban.")
+            "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. From 2023-24 Chandigarh is surveyed as wholly urban, so that year covers its towns only.")
     write("unemployment.json", record("unemployment", src, ur,
           "Unemployed people as % of the labour force (those working or looking for work), age 15 and over, usual status "
           "(principal and subsidiary activity). Small states and UTs have small samples, so their year-to-year swings are less certain." + tail))
@@ -771,7 +771,7 @@ def build_mpi(cache):
           "Share of people who are multidimensionally poor: deprived in at least a third of 12 weighted indicators of health, "
           "education and living standards (nutrition, child mortality, schooling, cooking fuel, sanitation, water, housing, "
           "electricity, assets, bank account…). Computed by NITI Aayog from NFHS-4 (2015-16) and NFHS-5 (2019-21); "
-          "Ladakh and Dadra & Nagar Haveli and Daman & Diu are recomputed for their current borders in both rounds."))
+          "Jammu & Kashmir, Ladakh, and Dadra & Nagar Haveli and Daman & Diu are recomputed for their current borders in both rounds."))
     print("mpi: 36 states/UTs, 2015-16 and 2019-21", file=sys.stderr)
 
 # ---------------------------------------------------------------- MNRE: renewable power capacity
@@ -835,7 +835,8 @@ def build_renewables(cache):
     write("renewables.json", record("renewables", "Renewable Energy Statistics 2024-25, Table 8.1 (Ministry of New & Renewable Energy)", rows,
           "Installed renewable power capacity located in the state, in megawatts, at the end of each fiscal year (2024 = 31 March 2025): "
           "solar, wind, small and large hydro, and bio-power. Capacity is counted where it stands, not where its power is used. "
-          "Jammu & Kashmir includes Ladakh up to 2018-19."))
+          "Jammu & Kashmir includes Ladakh up to 2018-19. MNRE prints Dadra & Nagar Haveli and Daman & Diu as one row "
+          "throughout, including the years before their 2020 merger (capacities add up)."))
     print(f"renewables: 36 states/UTs, 2017-18 to 2024-25, India {sum(r['2024'] for r in rows.values()):,.0f} MW + others", file=sys.stderr)
 
 if __name__ == "__main__":
