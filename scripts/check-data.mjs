@@ -133,9 +133,11 @@ for (const d of INDIA_DATASETS) {
   // Survey rounds: every year needs a label, and the slider (min = first year, step) must land on each of them.
   if (d.rounds || d.step) {
     const ys = (rec.years || []).map(Number);
+    const cnt = y => codes.filter(c => String(y) in rec.states[c]).length;
+    const start = ys.find(y => cnt(y) >= 15) ?? ys[0]; // where deriveRange in app.js starts the slider
     for (const y of ys) {
       if (d.rounds && !d.rounds[y]) err(`${d.id}: year ${y} has no round label`);
-      if ((y - ys[0]) % (d.step || 1)) err(`${d.id}: year ${y} is off the slider (first year ${ys[0]}, step ${d.step})`);
+      if (y >= start && (y - start) % (d.step || 1)) err(`${d.id}: year ${y} is off the slider (starts ${start}, step ${d.step})`);
     }
   }
 }

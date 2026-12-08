@@ -310,7 +310,7 @@ def srs_rows(text):
     return rows
 
 def build_srs(cache):
-    """Infant mortality (column 10) and birth rate (column 1) from SRS Table 1."""
+    """Birth rate (printed column 2, total) and infant mortality (column 11, total) from SRS Table 1."""
     import pdfplumber
     out, births = {}, {}
     for y in SRS:
@@ -337,8 +337,8 @@ def build_srs(cache):
     assert births["IN-KL"]["2024"] == 11.1 and births["IN-BR"]["2024"] == 26.8 and births["IN-DL"]["2024"] == 12.8
     assert set(births) == set(out), sorted(set(births) ^ set(out))
     write("birthRate.json", record("birthRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", births,
-          "Live births per 1,000 people in a year. For smaller states and UTs the SRS publishes a three-year average "
-          "ending in the year shown. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
+          "Live births per 1,000 people in the year shown (single-year estimates for every state and UT; the SRS averages "
+          "only infant mortality over three years). Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
           "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger."))
 
 # ---------------------------------------------------------------- ISFR 2023: forest cover

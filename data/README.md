@@ -169,9 +169,10 @@ Daman & Diu).
   shown (as the bulletins publish them). J&K includes Ladakh up to 2019;
   Dadra & Nagar Haveli and Daman & Diu appear from the 2020 merger, because
   their separate earlier rates can't be combined without births data.
-- **`birthRate`** — same SRS tables as `imr`, column 1: live births per 1,000
-  people (crude birth rate), with the same three-year averages for smaller
-  states/UTs and the same J&K/Ladakh and DNH & DD handling. The build checks
+- **`birthRate`** — same SRS tables as `imr`, printed column 2 (total): live
+  births per 1,000 people (crude birth rate). Unlike infant mortality, these
+  are single-year estimates for every state/UT; the J&K/Ladakh and DNH & DD
+  handling is the same. The build checks
   India's published rate is between 15 and 25 each year (a guard against a
   shifted column) and Kerala 11.1, Bihar 26.8, Delhi 12.8 for 2024.
 - **`tfr`, `stunting`, `instBirths`, `vaccination`, `womenOverweight`,
