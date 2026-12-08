@@ -23,6 +23,16 @@ script; nothing is typed in by hand.
                    Infant mortality, crude birth and death rates and natural
                    growth rate — Sample Registration System bulletins,
                    reference years 2014-2024 (ORGI), Table 1.
+  unemployment, lfpr, womenLfpr
+                   Periodic Labour Force Survey annual reports 2017-18 to
+                   2023-24 (NSO, MoSPI): state tables, usual status, age 15+.
+  mpceRural, mpceUrban
+                   Household Consumption Expenditure Survey fact sheets
+                   2022-23 and 2023-24 (NSO, MoSPI): average MPCE.
+  mpi              NITI Aayog, National Multidimensional Poverty Index:
+                   A Progress Review 2023 — headcount ratio, 2015-16 and 2019-21.
+  renewables       MNRE Renewable Energy Statistics 2024-25, Table 8.1 —
+                   installed RE capacity (MW), 2017-18 to 2024-25.
   forest           Forest cover as % of geographical area — India State of
                    Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India).
   tfr, stunting, instBirths, vaccination, womenOverweight, womenInternet
@@ -32,7 +42,7 @@ script; nothing is typed in by hand.
 
 Requires (build-time only): pip install shapely pyshp openpyxl xlrd pdfplumber
 Run:   python3 scripts/build-india.py [--cache DIR]
-Downloads ~60 MB into --cache (default: a folder in the system temp dir) and
+Downloads ~300 MB into --cache (default: a folder in the system temp dir) and
 checks each file's md5, so a re-published source fails loudly instead of being
 parsed with stale assumptions. The output is committed; the site needs no Python.
 """
@@ -45,6 +55,15 @@ UA = {"User-Agent": "maps-mania-data-build/1.0"}
 DATAMEET = "https://raw.githubusercontent.com/datameet/maps/2c0c306a0c786a83876065a62b7b82646d8a639d/States/"
 CENSUS = "https://censusindia.mha.gov.in/nada/index.php/catalog/42557/download/46183/2011-IndiaStateDist-0000.xlsx"
 NADA = "https://censusindia.mha.gov.in/nada/index.php/catalog/"
+MOSPI = "https://mospi.gov.in/sites/default/files/publication_reports/"
+PLFS = {  # survey year July-June, stored as its first year -> (file on MoSPI, md5)
+    2017: ("Annual%20Report%2C%20PLFS%202017-18_31052019.pdf", "6119fa5f502ea80c985f0c094bb29929"),
+    2018: ("Annual_Report_PLFS_2018_19_HL.pdf", "9866ca4e72d421baccb53f78d7a72670"),
+    2019: ("Annual_Report_PLFS_2019_20F1.pdf", "20de3a0e6adb059f3dfaaf8bfff78c5e"),
+    2020: ("Annual_Report_PLFS_2020%2021_0.pdf", "345be01ccfcaac97519b4ddb08f76828"),
+    2021: ("AnnualReportPLFS2021-22F1.pdf", "74dba255a8f95e6c27fa8957dd547d38"),
+    2022: ("AR_PLFS_2022_23N.pdf", "4635f105ce1ff65de6aadcc171cc0d5d"),
+    2023: ("AnnualReport_PLFS2023-24L2.pdf", "20ed44b0f78bff8e21ec731f13168143")}
 ES_NSDP = "https://www.indiabudget.gov.in/economicsurvey/doc/stat/tab1.11a.xlsx"
 ISFR = "https://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf"
 NFHS = "https://www.nfhsiips.in/nfhsuser/assets/National%20Family%20Health%20Survey%20(NFHS-6)%202023-2024%20Fact%20Sheets.pdf"
@@ -75,6 +94,16 @@ SRS_MD5 = {2014: "ae56dcfe346d09755616e91b60e311d0", 2015: "9f3719b3bf6d8caf90b1
            2020: "a8a1d3802388ba54b342efcc69b50cc9", 2021: "38ec3945ef3f7f8fde24c4fe003d6ada",
            2022: "0630e54e694d9225276a244c70a59241", 2023: "671dc03d81b5e89c7484c4dd73af90e0",
            2024: "8b4b0f160f0286d060d04536338e28ff"}
+SOURCES.update({
+    "hces-2022-23-factsheet.pdf": (MOSPI + "Factsheet_HCES_2022-23.pdf", "ffcdd4fe081ce9e8f159e197311beb8f"),
+    "hces-2023-24-factsheet.pdf": (MOSPI + "HCES%20FactSheet%202023-24.pdf", "cd10834d58c9f3bb272e59ed34c89d14"),
+    "niti-mpi-2023.pdf": ("https://www.niti.gov.in/sites/default/files/2023-08/India-National-Multidimentional-Poverty-Index-2023.pdf",
+                          "d0021038ea86806462516b3a3461ffa8"),
+    "mnre-re-statistics-2024-25.pdf": ("https://cdnbbsr.s3waas.gov.in/s3716e1b8c6cd17b771da77391355749f3/uploads/2025/11/20251106791170361.pdf",
+                                       "bba792cbdf18f7b3fc7e8dd219be48a4"),
+})
+for y, (f, md5) in PLFS.items():
+    SOURCES[f"plfs-{y}.pdf"] = (MOSPI + f, md5)
 for y, (cat, fid) in SRS.items():
     SOURCES[f"srs-bulletin-{y}.pdf"] = (f"https://censusindia.mha.gov.in/nada/index.php/catalog/{cat}/download/{fid}", SRS_MD5[y])
 
@@ -130,7 +159,9 @@ ALIAS.update({k: v for k, v in {
     "nctofdelhi": "IN-DL", "orissa": "IN-OD", "uttaranchal": "IN-UK", "pondicherry": "IN-PY",
     "andamanandnicobarislands": "IN-AN", "anislands": "IN-AN", "jammuandkashmir": "IN-JK",
     "dadraandnagarhavelianddamananddiu": "IN-DH", "jammuandkashmirut": "IN-JK", "ladakhut": "IN-LA",
-    "jammuandkashmirandladakh": "IN-JK",  # SRS 2018-19: one figure for both, kept on J&K (see the note)
+    "jammuandkashmirandladakh": "IN-JK",
+    "andamanandnisland": "IN-AN", "andamanandnislands": "IN-AN", "aandnislands": "IN-AN", "andamanandnicobar": "IN-AN",
+    "puduchery": "IN-PY", "tamilnadu": "IN-TN", "dadarandnagarhavelidamananddiu": "IN-DH",  # SRS 2018-19: one figure for both, kept on J&K (see the note)
 }.items()})
 SPLIT_ONLY = {"dadraandnagarhaveli", "damananddiu"}  # pre-2020 halves of IN-DH: separate rates can't be merged
 def code_of(name):
@@ -624,6 +655,189 @@ def build_nfhs(cache):
     assert out["bpWomen"]["IN-CG"]["2023"] == 18.4 and out["bpWomen"]["IN-GA"]["2023"] == 26.2
     print(f"nfhs: {len(sheets) - 1} states/UTs, {len(NFHS_IND)} indicators", file=sys.stderr)
 
+# ---------------------------------------------------------------- PLFS: unemployment and labour force participation
+# (0-based) pages of the state tables of LFPR and UR, usual status (ps+ss), age 15+ — the files are md5-pinned
+PLFS_PAGES = {2017: (202, 210), 2018: (171, 179), 2019: (180, 188), 2020: (183, 193), 2021: (190, 200),
+              2022: (83, 93), 2023: (124, 134)}
+def plfs_table(pdf, page, kind):
+    """{name: [9 values]} from the State/UT table of usual status (ps+ss), age 15+, for kind 'Labour Force' or 'Unemployment'."""
+    t = pdf.pages[page].extract_text() or ""
+    head = re.sub(r"\s+", " ", "\n".join(t.splitlines()[:4]))
+    assert re.search(rf"Table \(?\d+\)?\s*:\s*{kind}.{{0,60}}usual status \(ps\s*\+\s*ss\) for each State", head, re.I) \
+        and re.search(r"age groups?\s*:\s*15 years (and|&) above", head), f"PLFS page {page}: not the {kind} table: {head}"
+    lines = t.splitlines()
+    rows = {}
+    for line in lines[next(i for i, l in enumerate(lines) if l.startswith("(1)")) + 1:]:
+        toks = line.split()
+        n = 0
+        while n < len(toks) and re.fullmatch(r"\d+\.\d", toks[-1 - n]):
+            n += 1
+        if not n:
+            continue
+        name = " ".join(toks[:len(toks) - n])
+        assert n == 9 or (n == 6 and key(name) == "chandigarh"), f"PLFS {kind}: {line!r}"  # Chandigarh: urban only
+        rows[name] = [float(x) for x in toks[len(toks) - n:]]
+    return rows
+
+def build_plfs(cache):
+    import pdfplumber
+    ur, lfpr, wlfpr, india = {}, {}, {}, {}
+    for y in PLFS:
+        with pdfplumber.open(cache / f"plfs-{y}.pdf") as pdf:
+            lp, up = PLFS_PAGES[y]
+            tables = {"lfpr": plfs_table(pdf, lp, "Labour Force"), "ur": plfs_table(pdf, up, "Unemployment")}
+        for which, rows in tables.items():
+            for name, v in rows.items():
+                m, f, p = v[-3:]  # rural + urban: male, female, person
+                assert min(m, f) <= p <= max(m, f), f"PLFS {y} {which} {name}: person {p} not between {m} and {f}"
+                if key(name) in ("allindia",):
+                    india[(y, which)] = (p, f); continue
+                code = code_of(name)
+                if code is None:
+                    continue  # Dadra & Nagar Haveli and Daman & Diu reported apart before their 2020 merger
+                if which == "ur":
+                    put(ur, code, str(y), p, f"PLFS {y}")
+                else:
+                    put(lfpr, code, str(y), p, f"PLFS {y}"); put(wlfpr, code, str(y), f, f"PLFS {y}")
+        print(f"plfs {y}: India LFPR {india[(y, 'lfpr')][0]}, women {india[(y, 'lfpr')][1]}, unemployment {india[(y, 'ur')][0]}; "
+              f"{sum(str(y) in v for v in ur.values())} states/UTs", file=sys.stderr)
+    # Published all-India figures (usual status, 15+): 2017-18 and 2023-24.
+    assert india[(2017, "ur")][0] == 6.0 and india[(2017, "lfpr")] == (49.8, 23.3), (india[(2017, "ur")], india[(2017, "lfpr")])
+    assert india[(2023, "ur")][0] == 3.2 and india[(2023, "lfpr")] == (60.1, 41.7)
+    assert ur["IN-KL"]["2023"] == 7.2 and lfpr["IN-BR"]["2023"] == 53.2 and wlfpr["IN-HP"]["2023"] == 67.6
+    assert "2018" not in ur["IN-LA"] and "2019" in ur["IN-LA"] and "2019" not in ur["IN-DH"] and "2020" in ur["IN-DH"]
+    assert all(len(v) == 7 for c, v in ur.items() if c not in ("IN-LA", "IN-DH")), "a state is missing a PLFS year"
+    src = "Periodic Labour Force Survey, Annual Reports 2017-18 to 2023-24, state/UT tables for usual status (ps+ss), age 15+ (NSO, MoSPI)"
+    tail = (" Survey years run July to June (2023 = July 2023 - June 2024). Jammu & Kashmir includes Ladakh up to 2018-19. "
+            "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Chandigarh is surveyed as wholly urban.")
+    write("unemployment.json", record("unemployment", src, ur,
+          "Unemployed people as % of the labour force (those working or looking for work), age 15 and over, usual status "
+          "(principal and subsidiary activity). Small states and UTs have small samples, so their year-to-year swings are less certain." + tail))
+    write("lfpr.json", record("lfpr", src, lfpr,
+          "People working or looking for work as % of all people aged 15 and over, usual status (principal and subsidiary activity)." + tail))
+    write("womenLfpr.json", record("womenLfpr", src, wlfpr,
+          "Women working or looking for work as % of all women aged 15 and over, usual status (principal and subsidiary activity). "
+          "Counts paid and unpaid work in family farms and businesses, but not unpaid housework." + tail))
+
+# ---------------------------------------------------------------- HCES: monthly spending per person
+def build_hces(cache):
+    import pdfplumber
+    rural, urban = {}, {}
+    for y, name, statement, india_ru in ((2022, "hces-2022-23-factsheet.pdf", 8, (3773, 6459)),
+                                          (2023, "hces-2023-24-factsheet.pdf", 7, (4122, 6996))):
+        with pdfplumber.open(cache / name) as pdf:
+            pages = [t for t in (p.extract_text() or "" for p in pdf.pages)
+                     if re.search(rf"Statement {statement}\s*:\s*Average MPCE for (each|all) State", t)]
+        assert len(pages) == 1, f"{name}: {len(pages)} pages with Statement {statement}"
+        n = 0
+        for line in pages[0].splitlines():
+            m = re.fullmatch(r"(.+?) (\d{1,2},\d{3}) (\d{1,2},\d{3})", line.strip())
+            if not m:
+                continue
+            r, u = (int(x.replace(",", "")) for x in m.group(2, 3))
+            if key(m.group(1)) == "allindia":
+                assert (r, u) == india_ru, f"{name}: India {r}/{u}"; continue
+            code = code_of(m.group(1))
+            put(rural, code, str(y), r, name); put(urban, code, str(y), u, name); n += 1
+        assert n == 36, f"{name}: {n} states/UTs"
+    assert rural["IN-SK"]["2023"] == 9377 and urban["IN-SK"]["2023"] == 13927 and rural["IN-CG"]["2022"] == 2466
+    src = "Household Consumption Expenditure Survey: Fact Sheets 2022-23 (Statement 8) and 2023-24 (Statement 7) (NSO, MoSPI)"
+    tail = (" Average monthly per capita consumption expenditure (MPCE) at current prices, without imputed values of free "
+            "items from government schemes. Survey years run August to July (2023 = Aug 2023 - Jul 2024).")
+    write("mpceRural.json", record("mpceRural", src, rural, "Rural households: rupees spent per person per month." + tail))
+    write("mpceUrban.json", record("mpceUrban", src, urban, "Urban households: rupees spent per person per month." + tail))
+    print(f"hces: {len(rural)} states/UTs, 2022-23 and 2023-24", file=sys.stderr)
+
+# ---------------------------------------------------------------- NITI Aayog: multidimensional poverty
+def build_mpi(cache):
+    import pdfplumber
+    with pdfplumber.open(cache / "niti-mpi-2023.pdf") as pdf:
+        pages = [t for t in (p.extract_text() or "" for p in pdf.pages)
+                 if "NFHS-4 (2015-16) NFHS-5 (2019-21)" in t and "Intensity MPI" in t and "Kerala" in t]
+    assert len(pages) == 1, f"MPI: {len(pages)} candidate pages"
+    out = {}
+    for line in pages[0].splitlines():
+        m = re.fullmatch(r"(.+?) ((?:\d+\.\d+%? ?){6})", line.strip())
+        if not m:
+            continue
+        h4, a4, m4, h5, a5, m5 = (float(x.rstrip("%")) for x in m.group(2).split())
+        for h, a, mpi in ((h4, a4, m4), (h5, a5, m5)):  # MPI = headcount × intensity
+            assert abs(h * a / 1e4 - mpi) <= 0.0011, f"MPI: {m.group(1)}: {h}% × {a}% ≠ {mpi}"
+        code = code_of(m.group(1))
+        put(out, code, "2015", h4, "MPI"); put(out, code, "2019", h5, "MPI")
+    assert set(out) == CODES, sorted(CODES ^ set(out))
+    assert out["IN-BR"] == {"2015": 51.89, "2019": 33.76} and out["IN-KL"] == {"2015": 0.70, "2019": 0.55}
+    write("mpi.json", record("mpi", "National Multidimensional Poverty Index: A Progress Review 2023 (NITI Aayog), state/UT table", out,
+          "Share of people who are multidimensionally poor: deprived in at least a third of 12 weighted indicators of health, "
+          "education and living standards (nutrition, child mortality, schooling, cooking fuel, sanitation, water, housing, "
+          "electricity, assets, bank account…). Computed by NITI Aayog from NFHS-4 (2015-16) and NFHS-5 (2019-21); "
+          "Ladakh and Dadra & Nagar Haveli and Daman & Diu are recomputed for their current borders in both rounds."))
+    print("mpi: 36 states/UTs, 2015-16 and 2019-21", file=sys.stderr)
+
+# ---------------------------------------------------------------- MNRE: renewable power capacity
+def build_renewables(cache):
+    import pdfplumber
+    with pdfplumber.open(cache / "mnre-re-statistics-2024-25.pdf") as pdf:
+        texts = [t for t in (p.extract_text() or "" for p in pdf.pages)
+                 if "Table 8.1" in t and "2017-18 2018-19" in t.replace("\n", " ")]
+    assert len(texts) == 2, f"MNRE: Table 8.1 on {len(texts)} pages"
+    years = list(range(2017, 2025))
+    out, group, totals, others = {}, [], [], None
+    for text in texts:
+        lines = text.splitlines()
+        lines = lines[next(i for i, l in enumerate(lines) if l.replace(" ", "").startswith("STATES/UT")) + 1:]
+        pend = None
+        for line in lines:
+            if line.startswith(("S o Su", "Source", "8.2")):
+                break
+            toks = []
+            for t in line.split():  # rejoin numbers split after their first digit ("1 3382.85")
+                if toks and re.fullmatch(r"\d", toks[-1]) and re.fullmatch(r"\d{4}\.\d+", t):
+                    toks[-1] += t
+                else:
+                    toks.append(t)
+            nums = [float(t) for t in toks if re.fullmatch(r"\d+(\.\d+)?", t)]
+            name = " ".join(t for t in toks if not re.fullmatch(r"\d+(\.\d+)?", t))
+            if "REGION" in name.replace(" ", ""):
+                continue
+            if name in ("Total", "Grand Total"):
+                assert len(nums) == 8, line
+                if name == "Total":  # each region's total must equal its states, every year
+                    for j in range(8):
+                        assert abs(sum(v[j] for v in group) - nums[j]) < 0.1, f"MNRE: region total {nums[j]} ≠ its states ({line})"
+                    totals.append(nums); group = []
+                else:
+                    for j in range(8):
+                        assert abs(sum(t[j] for t in totals) + others[j] - nums[j]) < 0.2, f"MNRE: grand total, column {j}"
+                pend = None
+                continue
+            if pend and name and not nums:        # a name wrapped onto the next line
+                pend[0] += " " + name; continue
+            if pend and nums and not name:        # Andaman: the name line carried only the last column
+                pend[1][:0] = nums; continue
+            if not name:
+                continue  # a page number
+            pend = [name, nums]
+            if name == "Others":
+                others = nums; continue
+            group.append(nums)  # same list object: later fixes above still land in it
+            out[len(out)] = pend
+    rows = {}
+    for name, nums in out.values():
+        assert len(nums) == 8, (name, nums)
+        code = code_of(name)
+        for y, v in zip(years, nums):
+            if code == "IN-LA" and y < 2019:
+                continue  # Ladakh was part of J&K until 2019; MNRE prints 0
+            put(rows, code, str(y), round(v, 2), "MNRE")
+    assert set(rows) == CODES, sorted(CODES ^ set(rows))
+    assert rows["IN-RJ"]["2024"] == 34136.34 and rows["IN-GJ"]["2017"] == 9339.45 and rows["IN-AN"]["2017"] == 12.05
+    write("renewables.json", record("renewables", "Renewable Energy Statistics 2024-25, Table 8.1 (Ministry of New & Renewable Energy)", rows,
+          "Installed renewable power capacity located in the state, in megawatts, at the end of each fiscal year (2024 = 31 March 2025): "
+          "solar, wind, small and large hydro, and bio-power. Capacity is counted where it stands, not where its power is used. "
+          "Jammu & Kashmir includes Ladakh up to 2018-19."))
+    print(f"renewables: 36 states/UTs, 2017-18 to 2024-25, India {sum(r['2024'] for r in rows.values()):,.0f} MW + others", file=sys.stderr)
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cache", type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()) / "maps-mania-india-sources",
@@ -632,4 +846,5 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     cache = fetch(a.cache)
     build_geo(cache); pop = build_census(cache); build_religion(cache, pop); build_language(cache, pop); build_income(cache); build_srs(cache); build_forest(cache); build_nfhs(cache)
+    build_plfs(cache); build_hces(cache); build_mpi(cache); build_renewables(cache)
     print(f"wrote {OUT}", file=sys.stderr)

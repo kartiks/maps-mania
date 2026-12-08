@@ -1,5 +1,5 @@
 # 🌍 Maps Mania
-Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (41 datasets).
+Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (48 datasets).
 
 ## Run
 No build step. Serve statically (required — browsers block local data files over `file://`):
@@ -53,7 +53,7 @@ in `data/README.md`.
 The **🌍 World / 🇮🇳 India** switch above the explorer (or `?view=india` in the
 address) swaps the world map for India's 28 states and 8 union territories, drawn
 in the Lambert conformal conic projection Survey of India maps use, with the
-neighbouring countries shown flat for context. Forty-one datasets, all computed from
+neighbouring countries shown flat for context. Forty-eight datasets, all computed from
 official publications by `scripts/build-india.py` into `data/india/`:
 
 | Dataset | Source | Years |
@@ -63,7 +63,11 @@ official publications by `scripts/build-india.py` into `data/india/`:
 | Hindi as mother tongue | Census of India 2011, Table C-16 | 2011 |
 | Infant mortality, birth rate, death rate, natural growth | Sample Registration System bulletins | 2014–2024 |
 | Income per person (per capita NSDP, current prices) | Economic Survey 2025-26, Statistical Appendix | 2011-12 – 2024-25 |
+| Unemployment, labour force participation (all, women) | Periodic Labour Force Survey annual reports | 2017-18 – 2023-24 |
+| Household spending per person (rural, urban) | Household Consumption Expenditure Survey fact sheets | 2022-23, 2023-24 |
+| Multidimensional poverty | NITI Aayog, National MPI: A Progress Review 2023 | 2015-16, 2019-21 |
 | Forest cover | India State of Forest Report 2023 | 2023 |
+| Renewable power capacity | MNRE, Renewable Energy Statistics 2024-25 | 2017-18 – 2024-25 |
 | Family & fertility: fertility rate, child marriage, family planning, unmet need | National Family Health Survey (NFHS-6 fact sheets, with their NFHS-5 figures) | 2019-21, 2023-24 |
 | Health: births in a facility, caesarean births, child vaccination, stunting, wasting, underweight, exclusive breastfeeding, high blood sugar and blood pressure (women, men), overweight women, men's tobacco and alcohol use, health insurance | NFHS, as above | 2019-21, 2023-24 |
 | Women & society: women with 10+ years of school, women and men online, women with a mobile phone or bank account, spousal violence | NFHS, as above | 2019-21, 2023-24 |
@@ -73,7 +77,7 @@ of India outline. States created after a source's year (Telangana 2014, Ladakh
 2019) are handled as `data/README.md` describes — never by guessing. There is no
 live API for these sources, so the India view shows the saved record only.
 
-To rebuild (downloads ~60 MB of source files and checks each one's md5):
+To rebuild (downloads ~300 MB of source files and checks each one's md5):
 ```bash
 pip install shapely pyshp openpyxl pdfplumber
 python3 scripts/build-india.py
