@@ -381,8 +381,73 @@ NFHS_IND = {  # record -> (indicator number, words its label must contain, India
     "vaccination": (44, "fullyvaccinated", 82.6, 76.6, "Children aged 12-23 months with BCG, measles, and 3 doses each of polio and DPT/pentavalent, from the card or the mother's recall."),
     "womenOverweight": (76, "overweightorobese", 30.7, 24.0, "Women aged 15-49 with a body mass index of 25 or more (pregnant and recently delivered women excluded)."),
     "womenInternet": (14, "womenwhohaveeverusedtheinternet", 64.3, 33.3, "Women aged 15-49 who have ever used the internet."),
+    # A leading ^ means the label must START with these words (e.g. "men…" vs "women…").
+    "healthInsurance": (7, "healthinsurance", 60.2, 41.0, "Households where at least one usual member is covered by a health insurance or financing scheme."),
+    "womenSchooling": (12, "^womenwithormoreyearsofschooling", 46.4, 41.0, "Women aged 15-49 with 10 or more years of schooling."),
+    "menInternet": (15, "^menwhohaveeverusedtheinternet", 80.5, 51.2, "Men aged 15-49 who have ever used the internet."),
+    "childMarriage": (16, "^womenageyearsmarriedbeforeage", 20.1, 23.3, "Women aged 20-24 who were married before age 18."),
+    "contraception": (20, "^anymethod", 69.1, 66.7, "Currently married women aged 15-49 using any family planning method, modern or traditional."),
+    "unmetNeed": (25, "^totalunmetneed", 8.5, 9.4, "Currently married women aged 15-49 who want to space or stop births but use no contraception."),
+    "caesarean": (38, "^birthsdeliveredbycaesareansection", 27.2, 21.5, "Births in the 5 years before the survey delivered by caesarean section."),
+    "exclBreastfeed": (62, "^childrenunderagemonthsexclusivelybreastfed", 55.8, 63.7, "Children under 6 months who are exclusively breastfed (youngest child living with the mother)."),
+    "wasting": (70, "whoarewasted", 19.0, 19.3, "Children under 5 whose weight is below -2 SD of the WHO standard for their height."),
+    "underweight": (72, "whoareunderweight", 31.8, 32.1, "Children under 5 whose weight is below -2 SD of the WHO standard for their age."),
+    "sugarWomen": (80, "^bloodsugarlevelhighorveryhigh", 17.8, 13.5, "Women aged 15+ with random blood sugar above 140 mg/dl, or taking medicine to control it."),
+    "sugarMen": (83, "^bloodsugarlevelhighorveryhigh", 20.9, 15.6, "Men aged 15+ with random blood sugar above 140 mg/dl, or taking medicine to control it."),
+    "bpWomen": (86, "^elevatedbloodpressure", 19.4, 21.3, "Women aged 15+ with blood pressure of 140/90 or more, or taking medicine to control it."),
+    "bpMen": (89, "^elevatedbloodpressure", 22.1, 24.0, "Men aged 15+ with blood pressure of 140/90 or more, or taking medicine to control it."),
+    "womenBank": (92, "^womenhavingabankorsavingsaccount", 89.0, 78.6, "Women aged 15-49 with a bank or savings account that they use themselves."),
+    "womenPhone": (93, "^womenhavingamobilephone", 63.6, 53.9, "Women aged 15-49 with a mobile phone that they use themselves."),
+    "spousalViolence": (95, "everexperiencedspousalviolence", 22.3, 29.2, "Ever-married women aged 18-49 who have ever experienced physical or sexual violence by their husband."),
+    "menTobacco": (99, "^menageyearsandabovewhouseanykindoftobacco", 36.3, 38.0, "Men aged 15+ who use any kind of tobacco."),
+    "menAlcohol": (101, "^menageyearsandabovewhoconsumealcohol", 18.9, 18.7, "Men aged 15+ who drink alcohol."),
 }
+# Indicators 80/83 and 86/89 share their labels (only the Women/Men subheading differs),
+# so for those the number and India's published totals are what pin them down.
 NFHS_VAL = re.compile(r"^(?:\(?\d+(?:\.\d+)?\)?|\*|na|NA|nc|-)$")
+
+# Sheets whose printed label for an indicator is a known misprint. Chhattisgarh and Goa print
+# indicator 86 with the "Mildly elevated…" wording of 84, but its values are the combined
+# "elevated or taking medicine" figure; the hypertension check below holds them to that.
+NFHS_MISLABELLED = {("Chhattisgarh", 86): "mildlyelevatedbloodpressure", ("Goa", 86): "mildlyelevatedbloodpressure"}
+# Totals NFHS suppresses (*: fewer than 25 cases) in both rounds, so the state has no record at all.
+NFHS_SUPPRESSED = {("exclBreastfeed", "IN-CH")}
+
+def nfhs_rows(lines):
+    """Indicator number -> (label text, [NFHS-6 urban, rural, total, NFHS-5 total]) for one sheet.
+    A row's four numbers end its first line, or — when the label wraps — end a continuation
+    line or make up a line of their own. Anything else (numbers split over two lines, as in
+    Assam and Bihar indicator 45; or no numbers before the next indicator starts) gives
+    vals = None: the column order can't be read safely, and build_nfhs refuses to use it."""
+    start = re.compile(r"^\s*(\d{1,3})\.\s*(?=[A-Za-z])")
+    def tail(line):  # (text part, trailing value tokens)
+        toks = line.split(); k = 0
+        while k < len(toks) and NFHS_VAL.match(toks[-1 - k]):
+            k += 1
+        return " ".join(toks[:len(toks) - k]), toks[len(toks) - k:]
+    rows = {}
+    for i, line in enumerate(lines):
+        m = start.match(line)
+        if not m:
+            continue
+        text, vals = tail(line)
+        if not vals:  # the label wraps
+            vals = None
+            for j in range(i + 1, len(lines)):
+                if start.match(lines[j]):
+                    break  # reached the next indicator without finding this one's numbers
+                more, vs = tail(lines[j])
+                text += " " + more
+                if vs:
+                    vals = vs
+                    if not more:  # numbers on a line of their own: the label may go on below
+                        text += " " + (lines[j + 1] if j + 1 < len(lines) and not start.match(lines[j + 1]) else "")
+                    break
+        if vals is not None and len(vals) != 4:
+            vals = None
+        assert int(m.group(1)) not in rows, m.group(1)
+        rows[int(m.group(1))] = (text, vals)
+    return rows
 
 def build_nfhs(cache):
     import pdfplumber
@@ -393,44 +458,48 @@ def build_nfhs(cache):
             m = re.match(r"\s*(.+?)\s*-\s*K\s*e\s*y\s+Indicators", t)  # headings are sometimes letter-spaced
             if m:
                 sheets.setdefault(m.group(1), []).extend(t.splitlines())
-    squash = lambda s: re.sub(r"[^a-z]", "", s.lower())
-    want = {n: rec for rec, (n, *_) in NFHS_IND.items()}
+    squash = lambda s: re.sub(r"[^a-z]", "", s.lower())  # also drops the indicator number
+    num = lambda v: float(v.strip("()")) if re.match(r"^\(?\d", v) else None  # (x) = 25-49 cases: kept; * = suppressed
     out = {rec: {} for rec in NFHS_IND}
     for name, lines in sheets.items():
         code = None if name == "India" else code_of(name)
-        for i, line in enumerate(lines):
-            m = re.match(r"^\s*(\d{1,3})\.\s*(?=[A-Za-z])", line)
-            if not m or int(m.group(1)) not in want:
-                continue
-            rec = want[int(m.group(1))]
-            toks, text = line.split(), line
-            n = 0
-            while n < len(toks) and NFHS_VAL.match(toks[-1 - n]):
-                n += 1
-            vals = toks[len(toks) - n:]
-            if n < 4:  # a long label wraps: its numbers sit alone on a following line
-                j = i + 1
-                while not all(NFHS_VAL.match(x) for x in lines[j].split()):
-                    text += lines[j]; j += 1
-                vals, text = lines[j].split(), text + " " + " ".join(lines[j + 1:j + 2])
-            assert len(vals) == 4, (name, rec, vals)
-            assert NFHS_IND[rec][1] in squash(text), f"NFHS {name}: indicator {m.group(1)} is not {rec}: {text!r}"
-            num = lambda v: float(v.strip("()")) if re.match(r"^\(?\d", v) else None  # (x) = 25-49 cases: kept; * = suppressed
+        rows = nfhs_rows(lines)
+        assert sorted(rows) == list(range(1, 102)), f"NFHS {name}: indicators {sorted(set(range(1, 102)) ^ set(rows))}"
+        # Hypertension "elevated or on medicine" (86 women, 89 men) can't be below mild + severe (84+85, 87+88).
+        used = {n for n, *_ in NFHS_IND.values()} | {84, 85, 87, 88}
+        assert all(rows[k][1] is not None for k in used), f"NFHS {name}: unreadable rows {[k for k in used if rows[k][1] is None]}"
+        for tot, a, b in ((86, 84, 85), (89, 87, 88)):
+            for col in (2, 3):
+                t, x, y = (num(rows[k][1][col]) for k in (tot, a, b))
+                assert None in (t, x, y) or t + .05 >= x + y, f"NFHS {name}: indicator {tot} ({t}) < {a}+{b} ({x}+{y})"
+        for rec, (n, words, *india, _) in NFHS_IND.items():
+            text, vals = rows[n]
+            body = squash(text)
+            if (name, n) in NFHS_MISLABELLED:
+                words = "^" + NFHS_MISLABELLED[name, n]  # the known misprint, exactly
+            assert (body.startswith(words[1:]) if words[0] == "^" else words in body), \
+                f"NFHS {name}: indicator {n} is not {rec}: {text!r}"
             v6, v5 = num(vals[2]), num(vals[3])
             if code is None:
-                assert (v6, v5) == NFHS_IND[rec][2:4], f"NFHS India {rec}: {v6}, {v5}"
+                assert [v6, v5] == india, f"NFHS India {rec}: {v6}, {v5}"
                 continue
             if v5 is not None: put(out[rec], code, "2019", v5, f"NFHS-5 {name}")
             if v6 is not None: put(out[rec], code, "2023", v6, f"NFHS-6 {name}")
     assert len(sheets) == 36 and "IN-MN" not in {c for v in out.values() for c in v}, sorted(sheets)
     for rec, (n, _, _, _, note) in NFHS_IND.items():
-        assert len(out[rec]) == 35, (rec, len(out[rec]))
+        # All 35 surveyed states/UTs, less the known fully suppressed ones; say which lack one round.
+        expect = CODES - {"IN-MN"} - {c for r, c in NFHS_SUPPRESSED if r == rec}
+        assert set(out[rec]) == expect, (rec, sorted(set(out[rec]) ^ expect))
+        part = sorted(c for c, v in out[rec].items() if len(v) < 2)
+        if part:
+            print(f"nfhs {rec}: only one round for {part}", file=sys.stderr)
         write(f"{rec}.json", record(rec, "National Family Health Survey: NFHS-6 (2023-24) India and State/UT Fact Sheets, "
               f"indicator {n}, with the NFHS-5 (2019-21) figures they reprint (IIPS / MoHFW)", out[rec],
               note + " Two survey rounds: 2019-21 (NFHS-5) and 2023-24 (NFHS-6). NFHS-6 does not cover Manipur, and its fact "
               "sheets reprint no NFHS-5 figure for it. Figures based on 25-49 unweighted cases are kept but less certain; "
               "suppressed ones (fewer than 25 cases) are left blank. NFHS-6 results are as first published in May 2026."))
     assert out["stunting"]["IN-BR"] == {"2019": 42.9, "2023": 35.6} and out["tfr"]["IN-SK"]["2023"] == 1.0
+    assert out["bpWomen"]["IN-CG"]["2023"] == 18.4 and out["bpWomen"]["IN-GA"]["2023"] == 26.2
     print(f"nfhs: {len(sheets) - 1} states/UTs, {len(NFHS_IND)} indicators", file=sys.stderr)
 
 if __name__ == "__main__":

@@ -175,19 +175,36 @@ Daman & Diu).
   handling is the same. The build checks
   India's published rate is between 15 and 25 each year (a guard against a
   shifted column) and Kerala 11.1, Bihar 26.8, Delhi 12.8 for 2024.
-- **`tfr`, `stunting`, `instBirths`, `vaccination`, `womenOverweight`,
-  `womenInternet`** — National Family Health Survey, NFHS-6 (2023-24) India and
-  State/UT Fact Sheets (IIPS for the Ministry of Health and Family Welfare,
-  published May 2026; nfhsiips.in), key indicators 18, 69, 35, 44, 76 and 14.
+- **NFHS (25 records)** — National Family Health Survey, NFHS-6 (2023-24) India
+  and State/UT Fact Sheets (IIPS for the Ministry of Health and Family Welfare,
+  published May 2026; nfhsiips.in). Records and key-indicator numbers:
+  `healthInsurance` 7, `womenSchooling` 12, `womenInternet` 14, `menInternet` 15,
+  `childMarriage` 16, `tfr` 18, `contraception` 20, `unmetNeed` 25,
+  `instBirths` 35, `caesarean` 38, `vaccination` 44, `exclBreastfeed` 62,
+  `stunting` 69, `wasting` 70, `underweight` 72, `womenOverweight` 76,
+  `sugarWomen` 80, `sugarMen` 83, `bpWomen` 86, `bpMen` 89, `womenBank` 92,
+  `womenPhone` 93, `spousalViolence` 95, `menTobacco` 99, `menAlcohol` 101.
   Each fact sheet also prints the NFHS-5 (2019-21) total, so every record has
   two rounds, stored as years `2019` (NFHS-5) and `2023` (NFHS-6); the app
   labels them "2019-21" and "2023-24" and the slider steps between them. The
-  build checks each indicator's label words and India's published totals.
+  build checks that every sheet has indicators 1-101, each used indicator's
+  label words, India's published totals, and that the hypertension "elevated
+  or on medicine" figure is at least mild + severe. Two known misprints are
+  allowed: Chhattisgarh and Goa print indicator 86 with the "Mildly elevated"
+  label of 84, but its values are the combined figure (the hypertension check
+  confirms it). Indicators 80/83 and 86/89 share labels (only the Women/Men
+  subheading differs), so their number and India's totals pin them down.
   NFHS-6 does not cover Manipur, and these sheets reprint no NFHS-5 figure
   for it, so Manipur is "no data" in both rounds. Figures in brackets (based
   on 25-49 unweighted cases) are kept; `*` (fewer than 25 cases, e.g. some
-  urban/rural splits we don't use) means no data. NFHS-6 figures are as first
-  published; anaemia is not in the NFHS-6 fact sheets.
+  urban/rural splits we don't use) means no data — for exclusive breastfeeding,
+  Chandigarh has no figure in either round and Goa none for 2023-24. The build
+  expects exactly 35 states/UTs per record, less a listed set of fully
+  suppressed ones (`NFHS_SUPPRESSED`). Rows whose numbers can't be placed in
+  their columns safely (split over two lines, or missing before the next
+  indicator) are refused rather than guessed. NFHS-6 figures are as first
+  published; anaemia, sanitation and cooking fuel are not in the NFHS-6 fact
+  sheets.
 - **`forest`** — India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest
   Survey of India): forest cover 2023 ÷ geographical area. FSI gives no separate
   geographical areas for J&K and Ladakh, so both are "no data" here.
