@@ -139,17 +139,27 @@ const DATASETS=[
 // data/india/<rec>.json, computed from official publications by
 // scripts/build-india.py. There is no live API for these, so there is no
 // background refresh. Ids start with "in-" so they never collide with world ids.
+// NFHS has two survey rounds, stored under their first year: the slider steps between them.
+const NFHS={step:4,rounds:{2019:'2019-21',2023:'2023-24'}};
 const INDIA_DATASETS=[
 {id:'in-population',rec:'population',icon:'👥',label:'Population',cat:'People',type:'in',unit:'people',fmt:'lakh',log:true,color:d3.interpolateYlOrRd,desc:'People counted in Census 2011, the latest full count',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-sexRatio',rec:'sexRatio',icon:'🚻',label:'Sex Ratio',cat:'People',type:'in',unit:'females per 1,000 males',fmt:'int',color:d3.interpolatePuRd,desc:'Females per 1,000 males, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-imr',rec:'imr',icon:'👶',label:'Infant Mortality',cat:'People',type:'in',unit:'per 1,000 live births',fmt:'int',color:d3.interpolateOrRd,desc:'Infant deaths per 1,000 live births, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
+{id:'in-birthRate',rec:'birthRate',icon:'🍼',label:'Birth Rate',cat:'People',type:'in',unit:'births per 1,000 people',fmt:'num1',color:d3.interpolateYlGnBu,desc:'Live births per 1,000 people in a year, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-incomePC',rec:'incomePC',icon:'💰',label:'Income per Person',cat:'Economy',type:'in',fy:true,unit:'₹ / person',fmt:'inr',log:true,color:d3.interpolateGreens,desc:'Per capita Net State Domestic Product at current prices, 2011-12 to 2024-25',source:'Economic Survey 2025-26, Statistical Appendix Table 1.11A • state Directorates of Economics & Statistics'},
 {id:'in-literacy',rec:'literacy',icon:'📚',label:'Literacy Rate',cat:'Society',type:'in',unit:'% aged 7+',fmt:'pct1',color:d3.interpolateBlues,desc:'Literates as a share of people aged 7 and over, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-urban',rec:'urban',icon:'🏙️',label:'Urban Population',cat:'Society',type:'in',unit:'% urban',fmt:'pct1',color:d3.interpolateYlOrBr,desc:'Share of people living in towns, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-tfr',rec:'tfr',icon:'👪',label:'Fertility Rate',cat:'People',type:'in',...NFHS,unit:'children per woman',fmt:'num1',color:d3.interpolatePuBu,desc:'Children a woman would have at current rates — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
+{id:'in-stunting',rec:'stunting',icon:'📏',label:'Child Stunting',cat:'People',type:'in',...NFHS,unit:'% of children under 5',fmt:'pct1',color:d3.interpolateRdPu,desc:'Children under 5 too short for their age — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
+{id:'in-instBirths',rec:'instBirths',icon:'🏥',label:'Births in a Facility',cat:'People',type:'in',...NFHS,unit:'% of births',fmt:'pct1',color:d3.interpolateBuGn,desc:'Births that took place in a hospital or health centre — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
+{id:'in-vaccination',rec:'vaccination',icon:'💉',label:'Child Vaccination',cat:'People',type:'in',...NFHS,unit:'% of children aged 12–23 months',fmt:'pct1',color:d3.interpolateGnBu,desc:'Children aged 12–23 months with all basic vaccines — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
+{id:'in-womenOverweight',rec:'womenOverweight',icon:'⚖️',label:'Overweight Women',cat:'People',type:'in',...NFHS,unit:'% of women aged 15–49',fmt:'pct1',color:d3.interpolateOranges,desc:'Women aged 15–49 who are overweight or obese (BMI 25+) — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
+{id:'in-womenInternet',rec:'womenInternet',icon:'📱',label:'Women Online',cat:'Society',type:'in',...NFHS,unit:'% of women aged 15–49',fmt:'pct1',color:d3.interpolatePurples,desc:'Women aged 15–49 who have ever used the internet — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
 {id:'in-forest',rec:'forest',icon:'🌲',label:'Forest Cover',cat:'Planet',type:'in',unit:'% of area',fmt:'pct1',color:d3.interpolateGreens,desc:'Forest cover as a share of geographical area, 2023',source:'India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India)'},
 ];
 // The "related fact" in the state spotlight: another India dataset that pairs with the current one.
-const INDIA_RELATED={'in-population':'in-urban','in-urban':'in-incomePC','in-incomePC':'in-literacy','in-literacy':'in-sexRatio','in-sexRatio':'in-literacy','in-imr':'in-incomePC','in-forest':'in-population'};
+const INDIA_RELATED={'in-population':'in-urban','in-urban':'in-incomePC','in-incomePC':'in-literacy','in-literacy':'in-sexRatio','in-sexRatio':'in-literacy','in-imr':'in-incomePC','in-forest':'in-population',
+ 'in-birthRate':'in-tfr','in-tfr':'in-birthRate','in-stunting':'in-incomePC','in-instBirths':'in-imr','in-vaccination':'in-instBirths','in-womenOverweight':'in-urban','in-womenInternet':'in-literacy'};
 // Everything that differs between the world map and the India map.
 const VIEWS={
  world:{id:'world',title:'World Explorer',lead:'Pick a dataset → read the colours → drag time → click any country for its full story.',datasets:DATASETS,first:'population',select:['IND','India'],
@@ -162,7 +172,7 @@ const VIEWS={
 let view=VIEWS.world;
 const isSeries=ds=>ds.type==='wb'||ds.type==='in';
 // Year as shown: fiscal-year datasets read "2024-25", not "2024".
-const yl=(y,ds=cur)=>ds.fy?`${y}-${String((+y+1)%100).padStart(2,'0')}`:String(y);
+const yl=(y,ds=cur)=>ds.rounds?.[y]??(ds.fy?`${y}-${String((+y+1)%100).padStart(2,'0')}`:String(y));
 let cur=DATASETS[0], year=2024, yearTouched=false, cache={}, series={}, recordMeta={}, geo=null, selected=null, playing=null, colorScale=null, vals=new Map(), names={}, hasTimeline=false;
 const revalidating=new Set(), revalidated=new Set();
 // Category labels — the single source for values, legends and the country panel.
@@ -495,6 +505,7 @@ function setTimelineUI(){
 let loadSeq=0;
 async function loadDataset(ds){
  stopPlay(); cur=ds; const token=++loadSeq; // a later click supersedes this load
+ $('#yearSlider').step=ds.step||1; // survey rounds: the slider only stops on years with data
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
   $$('.ds-item').forEach(el=>{const on=el.dataset.id===ds.id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on)});
@@ -529,7 +540,7 @@ async function loadDataset(ds){
  if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
  const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
- const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn)year=start; sl.value=year;
+ const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn||(year-mn)%(ds.step||1))year=start; sl.value=year; // off-step: e.g. 2021 between NFHS rounds
  $('#rangeLabel').textContent=`${yl(mn)} — ${yl(mx)}`; $('#yearLabel').textContent=yl(year);
  applyYear();
  if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
@@ -754,7 +765,7 @@ function togglePlay(){
  const sl=$('#yearSlider');
  showYear(+sl.value>=+sl.max?+sl.min:+sl.value);
  $('#playBtn').textContent='⏸ Pause';$('#playBtn2').textContent='⏸';$('#timelineBar').classList.add('playing');
- playing=setInterval(()=>{const max=+$('#yearSlider').max;showYear(Math.min(year+1,max));if(year>=max)stopPlay()},700);
+ playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(Math.min(year+(+sl.step||1),max));if(year>=max)stopPlay()},700);
 }
 $('#playBtn').onclick=togglePlay;$('#playBtn2').onclick=togglePlay;
 $('#latestBtn').onclick=()=>{stopPlay();showYear(+$('#yearSlider').max)};

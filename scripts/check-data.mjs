@@ -30,7 +30,7 @@ vm.runInContext([
   'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s;',
   slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const RELATED_PAIR={', '};'),
   slice('const AGG=new Set(', ');'),
-  slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
+  slice('const NFHS={', '}};'), slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
   'this.DATASETS=DATASETS;this.LABELS=LABELS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
 ].join('\n'), ctx);
 const { DATASETS, LABELS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
@@ -130,6 +130,16 @@ for (const d of INDIA_DATASETS) {
   }
   for (const y of rec.years || []) if (!codes.some(c => y in rec.states[c])) err(`${f}: year ${y} is listed but has no values`);
   if (d.fy && !(rec.years || []).every(y => /^\d{4}$/.test(y))) err(`${f}: fiscal years must be stored as their starting year`);
+  // Survey rounds: every year needs a label, and the slider (min = first year, step) must land on each of them.
+  if (d.rounds || d.step) {
+    const ys = (rec.years || []).map(Number);
+    const cnt = y => codes.filter(c => String(y) in rec.states[c]).length;
+    const start = ys.find(y => cnt(y) >= 15) ?? ys[0]; // where deriveRange in app.js starts the slider
+    for (const y of ys) {
+      if (d.rounds && !d.rounds[y]) err(`${d.id}: year ${y} has no round label`);
+      if (y >= start && (y - start) % (d.step || 1)) err(`${d.id}: year ${y} is off the slider (starts ${start}, step ${d.step})`);
+    }
+  }
 }
 for (const [from, to] of Object.entries(INDIA_RELATED)) {
   if (!iById[from] || !iById[to]) err(`INDIA_RELATED: unknown dataset in "${from}" → "${to}"`);

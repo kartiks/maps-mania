@@ -16,14 +16,19 @@ script; nothing is typed in by hand.
   incomePC         Per capita Net State Domestic Product at current prices,
                    2011-12 series — Economic Survey 2025-26, Statistical
                    Appendix Table 1.11A (state DESs, as on 1 Aug 2025).
-  imr              Infant mortality rate — Sample Registration System
-                   bulletins, reference years 2014-2024 (ORGI), Table 1.
+  imr, birthRate   Infant mortality rate and crude birth rate — Sample
+                   Registration System bulletins, reference years 2014-2024
+                   (ORGI), Table 1.
   forest           Forest cover as % of geographical area — India State of
                    Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India).
+  tfr, stunting, instBirths, vaccination, womenOverweight, womenInternet
+                   National Family Health Survey: NFHS-6 (2023-24) India and
+                   State/UT Fact Sheets (IIPS, May 2026), which also reprint the
+                   NFHS-5 (2019-21) totals — two rounds per state.
 
 Requires (build-time only): pip install shapely pyshp openpyxl pdfplumber
 Run:   python3 scripts/build-india.py [--cache DIR]
-Downloads ~45 MB into --cache (default: a folder in the system temp dir) and
+Downloads ~60 MB into --cache (default: a folder in the system temp dir) and
 checks each file's md5, so a re-published source fails loudly instead of being
 parsed with stale assumptions. The output is committed; the site needs no Python.
 """
@@ -37,6 +42,7 @@ DATAMEET = "https://raw.githubusercontent.com/datameet/maps/2c0c306a0c786a838760
 CENSUS = "https://censusindia.mha.gov.in/nada/index.php/catalog/42557/download/46183/2011-IndiaStateDist-0000.xlsx"
 ES_NSDP = "https://www.indiabudget.gov.in/economicsurvey/doc/stat/tab1.11a.xlsx"
 ISFR = "https://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf"
+NFHS = "https://www.nfhsiips.in/nfhsuser/assets/National%20Family%20Health%20Survey%20(NFHS-6)%202023-2024%20Fact%20Sheets.pdf"
 SRS = {  # reference year -> (catalog id, file id) on censusindia.gov.in/nada
     2014: (42707, 46377), 2015: (42683, 46353), 2016: (42684, 46354), 2017: (42685, 46355),
     2018: (42682, 46352), 2019: (42686, 46356), 2020: (42687, 46357), 2021: (45562, 49759),
@@ -48,6 +54,7 @@ SOURCES = {  # local name -> (url, md5)
     "census2011-IndiaStateDist.xlsx": (CENSUS, "efa3e80a3e228b701ab2d7e7130028cf"),
     "es2025-26-tab1.11a.xlsx": (ES_NSDP, "676ccaf1099ec216929c5f0b77bf386d"),
     "isfr2023-vol1.pdf": (ISFR, "74b9777b3eab3672116ddd2ffd4c4c59"),
+    "nfhs6-factsheets.pdf": (NFHS, "3944fa77573f153232dfc944d6a67ae4"),
 }
 SRS_MD5 = {2014: "ae56dcfe346d09755616e91b60e311d0", 2015: "9f3719b3bf6d8caf90b145f14a03b8e9",
            2016: "71ee0f43f5c324ac2d971d02d56b0682", 2017: "34d67fb6cb290d266e2d920e0353d924",
@@ -302,9 +309,10 @@ def srs_rows(text):
                 pend_name = name
     return rows
 
-def build_imr(cache):
+def build_srs(cache):
+    """Birth rate (printed column 2, total) and infant mortality (column 11, total) from SRS Table 1."""
     import pdfplumber
-    out = {}
+    out, births = {}, {}
     for y in SRS:
         with pdfplumber.open(cache / f"srs-bulletin-{y}.pdf") as pdf:
             text = next(t for t in (p.extract_text() or "" for p in pdf.pages)
@@ -316,13 +324,22 @@ def build_imr(cache):
             code = code_of(name)
             if code and NUM.match(nums[9]) and re.match(r"\d", nums[9]):
                 put(out, code, str(y), float(nums[9]) if "." in nums[9] else int(nums[9]), f"SRS {y}")
-        print(f"imr {y}: India {rows[0][1][9]}, {sum(str(y) in v for v in out.values())} states/UTs", file=sys.stderr)
+            if code and re.match(r"^\d+(\.\d+)?$", nums[0]):
+                put(births, code, str(y), float(nums[0]), f"SRS {y} birth rate")
+        print(f"srs {y}: India IMR {rows[0][1][9]}, birth rate {rows[0][1][0]}; {sum(str(y) in v for v in out.values())} states/UTs", file=sys.stderr)
+        assert 15 < float(rows[0][1][0]) < 25, f"SRS {y}: India birth rate {rows[0][1][0]} — column order changed?"
     assert out["IN-KL"]["2024"] == 8 and out["IN-CG"]["2024"] == 36 and out["IN-TS"]["2014"] == 35
     write("imr.json", record("imr", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", out,
           "Infant deaths per 1,000 live births. For smaller states and UTs the SRS publishes a three-year average "
           "ending in the year shown. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
           "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger (their separate earlier rates can't be combined)."))
     assert "IN-LA" not in {c for c, v in out.items() if "2019" in v} and "2020" in out["IN-LA"], "Ladakh split year changed"
+    assert births["IN-KL"]["2024"] == 11.1 and births["IN-BR"]["2024"] == 26.8 and births["IN-DL"]["2024"] == 12.8
+    assert set(births) == set(out), sorted(set(births) ^ set(out))
+    write("birthRate.json", record("birthRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", births,
+          "Live births per 1,000 people in the year shown (single-year estimates for every state and UT; the SRS averages "
+          "only infant mortality over three years). Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
+          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger."))
 
 # ---------------------------------------------------------------- ISFR 2023: forest cover
 def build_forest(cache):
@@ -354,6 +371,68 @@ def build_forest(cache):
           "geographical areas for Jammu & Kashmir and Ladakh from the Survey of India, so neither has a percentage."))
     print(f"forest: {len(out)} states/UTs", file=sys.stderr)
 
+# ---------------------------------------------------------------- NFHS-6 (2023-24) with NFHS-5 (2019-21)
+# The NFHS-6 fact sheets print, for each indicator, NFHS-6 Urban, Rural, Total and the
+# NFHS-5 Total. We keep the two totals: year "2019" = NFHS-5 (2019-21), "2023" = NFHS-6 (2023-24).
+NFHS_IND = {  # record -> (indicator number, words its label must contain, India NFHS-6, NFHS-5, note)
+    "tfr": (18, "totalfertilityrate", 2.0, 2.0, "Children a woman would have over her life at the birth rates of the 3 years before the survey."),
+    "stunting": (69, "stunted", 29.3, 35.5, "Children under 5 whose height is below -2 SD of the WHO standard for their age."),
+    "instBirths": (35, "institutionalbirths", 90.6, 88.6, "Births in the 5 years before the survey that took place in a health facility."),
+    "vaccination": (44, "fullyvaccinated", 82.6, 76.6, "Children aged 12-23 months with BCG, measles, and 3 doses each of polio and DPT/pentavalent, from the card or the mother's recall."),
+    "womenOverweight": (76, "overweightorobese", 30.7, 24.0, "Women aged 15-49 with a body mass index of 25 or more (pregnant and recently delivered women excluded)."),
+    "womenInternet": (14, "womenwhohaveeverusedtheinternet", 64.3, 33.3, "Women aged 15-49 who have ever used the internet."),
+}
+NFHS_VAL = re.compile(r"^(?:\(?\d+(?:\.\d+)?\)?|\*|na|NA|nc|-)$")
+
+def build_nfhs(cache):
+    import pdfplumber
+    sheets = {}  # state name as printed -> lines of its 3 pages
+    with pdfplumber.open(cache / "nfhs6-factsheets.pdf") as pdf:
+        for pg in pdf.pages:
+            t = pg.extract_text() or ""
+            m = re.match(r"\s*(.+?)\s*-\s*K\s*e\s*y\s+Indicators", t)  # headings are sometimes letter-spaced
+            if m:
+                sheets.setdefault(m.group(1), []).extend(t.splitlines())
+    squash = lambda s: re.sub(r"[^a-z]", "", s.lower())
+    want = {n: rec for rec, (n, *_) in NFHS_IND.items()}
+    out = {rec: {} for rec in NFHS_IND}
+    for name, lines in sheets.items():
+        code = None if name == "India" else code_of(name)
+        for i, line in enumerate(lines):
+            m = re.match(r"^\s*(\d{1,3})\.\s*(?=[A-Za-z])", line)
+            if not m or int(m.group(1)) not in want:
+                continue
+            rec = want[int(m.group(1))]
+            toks, text = line.split(), line
+            n = 0
+            while n < len(toks) and NFHS_VAL.match(toks[-1 - n]):
+                n += 1
+            vals = toks[len(toks) - n:]
+            if n < 4:  # a long label wraps: its numbers sit alone on a following line
+                j = i + 1
+                while not all(NFHS_VAL.match(x) for x in lines[j].split()):
+                    text += lines[j]; j += 1
+                vals, text = lines[j].split(), text + " " + " ".join(lines[j + 1:j + 2])
+            assert len(vals) == 4, (name, rec, vals)
+            assert NFHS_IND[rec][1] in squash(text), f"NFHS {name}: indicator {m.group(1)} is not {rec}: {text!r}"
+            num = lambda v: float(v.strip("()")) if re.match(r"^\(?\d", v) else None  # (x) = 25-49 cases: kept; * = suppressed
+            v6, v5 = num(vals[2]), num(vals[3])
+            if code is None:
+                assert (v6, v5) == NFHS_IND[rec][2:4], f"NFHS India {rec}: {v6}, {v5}"
+                continue
+            if v5 is not None: put(out[rec], code, "2019", v5, f"NFHS-5 {name}")
+            if v6 is not None: put(out[rec], code, "2023", v6, f"NFHS-6 {name}")
+    assert len(sheets) == 36 and "IN-MN" not in {c for v in out.values() for c in v}, sorted(sheets)
+    for rec, (n, _, _, _, note) in NFHS_IND.items():
+        assert len(out[rec]) == 35, (rec, len(out[rec]))
+        write(f"{rec}.json", record(rec, "National Family Health Survey: NFHS-6 (2023-24) India and State/UT Fact Sheets, "
+              f"indicator {n}, with the NFHS-5 (2019-21) figures they reprint (IIPS / MoHFW)", out[rec],
+              note + " Two survey rounds: 2019-21 (NFHS-5) and 2023-24 (NFHS-6). NFHS-6 does not cover Manipur, and its fact "
+              "sheets reprint no NFHS-5 figure for it. Figures based on 25-49 unweighted cases are kept but less certain; "
+              "suppressed ones (fewer than 25 cases) are left blank. NFHS-6 results are as first published in May 2026."))
+    assert out["stunting"]["IN-BR"] == {"2019": 42.9, "2023": 35.6} and out["tfr"]["IN-SK"]["2023"] == 1.0
+    print(f"nfhs: {len(sheets) - 1} states/UTs, {len(NFHS_IND)} indicators", file=sys.stderr)
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cache", type=pathlib.Path, default=pathlib.Path(tempfile.gettempdir()) / "maps-mania-india-sources",
@@ -361,5 +440,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     cache = fetch(a.cache)
-    build_geo(cache); build_census(cache); build_income(cache); build_imr(cache); build_forest(cache)
+    build_geo(cache); build_census(cache); build_income(cache); build_srs(cache); build_forest(cache); build_nfhs(cache)
     print(f"wrote {OUT}", file=sys.stderr)
