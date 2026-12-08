@@ -231,6 +231,36 @@ Daman & Diu).
 - **`forest`** — India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest
   Survey of India): forest cover 2023 ÷ geographical area. FSI gives no separate
   geographical areas for J&K and Ladakh, so both are "no data" here.
+- **`unemployment`, `lfpr`, `womenLfpr`** — Periodic Labour Force Survey annual
+  reports 2017-18 to 2023-24 (NSO, MoSPI; survey years July–June, stored as
+  their first year). From each report's State/UT tables of labour force
+  participation and unemployment by usual status (principal + subsidiary),
+  age 15+, rural + urban columns: persons for `unemployment` and `lfpr`, females
+  for `womenLfpr`. The build checks every row's person figure lies between its
+  male and female figures, and the published all-India values (2017-18:
+  unemployment 6.0, LFPR 49.8, women 23.3; 2023-24: 3.2, 60.1, 41.7). Ladakh is
+  reported separately from 2019-20 (J&K includes it before); Dadra & Nagar
+  Haveli and Daman & Diu from the 2020 merger. Chandigarh is urban-only in
+  2023-24 (the survey treated its whole area as urban). Small-state samples
+  are small.
+- **`mpceRural`, `mpceUrban`** — Household Consumption Expenditure Survey fact
+  sheets 2022-23 (Statement 8) and 2023-24 (Statement 7): average monthly per
+  capita consumption expenditure, rupees, current prices, without imputed free
+  items. Survey years August–July. All 36 states/UTs; the build checks the
+  all-India figures (₹3,773/₹6,459 and ₹4,122/₹6,996).
+- **`mpi`** — NITI Aayog, *National Multidimensional Poverty Index: A Progress
+  Review 2023*, state/UT table: headcount ratio for NFHS-4 (2015-16) and
+  NFHS-5 (2019-21), all 36 states/UTs on current borders (NITI recomputed J&K,
+  Ladakh and DNH & DD for both rounds). The build checks
+  headcount × intensity = MPI for every row (to rounding).
+- **`renewables`** — MNRE, *Renewable Energy Statistics 2024-25*, Table 8.1:
+  cumulative installed renewable capacity (solar, wind, small and large hydro,
+  bio-power) located in each state, MW, at each 31 March from 2018 to 2025
+  (stored as the fiscal year's start). The build checks every region's
+  printed total against its states, and the grand total against the regions
+  plus "Others", for all eight years. Ladakh's 0 before 2019-20 is dropped
+  (J&K includes it); Dadra & Nagar Haveli and Daman & Diu are one row in every
+  year, as MNRE prints them.
 
 ## `india-states-official.geojson`
 - India states/UTs with correct boundaries (MIT,
