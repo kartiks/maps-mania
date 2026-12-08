@@ -1,5 +1,5 @@
 # 🌍 Maps Mania
-Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (7 datasets).
+Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (14 datasets).
 
 ## Run
 No build step. Serve statically (required — browsers block local data files over `file://`):
@@ -53,22 +53,23 @@ in `data/README.md`.
 The **🌍 World / 🇮🇳 India** switch above the explorer (or `?view=india` in the
 address) swaps the world map for India's 28 states and 8 union territories, drawn
 in the Lambert conformal conic projection Survey of India maps use, with the
-neighbouring countries shown flat for context. Seven datasets, all computed from
+neighbouring countries shown flat for context. Fourteen datasets, all computed from
 official publications by `scripts/build-india.py` into `data/india/`:
 
 | Dataset | Source | Years |
 |---|---|---|
 | Population, sex ratio, literacy, urban share | Census of India 2011, Primary Census Abstract | 2011 |
-| Infant mortality | Sample Registration System bulletins | 2014–2024 |
+| Infant mortality, birth rate | Sample Registration System bulletins | 2014–2024 |
 | Income per person (per capita NSDP, current prices) | Economic Survey 2025-26, Statistical Appendix | 2011-12 – 2024-25 |
 | Forest cover | India State of Forest Report 2023 | 2023 |
+| Fertility rate, child stunting, births in a facility, child vaccination, overweight women, women online | National Family Health Survey (NFHS-6 fact sheets, with their NFHS-5 figures) | 2019-21, 2023-24 |
 
 Boundaries: DataMeet India `States/Admin2` (CC BY 4.0), which follows the Survey
 of India outline. States created after a source's year (Telangana 2014, Ladakh
 2019) are handled as `data/README.md` describes — never by guessing. There is no
 live API for these sources, so the India view shows the saved record only.
 
-To rebuild (downloads ~45 MB of source files and checks each one's md5):
+To rebuild (downloads ~60 MB of source files and checks each one's md5):
 ```bash
 pip install shapely pyshp openpyxl pdfplumber
 python3 scripts/build-india.py

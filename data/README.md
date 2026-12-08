@@ -169,6 +169,24 @@ Daman & Diu).
   shown (as the bulletins publish them). J&K includes Ladakh up to 2019;
   Dadra & Nagar Haveli and Daman & Diu appear from the 2020 merger, because
   their separate earlier rates can't be combined without births data.
+- **`birthRate`** — same SRS tables as `imr`, column 1: live births per 1,000
+  people (crude birth rate), with the same three-year averages for smaller
+  states/UTs and the same J&K/Ladakh and DNH & DD handling. The build checks
+  India's published rate is between 15 and 25 each year (a guard against a
+  shifted column) and Kerala 11.1, Bihar 26.8, Delhi 12.8 for 2024.
+- **`tfr`, `stunting`, `instBirths`, `vaccination`, `womenOverweight`,
+  `womenInternet`** — National Family Health Survey, NFHS-6 (2023-24) India and
+  State/UT Fact Sheets (IIPS for the Ministry of Health and Family Welfare,
+  published May 2026; nfhsiips.in), key indicators 18, 69, 35, 44, 76 and 14.
+  Each fact sheet also prints the NFHS-5 (2019-21) total, so every record has
+  two rounds, stored as years `2019` (NFHS-5) and `2023` (NFHS-6); the app
+  labels them "2019-21" and "2023-24" and the slider steps between them. The
+  build checks each indicator's label words and India's published totals.
+  NFHS-6 does not cover Manipur, and these sheets reprint no NFHS-5 figure
+  for it, so Manipur is "no data" in both rounds. Figures in brackets (based
+  on 25-49 unweighted cases) are kept; `*` (fewer than 25 cases, e.g. some
+  urban/rural splits we don't use) means no data. NFHS-6 figures are as first
+  published; anaemia is not in the NFHS-6 fact sheets.
 - **`forest`** — India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest
   Survey of India): forest cover 2023 ÷ geographical area. FSI gives no separate
   geographical areas for J&K and Ladakh, so both are "no data" here.
