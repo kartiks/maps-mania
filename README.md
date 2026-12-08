@@ -1,5 +1,5 @@
 # 🌍 Maps Mania
-Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (33 datasets).
+Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (41 datasets).
 
 ## Run
 No build step. Serve statically (required — browsers block local data files over `file://`):
@@ -53,13 +53,15 @@ in `data/README.md`.
 The **🌍 World / 🇮🇳 India** switch above the explorer (or `?view=india` in the
 address) swaps the world map for India's 28 states and 8 union territories, drawn
 in the Lambert conformal conic projection Survey of India maps use, with the
-neighbouring countries shown flat for context. Thirty-three datasets, all computed from
+neighbouring countries shown flat for context. Forty-one datasets, all computed from
 official publications by `scripts/build-india.py` into `data/india/`:
 
 | Dataset | Source | Years |
 |---|---|---|
 | Population, sex ratio, literacy, urban share | Census of India 2011, Primary Census Abstract | 2011 |
-| Infant mortality, birth rate | Sample Registration System bulletins | 2014–2024 |
+| Religion (Hindus, Muslims, Christians, Sikhs, Buddhists) | Census of India 2011, Table C-01 | 2011 |
+| Hindi as mother tongue | Census of India 2011, Table C-16 | 2011 |
+| Infant mortality, birth rate, death rate, natural growth | Sample Registration System bulletins | 2014–2024 |
 | Income per person (per capita NSDP, current prices) | Economic Survey 2025-26, Statistical Appendix | 2011-12 – 2024-25 |
 | Forest cover | India State of Forest Report 2023 | 2023 |
 | Family & fertility: fertility rate, child marriage, family planning, unmet need | National Family Health Survey (NFHS-6 fact sheets, with their NFHS-5 figures) | 2019-21, 2023-24 |

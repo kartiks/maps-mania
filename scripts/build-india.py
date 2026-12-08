@@ -16,9 +16,13 @@ script; nothing is typed in by hand.
   incomePC         Per capita Net State Domestic Product at current prices,
                    2011-12 series — Economic Survey 2025-26, Statistical
                    Appendix Table 1.11A (state DESs, as on 1 Aug 2025).
-  imr, birthRate   Infant mortality rate and crude birth rate — Sample
-                   Registration System bulletins, reference years 2014-2024
-                   (ORGI), Table 1.
+  hindu, muslim, christian, sikh, buddhist
+                   Census 2011 Table C-01, population by religious community.
+  hindi            Census 2011 Table C-16, population by mother tongue.
+  imr, birthRate, deathRate, naturalGrowth
+                   Infant mortality, crude birth and death rates and natural
+                   growth rate — Sample Registration System bulletins,
+                   reference years 2014-2024 (ORGI), Table 1.
   forest           Forest cover as % of geographical area — India State of
                    Forest Report 2023, Vol. 1, Table 2.4 (Forest Survey of India).
   tfr, stunting, instBirths, vaccination, womenOverweight, womenInternet
@@ -26,7 +30,7 @@ script; nothing is typed in by hand.
                    State/UT Fact Sheets (IIPS, May 2026), which also reprint the
                    NFHS-5 (2019-21) totals — two rounds per state.
 
-Requires (build-time only): pip install shapely pyshp openpyxl pdfplumber
+Requires (build-time only): pip install shapely pyshp openpyxl xlrd pdfplumber
 Run:   python3 scripts/build-india.py [--cache DIR]
 Downloads ~60 MB into --cache (default: a folder in the system temp dir) and
 checks each file's md5, so a re-published source fails loudly instead of being
@@ -40,6 +44,7 @@ UA = {"User-Agent": "maps-mania-data-build/1.0"}
 
 DATAMEET = "https://raw.githubusercontent.com/datameet/maps/2c0c306a0c786a83876065a62b7b82646d8a639d/States/"
 CENSUS = "https://censusindia.mha.gov.in/nada/index.php/catalog/42557/download/46183/2011-IndiaStateDist-0000.xlsx"
+NADA = "https://censusindia.mha.gov.in/nada/index.php/catalog/"
 ES_NSDP = "https://www.indiabudget.gov.in/economicsurvey/doc/stat/tab1.11a.xlsx"
 ISFR = "https://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf"
 NFHS = "https://www.nfhsiips.in/nfhsuser/assets/National%20Family%20Health%20Survey%20(NFHS-6)%202023-2024%20Fact%20Sheets.pdf"
@@ -52,6 +57,14 @@ SOURCES = {  # local name -> (url, md5)
     "Admin2.dbf": (DATAMEET + "Admin2.dbf", "45658e48277c9fdef06a0af193f2ac5a"),
     "Admin2.shx": (DATAMEET + "Admin2.shx", "db113ca4a395167e49de9b1df61728a2"),
     "census2011-IndiaStateDist.xlsx": (CENSUS, "efa3e80a3e228b701ab2d7e7130028cf"),
+    # Census 2011 C-01 (religion) and C-16 (mother tongue): the India file has states only, so the
+    # Andhra Pradesh and Jammu & Kashmir files supply the district rows that make Telangana and Ladakh.
+    "census2011-C01-india.xls": (NADA + "11361/download/14474", "826c57aa0270c2cf9b0a8dd19b6cb746"),
+    "census2011-C01-ap.xls": (NADA + "11363/download/14476", "b433df887a3bccd2c596b377dfc5044f"),
+    "census2011-C01-jk.xls": (NADA + "11376/download/14489", "f55a2915741c3bb6b13953a50204bf9c"),
+    "census2011-C16-india.xlsx": (NADA + "10191/download/13303", "9fdd5ea0efa4ccc564c469afcbfdd522"),
+    "census2011-C16-ap.xlsx": (NADA + "10193/download/13305", "ae4258bb57ed9e2ab0598cecd1cd0f20"),
+    "census2011-C16-jk.xlsx": (NADA + "10206/download/13318", "6b1560212f5afba6f331ca428bec7f0d"),
     "es2025-26-tab1.11a.xlsx": (ES_NSDP, "676ccaf1099ec216929c5f0b77bf386d"),
     "isfr2023-vol1.pdf": (ISFR, "74b9777b3eab3672116ddd2ffd4c4c59"),
     "nfhs6-factsheets.pdf": (NFHS, "3944fa77573f153232dfc944d6a67ae4"),
@@ -252,6 +265,100 @@ def build_census(cache):
     i = india["Total"]
     print(f"census: India {i['TOT_P']:,}, sex ratio {1000 * i['TOT_F'] / i['TOT_M']:.0f}, "
           f"literacy {100 * i['P_LIT'] / (i['TOT_P'] - i['P_06']):.2f}%", file=sys.stderr)
+    return {c: v["2011"] for c, v in pop.items()}
+
+def census_code(state, district=None):
+    """Today's state/UT for a Census 2011 state (and, for the two states split since, district) name."""
+    if district is not None:
+        d = re.sub(r"^District\s*-\s*|\(.*?\)|\s", "", district).lower()
+        if key(state) == "andhrapradesh":
+            return "IN-TS" if d in TELANGANA_2011 else "IN-AP"
+        if key(state) == "jammuandkashmir":
+            return "IN-LA" if d in LADAKH_2011 else "IN-JK"
+    return "IN-DH" if key(state) in SPLIT_ONLY else code_of(state)  # counts add up, unlike rates
+
+CENSUS_SPLIT = ("Census 2011 predates Telangana (2014) and Ladakh (2019): both are summed from their 2011 districts "
+                "(Telangana's 10 districts, including the Khammam mandals that moved to Andhra Pradesh in 2014; Ladakh = Leh + Kargil).")
+
+# ---------------------------------------------------------------- Census 2011 C-01: religion
+RELIGIONS = {"hindu": (10, "Hindu"), "muslim": (13, "Muslim"), "christian": (16, "Christian"),
+             "sikh": (19, "Sikh"), "buddhist": (22, "Buddhist")}  # record -> (persons column, header)
+def build_religion(cache, pop):
+    import xlrd
+    def sheet(name):
+        ws = xlrd.open_workbook(cache / name).sheet_by_index(0)
+        head = ws.row_values(2)
+        assert head[7] == "Total" and all(head[c] == h for c, h in RELIGIONS.values()), f"{name}: columns moved: {head}"
+        return [ws.row_values(i) for i in range(ws.nrows)]
+    cols = [7] + [c for c, _ in RELIGIONS.values()]
+    out, check = {}, {}
+    def add(dst, code, r):
+        a = dst.setdefault(code, [0] * len(cols))
+        for j, c in enumerate(cols):
+            a[j] += int(r[c])
+    for r in sheet("census2011-C01-india.xls"):
+        if r[6] != "Total" or not str(r[5]).startswith("State - "):
+            continue
+        state = r[5][8:].strip()
+        if key(state) in ("andhrapradesh", "jammuandkashmir"):
+            add(check, key(state), r)  # taken from the district files below
+        else:
+            add(out, census_code(state), r)
+    for name, state in (("census2011-C01-ap.xls", "Andhra Pradesh"), ("census2011-C01-jk.xls", "Jammu & Kashmir")):
+        got = {}
+        for r in sheet(name):
+            if r[6] == "Total" and str(r[5]).startswith("District - ") and r[3] == "00000" and r[4] == "000000":
+                add(out, census_code(state, r[5]), r); add(got, 0, r)
+        assert got[0] == check[key(state)], f"{name}: districts don't add up to the state row"
+    assert set(out) == CODES, sorted(CODES ^ set(out))
+    for c, a in out.items():
+        assert a[0] == pop[c], f"C-01 {c}: {a[0]} people, the Primary Census Abstract has {pop[c]}"
+    shares = {rec: {c: {"2011": round(100 * a[j + 1] / a[0], 2)} for c, a in out.items()} for j, rec in enumerate(RELIGIONS)}
+    # Spot checks against Census 2011 published shares.
+    assert shares["sikh"]["IN-PB"]["2011"] == 57.69 and shares["christian"]["IN-NL"]["2011"] == 87.93
+    assert shares["muslim"]["IN-LD"]["2011"] == 96.58 and shares["buddhist"]["IN-SK"]["2011"] == 27.39
+    assert shares["muslim"]["IN-KL"]["2011"] == 26.56 and shares["hindu"]["IN-HP"]["2011"] == 95.17
+    tot = [sum(a[j] for a in out.values()) for j in range(len(cols))]
+    assert tot[0] == 1210854977 and round(100 * tot[1] / tot[0], 2) == 79.8 and round(100 * tot[2] / tot[0], 2) == 14.23, tot
+    src = "Census of India 2011, Table C-01: Population by religious community (ORGI)"
+    for rec, (_, label) in RELIGIONS.items():
+        write(f"{rec}.json", record(rec, src, shares[rec],
+              f"People who gave their religion as {label}, as % of the population. " + CENSUS_SPLIT))
+    print("religion: India " + ", ".join(f"{l} {100 * t / tot[0]:.2f}%" for (_, l), t in zip(RELIGIONS.values(), tot[1:])), file=sys.stderr)
+
+# ---------------------------------------------------------------- Census 2011 C-16: mother tongue
+def build_language(cache, pop):
+    import openpyxl
+    def rows(name):
+        ws = openpyxl.load_workbook(cache / name, read_only=True).worksheets[0]
+        it = ws.iter_rows(values_only=True)
+        head = [next(it) for _ in range(4)][2:]
+        assert head[0][4] == "Area name" and head[0][5] == "Mother" and head[1][7] == "P", f"{name}: columns moved"
+        return [r for r in it if r[5] and str(r[5]).endswith("000")]  # language rows, not their mother tongues
+    lang, hindi = {}, {}
+    def add(code, r):
+        lang[code] = lang.get(code, 0) + r[7]
+        if r[5] == "006000":
+            assert r[6].strip() == "6 HINDI", r
+            hindi[code] = hindi.get(code, 0) + r[7]
+    for r in rows("census2011-C16-india.xlsx"):
+        if r[1] != "00" and r[2] == "000" and key(r[4]) not in ("andhrapradesh", "jammuandkashmir"):
+            add(census_code(r[4]), r)
+    for name, state in (("census2011-C16-ap.xlsx", "Andhra Pradesh"), ("census2011-C16-jk.xlsx", "Jammu & Kashmir")):
+        for r in rows(name):
+            if r[2] != "000" and r[3] == "00000":
+                add(census_code(state, r[4]), r)
+    assert set(lang) == CODES, sorted(CODES ^ set(lang))
+    for c, n in lang.items():  # every person is under exactly one language
+        assert n == pop[c], f"C-16 {c}: languages add up to {n}, the Primary Census Abstract has {pop[c]}"
+    out = {c: {"2011": round(100 * hindi.get(c, 0) / lang[c], 2)} for c in lang}
+    assert sum(hindi.values()) == 528347193, sum(hindi.values())
+    assert out["IN-UP"]["2011"] == 94.08 and out["IN-TN"]["2011"] == 0.55, (out["IN-UP"], out["IN-TN"])
+    write("hindi.json", record("hindi", "Census of India 2011, Table C-16: Population by mother tongue (ORGI)", out,
+          "People whose mother tongue is grouped under Hindi, as % of the population. The Census counts 56 mother tongues "
+          "under Hindi — Bhojpuri, Rajasthani, Chhattisgarhi, Haryanvi, Magahi and more — so this is wider than standard Hindi. "
+          + CENSUS_SPLIT))
+    print(f"language: India Hindi {100 * 528347193 / 1210854977:.2f}%", file=sys.stderr)
 
 # ---------------------------------------------------------------- Economic Survey: per capita NSDP
 def build_income(cache):
@@ -310,9 +417,10 @@ def srs_rows(text):
     return rows
 
 def build_srs(cache):
-    """Birth rate (printed column 2, total) and infant mortality (column 11, total) from SRS Table 1."""
+    """From SRS Table 1 (totals): birth rate (printed column 2), death rate (5), natural growth rate (8)
+    and infant mortality (11)."""
     import pdfplumber
-    out, births = {}, {}
+    out, births, deaths, growth = {}, {}, {}, {}
     for y in SRS:
         with pdfplumber.open(cache / f"srs-bulletin-{y}.pdf") as pdf:
             text = next(t for t in (p.extract_text() or "" for p in pdf.pages)
@@ -324,22 +432,36 @@ def build_srs(cache):
             code = code_of(name)
             if code and NUM.match(nums[9]) and re.match(r"\d", nums[9]):
                 put(out, code, str(y), float(nums[9]) if "." in nums[9] else int(nums[9]), f"SRS {y}")
-            if code and re.match(r"^\d+(\.\d+)?$", nums[0]):
-                put(births, code, str(y), float(nums[0]), f"SRS {y} birth rate")
+            for i, dst, what in ((0, births, "birth rate"), (3, deaths, "death rate"), (6, growth, "natural growth rate")):
+                if code and re.match(r"^\d+(\.\d+)?$", nums[i]):
+                    put(dst, code, str(y), float(nums[i]), f"SRS {y} {what}")
         print(f"srs {y}: India IMR {rows[0][1][9]}, birth rate {rows[0][1][0]}; {sum(str(y) in v for v in out.values())} states/UTs", file=sys.stderr)
-        assert 15 < float(rows[0][1][0]) < 25, f"SRS {y}: India birth rate {rows[0][1][0]} — column order changed?"
+        b, d, g = (float(rows[0][1][i]) for i in (0, 3, 6))
+        assert 15 < b < 25 and 5 < d < 9 and abs(b - d - g) < 0.15, f"SRS {y}: India {b}/{d}/{g} — column order changed?"
     assert out["IN-KL"]["2024"] == 8 and out["IN-CG"]["2024"] == 36 and out["IN-TS"]["2014"] == 35
     write("imr.json", record("imr", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", out,
           "Infant deaths per 1,000 live births. For smaller states and UTs the SRS publishes a three-year average "
           "ending in the year shown. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
-          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger (their separate earlier rates can't be combined)."))
+          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger (their separate earlier rates can't be combined)."
+          " Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units)."))
     assert "IN-LA" not in {c for c, v in out.items() if "2019" in v} and "2020" in out["IN-LA"], "Ladakh split year changed"
     assert births["IN-KL"]["2024"] == 11.1 and births["IN-BR"]["2024"] == 26.8 and births["IN-DL"]["2024"] == 12.8
-    assert set(births) == set(out), sorted(set(births) ^ set(out))
+    assert set(births) == set(out) == set(deaths) == set(growth), {k: sorted(CODES - set(v)) for k, v in (("imr", out), ("births", births), ("deaths", deaths), ("growth", growth))}
+    assert deaths["IN-KL"]["2024"] == 7.3 and deaths["IN-DL"]["2024"] == 4.5 and growth["IN-BR"]["2024"] == 20.8
+    for c, v in births.items():  # natural growth = births − deaths, to rounding
+        for yy, bv in v.items():
+            assert abs(bv - deaths[c][yy] - growth[c][yy]) < 0.15, (c, yy, bv, deaths[c][yy], growth[c][yy])
     write("birthRate.json", record("birthRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", births,
           "Live births per 1,000 people in the year shown (single-year estimates for every state and UT; the SRS averages "
           "only infant mortality over three years). Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
-          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger."))
+          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units)."))
+    tail = (" Single-year estimates for every state and UT. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported "
+            "separately from 2020. Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units).")
+    write("deathRate.json", record("deathRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", deaths,
+          "Deaths per 1,000 people in the year shown. A crude rate: states with older populations (Kerala, Tamil Nadu, "
+          "Punjab) score higher partly because of their age structure, not worse health." + tail))
+    write("naturalGrowth.json", record("naturalGrowth", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", growth,
+          "Birth rate minus death rate, per 1,000 people: how fast the population grows before migration." + tail))
 
 # ---------------------------------------------------------------- ISFR 2023: forest cover
 def build_forest(cache):
@@ -509,5 +631,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     cache = fetch(a.cache)
-    build_geo(cache); build_census(cache); build_income(cache); build_srs(cache); build_forest(cache); build_nfhs(cache)
+    build_geo(cache); pop = build_census(cache); build_religion(cache, pop); build_language(cache, pop); build_income(cache); build_srs(cache); build_forest(cache); build_nfhs(cache)
     print(f"wrote {OUT}", file=sys.stderr)

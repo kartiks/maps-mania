@@ -155,6 +155,22 @@ Daman & Diu).
   Literacy = literates ÷ people aged 7+; sex ratio = females per 1,000 males;
   urban = people in statutory and census towns. The build checks the published
   totals (India 1,21,08,54,977; Kerala 1,084 and 94.00%; Bihar 61.80%).
+- **`hindu`, `muslim`, `christian`, `sikh`, `buddhist`** — Census 2011 Table
+  C-01, population by religious community (catalog 11361 for India; 11363 and
+  11376 for the district rows of Andhra Pradesh and Jammu & Kashmir, from which
+  Telangana and Ladakh are summed with the same district lists as above). Share
+  = persons of that religion ÷ all persons. The build checks every state's total
+  equals the Primary Census Abstract population, the district rows add up to
+  the state rows, and published shares (India Hindu 79.80%, Muslim 14.23%;
+  Punjab Sikh 57.69%, Nagaland Christian 87.93%, Lakshadweep Muslim 96.58%,
+  Sikkim Buddhist 27.39%, Kerala Muslim 26.56%, Himachal Hindu 95.17%).
+- **`hindi`** — Census 2011 Table C-16, population by mother tongue (catalog
+  10191 for India; 10193 and 10206 for the Andhra Pradesh and J&K districts).
+  Share = speakers of mother tongues grouped under the Hindi language (Census
+  code 006000 — 56 mother tongues including Bhojpuri, Rajasthani, Chhattisgarhi,
+  Haryanvi and Magahi) ÷ all persons. The build checks the language rows of
+  every state add up to its population, India's Hindi total (52,83,47,193 =
+  43.63%), and Uttar Pradesh 94.08%, Tamil Nadu 0.55%.
 - **`incomePC`** — Economic Survey 2025-26, Statistical Appendix Table 1.11A,
   per capita NSDP at current prices, 2011-12 series, "as on 01.08.2025"
   (figures from the state Directorates of Economics & Statistics). The table's
@@ -175,6 +191,13 @@ Daman & Diu).
   handling is the same. The build checks
   India's published rate is between 15 and 25 each year (a guard against a
   shifted column) and Kerala 11.1, Bihar 26.8, Delhi 12.8 for 2024.
+- **`deathRate`, `naturalGrowth`** — same SRS tables, printed columns 5 and 8
+  (totals): deaths per 1,000 people and births minus deaths per 1,000.
+  Single-year estimates, same J&K/Ladakh and DNH & DD handling. The build checks
+  birth − death = natural growth (to rounding) for every state and year, India's
+  death rate is between 5 and 9, and Kerala 7.3, Delhi 4.5 (deaths) and Bihar
+  20.8 (growth) for 2024. The death rate is crude: states with older
+  populations score higher partly for that reason.
 - **NFHS (25 records)** — National Family Health Survey, NFHS-6 (2023-24) India
   and State/UT Fact Sheets (IIPS for the Ministry of Health and Family Welfare,
   published May 2026; nfhsiips.in). Records and key-indicator numbers:
