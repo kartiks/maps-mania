@@ -278,7 +278,7 @@ def census_code(state, district=None):
     return "IN-DH" if key(state) in SPLIT_ONLY else code_of(state)  # counts add up, unlike rates
 
 CENSUS_SPLIT = ("Census 2011 predates Telangana (2014) and Ladakh (2019): both are summed from their 2011 districts "
-                "(Telangana's 10 districts; Ladakh = Leh + Kargil).")
+                "(Telangana's 10 districts, including the Khammam mandals that moved to Andhra Pradesh in 2014; Ladakh = Leh + Kargil).")
 
 # ---------------------------------------------------------------- Census 2011 C-01: religion
 RELIGIONS = {"hindu": (10, "Hindu"), "muslim": (13, "Muslim"), "christian": (16, "Christian"),
@@ -442,10 +442,11 @@ def build_srs(cache):
     write("imr.json", record("imr", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", out,
           "Infant deaths per 1,000 live births. For smaller states and UTs the SRS publishes a three-year average "
           "ending in the year shown. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
-          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger (their separate earlier rates can't be combined)."))
+          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger (their separate earlier rates can't be combined)."
+          " Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units)."))
     assert "IN-LA" not in {c for c, v in out.items() if "2019" in v} and "2020" in out["IN-LA"], "Ladakh split year changed"
     assert births["IN-KL"]["2024"] == 11.1 and births["IN-BR"]["2024"] == 26.8 and births["IN-DL"]["2024"] == 12.8
-    assert set(births) == set(out) == set(deaths) == set(growth), sorted(set(births) ^ set(deaths) ^ set(growth))
+    assert set(births) == set(out) == set(deaths) == set(growth), {k: sorted(CODES - set(v)) for k, v in (("imr", out), ("births", births), ("deaths", deaths), ("growth", growth))}
     assert deaths["IN-KL"]["2024"] == 7.3 and deaths["IN-DL"]["2024"] == 4.5 and growth["IN-BR"]["2024"] == 20.8
     for c, v in births.items():  # natural growth = births − deaths, to rounding
         for yy, bv in v.items():
@@ -453,9 +454,9 @@ def build_srs(cache):
     write("birthRate.json", record("birthRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", births,
           "Live births per 1,000 people in the year shown (single-year estimates for every state and UT; the SRS averages "
           "only infant mortality over three years). Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported separately from 2020. "
-          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger."))
+          "Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units)."))
     tail = (" Single-year estimates for every state and UT. Jammu & Kashmir includes Ladakh up to 2019; Ladakh is reported "
-            "separately from 2020. Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger.")
+            "separately from 2020. Dadra & Nagar Haveli and Daman & Diu appear from their 2020 merger. Manipur's 2023 and 2024 estimates rest on a reduced sample (130 SRS units).")
     write("deathRate.json", record("deathRate", "Sample Registration System bulletins 2014-2024, Table 1 (ORGI)", deaths,
           "Deaths per 1,000 people in the year shown. A crude rate: states with older populations (Kerala, Tamil Nadu, "
           "Punjab) score higher partly because of their age structure, not worse health." + tail))

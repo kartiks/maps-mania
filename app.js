@@ -146,7 +146,7 @@ const INDIA_DATASETS=[
 {id:'in-sexRatio',rec:'sexRatio',icon:'🚻',label:'Sex Ratio',cat:'People',type:'in',unit:'females per 1,000 males',fmt:'int',color:d3.interpolatePuRd,desc:'Females per 1,000 males, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-imr',rec:'imr',icon:'👶',label:'Infant Mortality',cat:'Health',type:'in',unit:'per 1,000 live births',fmt:'int',color:d3.interpolateOrRd,desc:'Infant deaths per 1,000 live births, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-birthRate',rec:'birthRate',icon:'🍼',label:'Birth Rate',cat:'People',type:'in',unit:'births per 1,000 people',fmt:'num1',color:d3.interpolateYlGnBu,desc:'Live births per 1,000 people in a year, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
-{id:'in-deathRate',rec:'deathRate',icon:'🕯️',label:'Death Rate',cat:'People',type:'in',unit:'deaths per 1,000 people',fmt:'num1',color:d3.interpolatePurples,desc:'Deaths per 1,000 people in a year, 2014–2024 — states with older people score higher — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
+{id:'in-deathRate',rec:'deathRate',icon:'🕯️',label:'Death Rate',cat:'People',type:'in',unit:'deaths per 1,000 people',fmt:'num1',color:d3.interpolatePurples,desc:'Deaths per 1,000 people in a year, 2014–2024 — partly higher where people are older — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-naturalGrowth',rec:'naturalGrowth',icon:'🌱',label:'Natural Growth',cat:'People',type:'in',unit:'per 1,000 people',fmt:'num1',color:d3.interpolateYlGn,desc:'Births minus deaths per 1,000 people — growth before migration, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-incomePC',rec:'incomePC',icon:'💰',label:'Income per Person',cat:'Economy',type:'in',fy:true,unit:'₹ / person',fmt:'inr',log:true,color:d3.interpolateGreens,desc:'Per capita Net State Domestic Product at current prices, 2011-12 to 2024-25',source:'Economic Survey 2025-26, Statistical Appendix Table 1.11A • state Directorates of Economics & Statistics'},
 {id:'in-literacy',rec:'literacy',icon:'📚',label:'Literacy Rate',cat:'Society',type:'in',unit:'% aged 7+',fmt:'pct1',color:d3.interpolateBlues,desc:'Literates as a share of people aged 7 and over, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
@@ -229,7 +229,7 @@ function fmt(v,ds=cur){
   case 'money':return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':'$'+d3.format(',')(Math.round(v));
   case 'pct1':return v.toFixed(1)+'%';
   // Shares that can be tiny (0.01% Sikhs in Kerala): two decimals below 1%.
-  case 'pctfine':return v.toFixed(v<1?2:1)+'%';
+  case 'pctfine':return v.toFixed(v<0.995?2:1)+'%';
   case 'num1':return (+v).toFixed(1);
   case 'int':return d3.format(',')(Math.round(v));
   // Indian numbering: lakh (1,00,000) and crore (1,00,00,000).

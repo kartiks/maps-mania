@@ -1,5 +1,5 @@
 # 🌍 Maps Mania
-Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (33 datasets).
+Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (41 datasets).
 
 ## Run
 No build step. Serve statically (required — browsers block local data files over `file://`):
