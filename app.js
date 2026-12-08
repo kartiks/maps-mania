@@ -146,9 +146,17 @@ const INDIA_DATASETS=[
 {id:'in-sexRatio',rec:'sexRatio',icon:'🚻',label:'Sex Ratio',cat:'People',type:'in',unit:'females per 1,000 males',fmt:'int',color:d3.interpolatePuRd,desc:'Females per 1,000 males, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-imr',rec:'imr',icon:'👶',label:'Infant Mortality',cat:'Health',type:'in',unit:'per 1,000 live births',fmt:'int',color:d3.interpolateOrRd,desc:'Infant deaths per 1,000 live births, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-birthRate',rec:'birthRate',icon:'🍼',label:'Birth Rate',cat:'People',type:'in',unit:'births per 1,000 people',fmt:'num1',color:d3.interpolateYlGnBu,desc:'Live births per 1,000 people in a year, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
+{id:'in-deathRate',rec:'deathRate',icon:'🕯️',label:'Death Rate',cat:'People',type:'in',unit:'deaths per 1,000 people',fmt:'num1',color:d3.interpolatePurples,desc:'Deaths per 1,000 people in a year, 2014–2024 — states with older people score higher — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
+{id:'in-naturalGrowth',rec:'naturalGrowth',icon:'🌱',label:'Natural Growth',cat:'People',type:'in',unit:'per 1,000 people',fmt:'num1',color:d3.interpolateYlGn,desc:'Births minus deaths per 1,000 people — growth before migration, 2014–2024 — drag time',source:'Sample Registration System bulletins 2014–2024, Table 1 (Office of the Registrar General)'},
 {id:'in-incomePC',rec:'incomePC',icon:'💰',label:'Income per Person',cat:'Economy',type:'in',fy:true,unit:'₹ / person',fmt:'inr',log:true,color:d3.interpolateGreens,desc:'Per capita Net State Domestic Product at current prices, 2011-12 to 2024-25',source:'Economic Survey 2025-26, Statistical Appendix Table 1.11A • state Directorates of Economics & Statistics'},
 {id:'in-literacy',rec:'literacy',icon:'📚',label:'Literacy Rate',cat:'Society',type:'in',unit:'% aged 7+',fmt:'pct1',color:d3.interpolateBlues,desc:'Literates as a share of people aged 7 and over, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
 {id:'in-urban',rec:'urban',icon:'🏙️',label:'Urban Population',cat:'Society',type:'in',unit:'% urban',fmt:'pct1',color:d3.interpolateYlOrBr,desc:'Share of people living in towns, Census 2011',source:'Census of India 2011, Primary Census Abstract (Office of the Registrar General)'},
+{id:'in-hindu',rec:'hindu',icon:'🕉️',label:'Hindus',cat:'People',type:'in',unit:'% of population',fmt:'pctfine',color:d3.interpolatePuBu,desc:'Share of people who gave their religion as Hindu, Census 2011',source:'Census of India 2011, Table C-01: Population by religious community (Office of the Registrar General)'},
+{id:'in-muslim',rec:'muslim',icon:'☪️',label:'Muslims',cat:'People',type:'in',unit:'% of population',fmt:'pctfine',color:d3.interpolateBuPu,desc:'Share of people who gave their religion as Muslim, Census 2011',source:'Census of India 2011, Table C-01: Population by religious community (Office of the Registrar General)'},
+{id:'in-christian',rec:'christian',icon:'✝️',label:'Christians',cat:'People',type:'in',unit:'% of population',fmt:'pctfine',log:true,color:d3.interpolateGnBu,desc:'Share of people who gave their religion as Christian, Census 2011',source:'Census of India 2011, Table C-01: Population by religious community (Office of the Registrar General)'},
+{id:'in-sikh',rec:'sikh',icon:'🪯',label:'Sikhs',cat:'People',type:'in',unit:'% of population',fmt:'pctfine',log:true,color:d3.interpolateYlGnBu,desc:'Share of people who gave their religion as Sikh, Census 2011',source:'Census of India 2011, Table C-01: Population by religious community (Office of the Registrar General)'},
+{id:'in-buddhist',rec:'buddhist',icon:'☸️',label:'Buddhists',cat:'People',type:'in',unit:'% of population',fmt:'pctfine',log:true,color:d3.interpolateRdPu,desc:'Share of people who gave their religion as Buddhist, Census 2011',source:'Census of India 2011, Table C-01: Population by religious community (Office of the Registrar General)'},
+{id:'in-hindi',rec:'hindi',icon:'🗣️',label:'Hindi Mother Tongue',cat:'Society',type:'in',unit:'% of population',fmt:'pctfine',color:d3.interpolateOranges,desc:'People whose mother tongue the Census groups under Hindi (incl. Bhojpuri, Rajasthani…), 2011',source:'Census of India 2011, Table C-16: Population by mother tongue (Office of the Registrar General)'},
 {id:'in-tfr',rec:'tfr',icon:'👪',label:'Fertility Rate',cat:'People',type:'in',...NFHS,unit:'children per woman',fmt:'num1',color:d3.interpolatePuBu,desc:'Children a woman would have at current rates — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
 {id:'in-stunting',rec:'stunting',icon:'📏',label:'Child Stunting',cat:'Health',type:'in',...NFHS,unit:'% of children under 5',fmt:'pct1',color:d3.interpolateRdPu,desc:'Children under 5 too short for their age — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
 {id:'in-instBirths',rec:'instBirths',icon:'🏥',label:'Births in a Facility',cat:'Health',type:'in',...NFHS,unit:'% of births',fmt:'pct1',color:d3.interpolateBuGn,desc:'Births that took place in a hospital or health centre — NFHS 2019-21 and 2023-24',source:'National Family Health Survey, NFHS-6 (2023-24) India and State/UT Fact Sheets, with their NFHS-5 (2019-21) figures (IIPS / Ministry of Health and Family Welfare)'},
@@ -178,7 +186,8 @@ const INDIA_DATASETS=[
 ];
 // The "related fact" in the state spotlight: another India dataset that pairs with the current one.
 const INDIA_RELATED={'in-population':'in-urban','in-urban':'in-incomePC','in-incomePC':'in-literacy','in-literacy':'in-sexRatio','in-sexRatio':'in-literacy','in-imr':'in-incomePC','in-forest':'in-population',
- 'in-birthRate':'in-tfr','in-tfr':'in-birthRate','in-stunting':'in-incomePC','in-instBirths':'in-imr','in-vaccination':'in-instBirths','in-womenOverweight':'in-urban','in-womenInternet':'in-literacy',
+ 'in-birthRate':'in-tfr','in-deathRate':'in-birthRate','in-naturalGrowth':'in-birthRate','in-hindi':'in-tfr',
+ 'in-hindu':'in-muslim','in-muslim':'in-hindu','in-christian':'in-literacy','in-sikh':'in-hindu','in-buddhist':'in-christian','in-tfr':'in-birthRate','in-stunting':'in-incomePC','in-instBirths':'in-imr','in-vaccination':'in-instBirths','in-womenOverweight':'in-urban','in-womenInternet':'in-literacy',
  'in-childMarriage':'in-womenSchooling','in-contraception':'in-tfr','in-unmetNeed':'in-contraception','in-caesarean':'in-instBirths','in-exclBreastfeed':'in-stunting',
  'in-underweight':'in-stunting','in-wasting':'in-underweight','in-sugarWomen':'in-womenOverweight','in-sugarMen':'in-sugarWomen','in-bpWomen':'in-sugarWomen','in-bpMen':'in-bpWomen',
  'in-menTobacco':'in-menAlcohol','in-menAlcohol':'in-menTobacco','in-healthInsurance':'in-incomePC','in-womenSchooling':'in-childMarriage','in-womenPhone':'in-womenInternet',
@@ -219,6 +228,8 @@ function fmt(v,ds=cur){
   case 'compact':return d3.format('.3~s')(v);
   case 'money':return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':'$'+d3.format(',')(Math.round(v));
   case 'pct1':return v.toFixed(1)+'%';
+  // Shares that can be tiny (0.01% Sikhs in Kerala): two decimals below 1%.
+  case 'pctfine':return v.toFixed(v<1?2:1)+'%';
   case 'num1':return (+v).toFixed(1);
   case 'int':return d3.format(',')(Math.round(v));
   // Indian numbering: lakh (1,00,000) and crore (1,00,00,000).
@@ -701,7 +712,7 @@ let announceT;
 function say(msg){const a=$('#announce');a.textContent='';clearTimeout(announceT);announceT=setTimeout(()=>{a.textContent=msg},100)}
 // A unit in words, without the symbol the number already carries: "per person", "labour force".
 function unitText(ds){
- const u=ds.fmt==='money'||ds.fmt==='inr'?ds.unit.replace(/^(US\$|₹)\s*/,''):ds.fmt==='pct1'?ds.unit.replace(/^%\s*/,''):ds.unit;
+ const u=ds.fmt==='money'||ds.fmt==='inr'?ds.unit.replace(/^(US\$|₹)\s*/,''):ds.fmt==='pct1'||ds.fmt==='pctfine'?ds.unit.replace(/^%\s*/,''):ds.unit;
  return u.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
 }
 // A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 per person".
@@ -709,7 +720,7 @@ function spoken(v,ds=cur){
  if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
  let unit=unitText(ds);
  // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
- if(v===1&&ds.fmt!=='pct1')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+ if(v===1&&ds.fmt!=='pct1'&&ds.fmt!=='pctfine')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
  let num;
  if(ds.fmt==='compact'||ds.fmt==='money'){
   // Say amounts in words ("1.46 billion", "$30.77 trillion") or in full ("796,682"), never "797k" / "1.46G".
