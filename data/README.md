@@ -197,8 +197,12 @@ Daman & Diu).
   NFHS-6 does not cover Manipur, and these sheets reprint no NFHS-5 figure
   for it, so Manipur is "no data" in both rounds. Figures in brackets (based
   on 25-49 unweighted cases) are kept; `*` (fewer than 25 cases, e.g. some
-  urban/rural splits we don't use) means no data — Chandigarh has no
-  exclusive-breastfeeding figure for that reason. NFHS-6 figures are as first
+  urban/rural splits we don't use) means no data — for exclusive breastfeeding,
+  Chandigarh has no figure in either round and Goa none for 2023-24. The build
+  expects exactly 35 states/UTs per record, less a listed set of fully
+  suppressed ones (`NFHS_SUPPRESSED`). Rows whose numbers can't be placed in
+  their columns safely (split over two lines, or missing before the next
+  indicator) are refused rather than guessed. NFHS-6 figures are as first
   published; anaemia, sanitation and cooking fuel are not in the NFHS-6 fact
   sheets.
 - **`forest`** — India State of Forest Report 2023, Vol. 1, Table 2.4 (Forest

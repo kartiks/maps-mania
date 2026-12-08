@@ -409,30 +409,43 @@ NFHS_VAL = re.compile(r"^(?:\(?\d+(?:\.\d+)?\)?|\*|na|NA|nc|-)$")
 # Sheets whose printed label for an indicator is a known misprint. Chhattisgarh and Goa print
 # indicator 86 with the "Mildly elevated…" wording of 84, but its values are the combined
 # "elevated or taking medicine" figure; the hypertension check below holds them to that.
-NFHS_MISLABELLED = {("Chhattisgarh", 86), ("Goa", 86)}
+NFHS_MISLABELLED = {("Chhattisgarh", 86): "mildlyelevatedbloodpressure", ("Goa", 86): "mildlyelevatedbloodpressure"}
+# Totals NFHS suppresses (*: fewer than 25 cases) in both rounds, so the state has no record at all.
+NFHS_SUPPRESSED = {("exclBreastfeed", "IN-CH")}
 
 def nfhs_rows(lines):
     """Indicator number -> (label text, [NFHS-6 urban, rural, total, NFHS-5 total]) for one sheet.
-    vals is None when a wrapped row splits its numbers over two lines (Assam and Bihar,
-    indicator 45): the column order can't be read safely, so such rows must not be used."""
+    A row's four numbers end its first line, or — when the label wraps — end a continuation
+    line or make up a line of their own. Anything else (numbers split over two lines, as in
+    Assam and Bihar indicator 45; or no numbers before the next indicator starts) gives
+    vals = None: the column order can't be read safely, and build_nfhs refuses to use it."""
+    start = re.compile(r"^\s*(\d{1,3})\.\s*(?=[A-Za-z])")
+    def tail(line):  # (text part, trailing value tokens)
+        toks = line.split(); k = 0
+        while k < len(toks) and NFHS_VAL.match(toks[-1 - k]):
+            k += 1
+        return " ".join(toks[:len(toks) - k]), toks[len(toks) - k:]
     rows = {}
     for i, line in enumerate(lines):
-        m = re.match(r"^\s*(\d{1,3})\.\s*(?=[A-Za-z])", line)
+        m = start.match(line)
         if not m:
             continue
-        toks, text = line.split(), line
-        n = 0
-        while n < len(toks) and NFHS_VAL.match(toks[-1 - n]):
-            n += 1
-        vals = toks[len(toks) - n:]
-        if n < 4:  # a long label wraps: its numbers sit alone on a following line
-            j = i + 1
-            while not all(NFHS_VAL.match(x) for x in lines[j].split()):
-                text += lines[j]; j += 1
-            vals, text = lines[j].split(), text + " " + " ".join(lines[j + 1:j + 2])
-            if len(vals) < 4:
-                vals = None
-        assert (vals is None or len(vals) == 4) and int(m.group(1)) not in rows, (m.group(1), vals)
+        text, vals = tail(line)
+        if not vals:  # the label wraps
+            vals = None
+            for j in range(i + 1, len(lines)):
+                if start.match(lines[j]):
+                    break  # reached the next indicator without finding this one's numbers
+                more, vs = tail(lines[j])
+                text += " " + more
+                if vs:
+                    vals = vs
+                    if not more:  # numbers on a line of their own: the label may go on below
+                        text += " " + (lines[j + 1] if j + 1 < len(lines) and not start.match(lines[j + 1]) else "")
+                    break
+        if vals is not None and len(vals) != 4:
+            vals = None
+        assert int(m.group(1)) not in rows, m.group(1)
         rows[int(m.group(1))] = (text, vals)
     return rows
 
@@ -462,7 +475,9 @@ def build_nfhs(cache):
         for rec, (n, words, *india, _) in NFHS_IND.items():
             text, vals = rows[n]
             body = squash(text)
-            assert (name, n) in NFHS_MISLABELLED or (body.startswith(words[1:]) if words[0] == "^" else words in body), \
+            if (name, n) in NFHS_MISLABELLED:
+                words = "^" + NFHS_MISLABELLED[name, n]  # the known misprint, exactly
+            assert (body.startswith(words[1:]) if words[0] == "^" else words in body), \
                 f"NFHS {name}: indicator {n} is not {rec}: {text!r}"
             v6, v5 = num(vals[2]), num(vals[3])
             if code is None:
@@ -472,10 +487,12 @@ def build_nfhs(cache):
             if v6 is not None: put(out[rec], code, "2023", v6, f"NFHS-6 {name}")
     assert len(sheets) == 36 and "IN-MN" not in {c for v in out.values() for c in v}, sorted(sheets)
     for rec, (n, _, _, _, note) in NFHS_IND.items():
-        # 35 states/UTs, less any whose total is suppressed (*: fewer than 25 cases) in both rounds
-        assert len(out[rec]) >= 30, (rec, len(out[rec]))
-        if len(out[rec]) < 35:
-            print(f"nfhs {rec}: no figure for {sorted(CODES - {'IN-MN'} - set(out[rec]))}", file=sys.stderr)
+        # All 35 surveyed states/UTs, less the known fully suppressed ones; say which lack one round.
+        expect = CODES - {"IN-MN"} - {c for r, c in NFHS_SUPPRESSED if r == rec}
+        assert set(out[rec]) == expect, (rec, sorted(set(out[rec]) ^ expect))
+        part = sorted(c for c, v in out[rec].items() if len(v) < 2)
+        if part:
+            print(f"nfhs {rec}: only one round for {part}", file=sys.stderr)
         write(f"{rec}.json", record(rec, "National Family Health Survey: NFHS-6 (2023-24) India and State/UT Fact Sheets, "
               f"indicator {n}, with the NFHS-5 (2019-21) figures they reprint (IIPS / MoHFW)", out[rec],
               note + " Two survey rounds: 2019-21 (NFHS-5) and 2023-24 (NFHS-6). NFHS-6 does not cover Manipur, and its fact "
