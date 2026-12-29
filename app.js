@@ -249,7 +249,7 @@ function fmt(v,ds=cur){
  if(LABELS[ds.fmt])return LABELS[ds.fmt][v]??'No data';
  switch(ds.fmt){
   case 'compact':return d3.format('.3~s')(v).replace('G','B'); // 1.46B people, not the SI "1.46G"
-  case 'money':return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':'$'+d3.format(',')(Math.round(v));
+  case 'money':return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':v>=1e9?'$'+(v/1e9).toFixed(1)+'B':v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+d3.format(',')(Math.round(v));
   case 'pct1':return v.toFixed(1)+'%';
   // Shares that can be tiny (0.01% Sikhs in Kerala): two decimals below 1%.
   case 'pctfine':return v.toFixed(v<0.995?2:1)+'%';
