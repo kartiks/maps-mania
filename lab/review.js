@@ -23,7 +23,7 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="labSheet" aria-labelle
  'Sources take up about two fifths of the page on a phone. They could fold away and stay one tap from every map.'].map(t=>item(t)).join('')}</ol>
 <h3>Three looks</h3>
 <ul>
-<li><b>Night globe.</b> The Earth turns to face India as the page opens, and higher figures glow brighter. Data stands out most here: the closest any data colour comes to the sea is twice as far as in the other two. It’s also nearest to today’s dark look. The drawback is that half the world is out of sight until you turn the globe or tap Map. <button class="tryit" data-look="night">Open Night globe</button></li>
+<li><b>Night globe.</b> The Earth turns to face India as the page opens, and higher figures glow brighter. Data stands out from the sea most clearly here, on every map I measured. It’s also nearest to today’s dark look. The drawback is that half the world is out of sight until you turn the globe or tap Map. <button class="tryit" data-look="night">Open Night globe</button></li>
 <li><b>Sea chart.</b> A printed chart, with a scale-bar frame and pale shallows along the coasts. It’s calm, and easiest to read in sunlight. It’s also the quietest of the three. <button class="tryit" data-look="chart">Open Sea chart</button></li>
 <li><b>Game board.</b> Bright yellow, round lettering and buttons that press down. It suits the quiz and younger visitors. It’s less at home with maps such as Child Mortality. <button class="tryit" data-look="play">Open Game board</button></li></ul>
 <h3>What to add, in the order I’d do it</h3>

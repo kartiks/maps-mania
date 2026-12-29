@@ -1,13 +1,13 @@
 /* DESIGN PREVIEW, not for merging. Three looks for Maps Mania, all from one set of tokens.
    html.lab is on for the new looks and off for today's look, which these rules never touch. */
 .lab[data-look=chart]{--bg:#dcebf2;--ink:#132a3c;--mute:#3f5b6f;--panel:#fff;--line:#b5cddb;--field:#f4f9fb;--accent:#a3156f;--on:#fff;--link:#8f0f60;
- --sea:#e6f2f7;--ring1:#d3e7f0;--ring2:#bcd9e6;--grat:rgba(52,104,134,.3);--edge:#3a4a55;--sel:#a3156f;--nd1:#fafaf7;--nd2:#87949c;--land:#f0e2b4;--big:#8f0f60;
+ --sea:#e6f2f7;--ring1:#d3e7f0;--ring2:#bcd9e6;--grat:rgba(52,104,134,.3);--edge:#3a4a55;--sel:#a3156f;--nd1:#fafaf7;--nd2:#87949c;--land:#f0e2b4;--ctx:#d5dbd8;--big:#8f0f60;
  --nav:#fff;--on-nav:#132a3c;--head:Besley,Georgia,serif;--body:Archivo,system-ui,sans-serif;--r:4px;--rb:4px;--hw:700;color-scheme:light}
 .lab[data-look=night]{--bg:#0d0f1c;--ink:#f3f1fa;--mute:#b5b2cf;--panel:#171a2d;--line:#343858;--field:#20243c;--accent:#ffa58a;--on:#2b110c;--link:#ffb9a3;
- --sea:#0f1226;--ring1:none;--ring2:none;--grat:rgba(160,165,220,.17);--edge:#0d0f1c;--sel:#fff;--nd1:#2b2e45;--nd2:#454965;--land:#4a4e72;--big:#ffb9a3;
+ --sea:#0f1226;--ring1:none;--ring2:none;--grat:rgba(160,165,220,.17);--edge:#0d0f1c;--sel:#fff;--nd1:#2b2e45;--nd2:#454965;--land:#4a4e72;--ctx:#272a42;--big:#ffb9a3;
  --nav:#0d0f1c;--on-nav:#f3f1fa;--head:"Red Hat Display",system-ui,sans-serif;--body:"Red Hat Text",system-ui,sans-serif;--r:16px;--rb:99px;--hw:800;color-scheme:dark}
 .lab[data-look=play]{--bg:#ffcf3f;--ink:#1f2148;--mute:#4b4964;--panel:#fff;--line:#d9d3e6;--field:#f7f5fc;--accent:#c9243a;--on:#fff;--link:#b01c30;
- --sea:#c4eef2;--ring1:none;--ring2:none;--grat:rgba(255,255,255,.75);--edge:#3b3d63;--sel:#c9243a;--nd1:#fbfaff;--nd2:#8d89ab;--land:#fff3cf;--big:#b01c30;
+ --sea:#c4eef2;--ring1:none;--ring2:none;--grat:rgba(255,255,255,.75);--edge:#3b3d63;--sel:#c9243a;--nd1:#fbfaff;--nd2:#8d89ab;--land:#fff3cf;--ctx:#dfdbe9;--big:#b01c30;
  --nav:#1f2148;--on-nav:#fff;--head:"Baloo 2",system-ui,sans-serif;--body:Mukta,system-ui,sans-serif;--r:20px;--rb:14px;--hw:800;color-scheme:light}
 
 .lab body{background:var(--bg);color:var(--ink);font-family:var(--body)}
@@ -29,14 +29,14 @@
 .lab .panel-h{color:var(--mute);letter-spacing:.02em;font-weight:700;font-size:12px}
 .lab :is(#search,#dsSearch,#compareWith){background:var(--field);border:1.5px solid var(--line);color:var(--ink);border-radius:var(--rb)}
 .lab ::placeholder{color:var(--mute);opacity:1}
-.lab .ds-item{background:none;border:1.5px solid transparent;color:var(--ink);border-radius:var(--rb)}.lab .ds-item:hover{background:var(--field)}
+.lab .ds-item{background:none;border:1.5px solid transparent;color:var(--ink);border-radius:min(var(--rb),14px)}.lab .ds-item:hover{background:var(--field)}
 .lab .ds-item.active{background:var(--field);border-color:var(--accent)}
 .lab .badge,.lab .badge.cur{background:none;color:var(--mute);padding:0;font-size:10.5px;font-weight:600;letter-spacing:0}
 .lab :is(.toolbar-btns,.timeline,.card-bar) button{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:var(--rb);font-weight:700}
 .lab .toolbar-btns .play{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)}
 .lab .toolbar-btns #playBtn{display:none!important}
 .lab #map{background:none;border:0;border-radius:0;overflow:hidden}
-.lab .ocean{fill:var(--sea)}.lab .graticule{stroke:var(--grat)}.lab .context path{fill:var(--land);stroke:var(--edge);stroke-opacity:.4}
+.lab .ocean{fill:var(--sea)}.lab .graticule{stroke:var(--grat)}.lab .context path{fill:var(--ctx);stroke:var(--edge);stroke-opacity:.4}
 .lab .country{stroke:var(--edge);stroke-width:.6}
 .lab .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .lab .country:hover{stroke:var(--sel);stroke-width:1.6}
@@ -87,7 +87,7 @@
 .lab .labGo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .labGo button{min-height:48px;border:0;border-radius:var(--rb);background:var(--accent);color:var(--on);font-weight:800;font-size:15px;cursor:pointer;padding:6px 8px;line-height:1.15}
 .labGo button.two{background:var(--ink);color:var(--bg)}
-#endRace{display:none}.racing #endRace{display:block}.racing #goAny{display:none}
+#endRace{display:none}.racing #endRace{display:block}.racing :is(#goAny,#goQuiz){display:none}.lab.racing .labGo{grid-template-columns:1fr 1fr}
 .labGo button[aria-disabled=true]{opacity:.45;cursor:default}
 .lab #labFact.on{display:block;margin:10px 0 0;padding:12px 14px;border-radius:var(--rb);background:var(--field);border:1px solid var(--line);font-size:15px;line-height:1.45}
 .lab #bigYear{position:absolute;right:10px;bottom:6px;font-family:var(--head);font-weight:var(--hw);font-size:clamp(40px,11vw,92px);line-height:1;color:var(--ink);pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 8px var(--panel),0 0 2px var(--panel)}
