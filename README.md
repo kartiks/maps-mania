@@ -31,7 +31,8 @@ falls back to system fonts.
 
 Curated country snapshots (no timeline) live in `data/curated-extra.js` (38 maps).
 Five of them are computed from public datasets by `scripts/build-sourced.py`
-(median age, highest peak, coastline, lakes, dinosaur localities); the rest are
+(median age, highest peak, coastline, lakes, dinosaur localities). Nobel laureates are
+counted by country of birth by `scripts/build-nobel.py` (`data/nobel.json`). The rest are
 curated lists in `scripts/build-curated-extra.py`. Provenance for every dataset is
 in `data/README.md`.
 

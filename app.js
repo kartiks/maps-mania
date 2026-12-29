@@ -111,7 +111,7 @@ const DATASETS=[
 {id:'protected',icon:'🏞️',label:'Protected Areas',cat:'Planet',type:'wb',code:'ER.LND.PTLD.ZS',unit:'% land',fmt:'pct1',color:d3.interpolateYlGn,range:[1990,2023],desc:'Terrestrial protected areas as % of land',source:'World Bank WDI (ER.LND.PTLD.ZS) • UNEP-WCMC'},
 {id:'eduSpend',icon:'🎓',label:'Education Spending',cat:'Economy',type:'wb',code:'SE.XPD.TOTL.GD.ZS',unit:'% of GDP',fmt:'pct1',color:d3.interpolateBlues,range:[1970,2023],desc:'Government education spending as % of GDP',source:'World Bank WDI (SE.XPD.TOTL.GD.ZS) • UNESCO UIS'},
 {id:'rdSpend',icon:'🔬',label:'R&D Spending',cat:'Economy',type:'wb',code:'GB.XPD.RSDV.GD.ZS',unit:'% of GDP',fmt:'pct1',color:d3.interpolatePurples,range:[1996,2022],desc:'Research & development spending as % of GDP',source:'World Bank WDI (GB.XPD.RSDV.GD.ZS) • UNESCO UIS'},
-{id:'nobel',icon:'🏅',label:'Nobel Laureates',cat:'Society',type:'curated',map:'nobel',unit:'laureates',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2024,desc:'Nobel laureates by country (all prizes, approx.)',source:'nobelprize.org • Curated, rounded, approx.'},
+{id:'nobel',icon:'🏅',label:'Nobel Laureates',cat:'Society',type:'curated',map:'nobel',unit:'laureates',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2026,desc:'Nobel laureates by country of birth, in today’s borders (1901–2026)',source:'Nobel Prize API, nobelprize.org • Counted by country of birth; organisations left out'},
 {id:'olympics',icon:'🥇',label:'Olympic Medals',cat:'Society',type:'curated',map:'olympics',unit:'medals',fmt:'int',log:true,color:d3.interpolateYlOrBr,snapshot:2024,desc:'All-time Olympic medals by current nation (approx.)',source:'Olympedia • Curated, rounded, approx.'},
 {id:'olympicsPC',icon:'🥇',label:'Olympics per Million',cat:'Society',type:'curated',map:'olympicsPC',unit:'medals / M people',fmt:'num1',log:true,color:d3.interpolateYlOrBr,snapshot:2024,desc:'All-time Olympic medals per million people — small nations shine',source:'Olympedia + UN population • Curated, computed'},
 {id:'unesco',icon:'🏛️',label:'Heritage Sites',cat:'Curiosities',type:'curated',map:'unesco',unit:'sites',fmt:'int',log:true,color:d3.interpolateGreens,snapshot:2024,desc:'UNESCO World Heritage Sites by country (approx.)',source:'UNESCO World Heritage Centre • Curated, rounded, approx.'},
@@ -224,7 +224,9 @@ const placeName=iso=>esc(names[iso]||iso);
 const isSeries=ds=>ds.type==='wb'||ds.type==='in';
 // Year as shown: fiscal-year datasets read "2024-25", not "2024".
 const yl=(y,ds=cur)=>ds.rounds?.[y]??(ds.fy?`${y}-${String((+y+1)%100).padStart(2,'0')}`:String(y));
-let cur=DATASETS[0], year=2024, yearTouched=false, cache={}, series={}, recordMeta={}, geo=null, selected=null, playing=null, colorScale=null, vals=new Map(), names={}, hasTimeline=false;
+// year = the year on show. picked = the year the visitor chose (slider or play), or null for
+// "latest". A dataset without that year shows its own latest, and picked waits for the next one.
+let cur=DATASETS[0], year=2024, picked=null, cache={}, series={}, recordMeta={}, geo=null, selected=null, playing=null, colorScale=null, vals=new Map(), names={}, hasTimeline=false;
 const revalidating=new Set(), revalidated=new Set();
 // Category labels — the single source for values, legends and the country panel.
 const LABELS={
@@ -497,7 +499,7 @@ async function revalidate(ds){
   if(!changes){writeStored(WB_KEY+ds.id,recordMeta[ds.id]?.patchApplied?{...stored,checkedAt:now}:{checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
   writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(recordMeta[ds.id]?.patchApplied?stored?.countries:{},diff)});
   ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh'); recordMeta[ds.id].patchApplied=true;
-  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'), follow=onLatest(); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=follow?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=yl(year);
+  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'), follow=onLatest(); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; if(follow&&picked===year)picked=mx; year=follow?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=yl(year);
    applyYear()}
   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`);
  }catch(e){
@@ -547,7 +549,7 @@ async function revalidatePoints(ds){
   if(add.length){
    const merged=[...st0.events,...add]; ingestPoints(ds.id,merged,'live refresh',new Date().toISOString());
    try{localStorage.setItem('mm-pt3-'+ds.id,JSON.stringify({fetchedAt:PT[ds.id].meta.fetchedAt,events:merged}))}catch(e){}
-   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'), follow=onLatest(); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(follow)year=+sl.max; sl.value=year; $('#yearLabel').textContent=year; applyYear()}
+   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'), follow=onLatest(); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(follow){if(picked===year)picked=+sl.max;year=+sl.max} sl.value=year; $('#yearLabel').textContent=year; applyYear()}
    setDsStatus(ds,`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`);
   }else setDsStatus(ds,`✅ Point record is up to date — ${st0.meta.count} ${ds.ptCount||'points'}, checked just now.`);
  }catch(e){ setDsStatus(ds,`📦 Showing saved record — live check unavailable (${e.message}).`); }
@@ -614,7 +616,7 @@ async function loadDataset(ds){
    if(!ok){setStatus('⚠️ Could not load the point record for '+ds.id+'. Serve the site over http — file:// blocks local data files.');PT[ds.id]={events:[],byYear:{},meta:{}}}
    const ys=Object.keys(P().byYear).map(Number).sort((a,b)=>a-b);
    hasTimeline=ys.length>1; setTimelineUI();
-   const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; if(!yearTouched||year>+sl.max||year<+sl.min)year=+sl.max; sl.value=year;
+   const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; year=picked==null||picked>+sl.max||picked<+sl.min?+sl.max:picked; sl.value=year;
    $('#rangeLabel').textContent=`${sl.min} — ${sl.max}`; $('#yearLabel').textContent=year;
    applyYear();
    if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
@@ -636,7 +638,7 @@ async function loadDataset(ds){
  if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
  const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
- const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; if(!yearTouched||year>mx||year<mn||(year-mn)%(ds.step||1))year=start; sl.value=year; // off-step: e.g. 2021 between NFHS rounds
+ const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; year=picked==null||picked>mx||picked<mn||(picked-mn)%(ds.step||1)?start:picked; sl.value=year; // off-step: e.g. 2021 between NFHS rounds
  $('#rangeLabel').textContent=`${yl(mn)} — ${yl(mx)}`; $('#yearLabel').textContent=yl(year);
  applyYear();
  if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
@@ -859,19 +861,19 @@ function runSearch(e){
 }
 $('#search').addEventListener('change',runSearch);
 $('#search').addEventListener('input',e=>{pressedAway=false;e.target.classList.remove('nomatch');if(geo&&searchable().some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
-$('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear()});
+$('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
  if(!hasTimeline)return;
- const sl=$('#yearSlider'); yearTouched=true; // a pause keeps its year when the dataset changes
- showYear(+sl.value>=+sl.max?+sl.min:+sl.value);
+ const sl=$('#yearSlider');
+ showYear(picked=+sl.value>=+sl.max?+sl.min:+sl.value); // a pause keeps its year when the dataset changes
  playLabel('⏸ Pause','⏸','Pause timeline');$('#timelineBar').classList.add('playing');
- playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(Math.min(year+(+sl.step||1),max));if(year>=max){stopPlay();yearTouched=false}},700);
+ playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(picked=Math.min(year+(+sl.step||1),max));if(year>=max){stopPlay();picked=null}},700);
 }
 $('#playBtn').onclick=togglePlay;$('#playBtn2').onclick=togglePlay;
-$('#latestBtn').onclick=()=>{stopPlay();yearTouched=false;showYear(+$('#yearSlider').max)};
+$('#latestBtn').onclick=()=>{stopPlay();picked=null;showYear(+$('#yearSlider').max)};
 $('#globeBtn').onclick=()=>setGlobe(!globeView);
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
@@ -880,7 +882,7 @@ let viewSeq=0; const lastDs={}; // view id -> the dataset last shown there
 async function setView(id){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
- const token=++viewSeq; stopPlay(); view=v; selected=null; yearTouched=false; const was=cur;
+ const token=++viewSeq; stopPlay(); view=v; selected=null; picked=null; const was=cur;
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
  $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
