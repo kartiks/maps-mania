@@ -28,13 +28,14 @@ vm.runInContext([
   cut('const quakeColor=', '\n'), cut('const quakeDate=', '\n'),
   cut('const yl=', '\n'), cut('const INR=', '\n'), cut('function fmt(', '\n}\n'),
   cut('function yearRange(', '\n}\n'), cut('function numberScale(', '\n}\n'), cut('function discreteLegend(', '\n'),
+  cut('const VIEWS={', '\n};'),
   cut('const slugOf=', '\n'), cut('const mapPath=', '\n'), cut('const mapTitle=', '\n'),
   'const names={...OFF_MAP}, placeName=iso=>esc(names[iso]||iso); let cur=DATASETS[0];', // defaults that app.js functions fall back on
 ].join('\n'), ctx);
 export const {
   d3, DATASETS, INDIA_DATASETS, LABELS, OFF_MAP, AGG, CURATED_EXTRA, POINT_DATA, names,
-  fmt, yl, yearRange, numberScale, discreteLegend, slugOf, mapPath, mapTitle,
-} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,AGG,CURATED_EXTRA,POINT_DATA,names,fmt,yl,yearRange,numberScale,discreteLegend,slugOf,mapPath,mapTitle})', ctx);
+  VIEWS, fmt, yl, yearRange, numberScale, discreteLegend, slugOf, mapPath, mapTitle,
+} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,AGG,CURATED_EXTRA,POINT_DATA,names,VIEWS,fmt,yl,yearRange,numberScale,discreteLegend,slugOf,mapPath,mapTitle})', ctx);
 export const ALL = [...DATASETS, ...INDIA_DATASETS];
 
 export const world = json('data/world.geo.json'), india = json('data/india/states.geo.json');
@@ -55,6 +56,6 @@ export function record(ds) {
     if (AGG.has(place)) continue;
     for (const [y, v] of Object.entries(values)) if (v != null) (byYear[y] ??= new Map()).set(place, +v);
   }
-  const [first, last, start = last] = yearRange(ds, byYear, ds.type === 'in' ? 30 : 50); // fullCov in app.js VIEWS
+  const [first, last, start = last] = yearRange(ds, byYear, VIEWS[ds.type === 'in' ? 'india' : 'world'].fullCov);
   return { years: Object.keys(byYear).map(Number).filter(y => y >= first && y <= last).sort((a, b) => a - b), byYear, start, note: file.note || '' };
 }
