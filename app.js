@@ -867,7 +867,7 @@ $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
- if(!hasTimeline)return;
+ if(!hasTimeline||$('#mapLoading').style.display==='flex')return; // still loading: the slider is the last map's
  const sl=$('#yearSlider');
  showYear(picked=+sl.value>=+sl.max?+sl.min:+sl.value); // a pause keeps its year when the dataset changes
  playLabel('⏸ Pause','⏸','Pause timeline');$('#timelineBar').classList.add('playing');
