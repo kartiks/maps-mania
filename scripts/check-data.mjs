@@ -28,12 +28,16 @@ vm.runInContext(read('data/curated-extra.js') + ';this.CURATED_EXTRA=CURATED_EXT
 vm.runInContext(read('data/points.js') + ';this.POINT_DATA=POINT_DATA;', ctx);
 vm.runInContext([
   'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s;',
-  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const RELATED_PAIR={', '};'),
+  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const COUNTRY_ALIAS={', '};'), slice('const RELATED_PAIR={', '};'),
   slice('const AGG=new Set(', ');'),
   slice('const NFHS={', '}};'), slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
-  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
+  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.OFF_MAP=OFF_MAP;this.COUNTRY_ALIAS=COUNTRY_ALIAS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
 ].join('\n'), ctx);
-const { DATASETS, LABELS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
+const { DATASETS, LABELS, OFF_MAP, COUNTRY_ALIAS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
+// Every place in the data needs a name: from the map, or from OFF_MAP if it is too small to draw.
+const named = i => idSet.has(i) || !!OFF_MAP[i];
+for (const i of Object.keys(OFF_MAP)) if (idSet.has(i)) err(`app.js OFF_MAP: ${i} is on the map, so its name comes from there`);
+for (const [k, i] of Object.entries(COUNTRY_ALIAS)) if (!named(i)) err(`app.js COUNTRY_ALIAS: "${k}" points at ${i}, which has no name`);
 const byId = Object.fromEntries(DATASETS.map(d => [d.id, d]));
 if (Object.keys(byId).length !== DATASETS.length) err('app.js: duplicate dataset ids');
 
@@ -54,6 +58,8 @@ for (const d of DATASETS.filter(d => d.type === 'wb')) {
   const leaked = Object.keys(rec.countries).filter(i => AGG.has(i));
   if (leaked.length) err(`${f}: aggregates in record: ${leaked.join(' ')}`);
   if (Object.keys(rec.countries).length < 100) warn(`${f}: only ${Object.keys(rec.countries).length} countries`);
+  const nameless = Object.keys(rec.countries).filter(i => !named(i));
+  if (nameless.length) err(`${f}: no name in app.js OFF_MAP for ${nameless.join(' ')}`);
   const m = manifest.datasets[d.id];
   if (!m) err(`manifest.json: no entry for ${d.id}`);
   else if (m.countries !== Object.keys(rec.countries).length) err(`manifest.json: ${d.id} says ${m.countries} countries, file has ${Object.keys(rec.countries).length}`);
@@ -74,6 +80,8 @@ for (const d of DATASETS.filter(d => d.type === 'curated')) {
     if (!labels) err(`${d.id}: fmt "${d.fmt}" has no LABELS entry`);
     else for (const k of Object.keys(d.discrete)) if (labels[k] == null) err(`${d.id}: category ${k} has no label in LABELS.${d.fmt}`);
   }
+  const nameless = Object.keys(m).filter(i => !named(i));
+  if (nameless.length) err(`${d.id}: no name in app.js OFF_MAP for ${nameless.join(' ')}`);
   if (m.ATA != null) err(`${d.id}: Antarctica carries a value (the site says it carries none)`);
 }
 const cw = CURATED_EXTRA.commonwealth || {};
@@ -87,6 +95,7 @@ for (const [from, to] of Object.entries(RELATED_PAIR)) {
 }
 for (const d of DATASETS.filter(d => d.type === 'points')) {
   if (d.points.key && !POINT_DATA[d.points.key]?.length) err(`${d.id}: POINT_DATA["${d.points.key}"] missing or empty`);
+  for (const p of POINT_DATA[d.points.key] || []) if (!named(p.c)) err(`${d.id}: ${p.n} has country ${p.c}, which has no name`);
   if (d.points.file) {
     const ev = json(d.points.file).events;
     if (!ev?.length) err(`${d.id}: ${d.points.file} has no events`);

@@ -17,17 +17,18 @@ root = pathlib.Path(__file__).resolve().parent.parent
 isos = [f["id"] for f in json.loads((root / "data/world.geo.json").read_text())["features"]
         if f["id"] not in ("SOL", "CYN", "ATA")]
 
-# ---------------------------------------------------------------- driving side (full coverage: 1 = left-hand traffic)
+# ---------------------------------------------------------------- driving side (WorldStandards; full coverage: 1 = left-hand traffic)
+# Rwanda and Vanuatu drive on the right; the Falkland Islands and Bermuda on the left.
 LEFT = """GBR IRL MLT CYP BWA SWZ KEN LSO MWI MUS MOZ NAM SYC ZAF TZA UGA ZMB
-ZWE RWA BGD BTN BRN IND IDN JPN MYS MDV NPL PAK SGP LKA THA TLS AUS FJI KIR
-NRU NZL PNG WSM SLB TON TUV VUT ATG BHS BRB DMA GRD GUY JAM KNA LCA VCT SUR
+ZWE BGD BTN BRN IND IDN JPN MYS MDV NPL PAK SGP LKA THA TLS AUS FJI KIR
+NRU NZL PNG WSM SLB TON TUV BMU FLK ATG BHS BRB DMA GRD GUY JAM KNA LCA VCT SUR
 TTO""".split()
 driving = {i: (1 if i in LEFT else 0) for i in isos}
 
 # ---------------------------------------------------------------- landlocked (full coverage: 0 coast, 1 landlocked, 2 doubly)
 LOCK1 = """AFG AND ARM AUT AZE BLR BTN BOL BWA BFA BDI CAF TCD CZE ETH HUN KAZ
 KGZ LAO LSO LUX MKD MWI MLI MDA MNG NPL NER PRY RWA SMR SRB SVK CHE TJK TKM
-UGA ZMB ZWE SSD SWZ VAT""".split()
+UGA ZMB ZWE SSD SWZ VAT XKX""".split()  # the 44 landlocked nations (Vatican included) less LIE and UZB below, plus Kosovo
 landlocked = {i: 0 for i in isos}
 for i in LOCK1:
     if i in landlocked:
@@ -256,16 +257,18 @@ volcanoes = {"IDN": 130, "USA": 170, "RUS": 150, "JPN": 110, "CHL": 90,
 "ESP": 5, "DEU": 5, "GBR": 5, "NOR": 5, "AUS": 5, "CHN": 15, "PRK": 5,
 "KOR": 5, "TWN": 5, "MMR": 5, "IND": 5, "HND": 10, "PAN": 5, "DNK": 5}
 
-# ---------------------------------------------------------------- Nobel laureates by country (nobelprize.org, all prizes, approx; 0 = none ever)
+# ---------------------------------------------------------------- Nobel laureates by country (nobelprize.org, all prizes to 2024, approx;
+# some counts include laureates who were only born in the country. 0 = no laureate of that nationality)
 _NOBEL = {"USA": 400, "GBR": 138, "DEU": 115, "FRA": 76, "SWE": 34, "RUS": 30,
 "JPN": 29, "CHE": 25, "CAN": 28, "NLD": 22, "AUT": 22, "ITA": 21, "DNK": 14,
 "NOR": 13, "IND": 9, "ISR": 13, "AUS": 14, "POL": 18, "HUN": 14, "BEL": 11,
 "ESP": 8, "CHN": 8, "ZAF": 11, "EGY": 4, "NGA": 1, "KEN": 1, "ETH": 1,
-"LBR": 2, "GHA": 1, "YEM": 1, "IRN": 2, "MMR": 1, "TLS": 1, "BGD": 1,
+"LBR": 2, "GHA": 1, "YEM": 1, "IRN": 2, "MMR": 1, "TLS": 2, "BGD": 1,
+"COD": 1, "IRQ": 1, "PHL": 1, "TUN": 1, "PSE": 1, "CYP": 1,
 "PAK": 2, "TUR": 2, "BRA": 1, "ARG": 5, "MEX": 3, "COL": 2, "VEN": 1,
 "CHL": 2, "GTM": 2, "CRI": 1, "PER": 1, "PRT": 2, "GRC": 2, "UKR": 6,
-"CZE": 6, "FIN": 5, "IRL": 11, "NZL": 3, "LUX": 1, "KOR": 1, "TWN": 1,
-"VNM": 1, "ROU": 4, "BLR": 1, "HRV": 2, "SRB": 1, "SVN": 1, "ISL": 1}
+"CZE": 6, "FIN": 5, "IRL": 11, "NZL": 3, "LUX": 1, "KOR": 2, "TWN": 1,
+"VNM": 1, "ROU": 4, "BLR": 2, "HRV": 2, "SRB": 1, "SVN": 1, "ISL": 1}
 nobel = {i: _NOBEL.get(i, 0) for i in isos}
 
 # ---------------------------------------------------------------- Olympic medals, all-time Summer+Winter (Olympedia, approx; 0 = none ever)
@@ -318,19 +321,21 @@ _WHS = {"ITA": 60, "CHN": 59, "DEU": 54, "FRA": 53, "ESP": 50, "IND": 43,
 "CYP": 3, "LUX": 1}
 unesco = {i: _WHS.get(i, 0) for i in isos}
 
-# ---------------------------------------------------------------- Freedom House status 2024, approx (0 Free, 1 Partly Free, 2 Not Free)
-_FREE = """USA CAN CRI PAN DOM JAM TTO BRB BHS GRD ATG DMA KNA LCA VCT GUY SUR
+# ---------------------------------------------------------------- Freedom House status for 2024 (Freedom in the World 2025; 0 Free, 1 Partly Free, 2 Not Free)
+# Freedom House does not rate BMU FLK GRL GUF NCL PRI (nor PYF GUM FRO), so they stay "no data".
+_FREE = """USA CAN CRI PAN JAM TTO BRB BHS GRD ATG DMA KNA LCA VCT GUY SUR
 BRA URY ARG CHL BLZ GBR IRL NOR SWE DNK FIN ISL DEU FRA ITA ESP PRT NLD BEL
-LUX CHE AUT POL CZE SVK SVN HRV ROU BGR GRC CYP MLT EST LVA LTU MNE AND MCO
+LUX CHE AUT POL CZE SVK SVN HRV ROU BGR GRC CYP MLT EST LVA LTU AND MCO
 SMR LIE JPN KOR TWN MNG ISR AUS NZL VUT WSM TON KIR FSM MHL PLW NRU TUV ZAF
-NAM BWA GHA SEN CPV STP MUS SYC LSO GRL FRO""".split()
-_PARTLY = """MEX GTM HND SLV COL ECU PER BOL PRY HUN SRB BIH MKD ALB MDA UKR IND
-PAK BGD LKA NPL BTN MYS IDN PHL THA TLS SGP MDV IRQ LBN JOR KWT TUR GEO ARM
-KGZ HKG FJI PNG SLB KEN TZA AGO ZMB MWI MOZ MDG COM GMB GNB BEN TGO CIV LBR
-SLE GIN NGA NER MRT MAR DZA TUN NCL PYF PRI GUM BMU FLK GUF XKX""".split()
+NAM BWA GHA SEN CPV STP MUS SYC LSO COL BTN SLB TLS""".split()
+_PARTLY = """MEX GTM HND SLV DOM ECU PER BOL PRY HUN MNE SRB BIH MKD ALB MDA UKR IND
+PAK BGD LKA NPL MYS IDN PHL SGP MDV LBN JOR GEO ARM
+HKG FJI PNG KEN ZMB MWI MOZ MDG COM GMB GNB BEN TGO CIV LBR
+SLE NGA MRT MAR TUN XKX""".split()
 _NOT = """NIC CUB HTI VEN BLR RUS MMR CHN PRK VNM LAO KHM BRN AFG IRN SYR PSE SAU
 YEM OMN ARE QAT BHR KAZ UZB TKM TJK AZE MAC ZWE SWZ UGA RWA BDI ETH ERI DJI SOM
-SSD SDN CAF TCD CMR COG COD GAB GNQ MLI BFA LBY EGY ESH""".split()
+SSD SDN CAF TCD CMR COG COD GAB GNQ MLI BFA LBY EGY ESH AGO DZA GIN NER TZA IRQ KWT
+TUR KGZ THA""".split()
 democracy = {}
 for i in isos:
     if i in _FREE: democracy[i] = 0
@@ -416,15 +421,18 @@ _LANGFAM = {"MAR": 1, "DZA": 1, "TUN": 1, "LBY": 1, "EGY": 1, "MRT": 1,
 "PNG": 13, "GRL": 14, "GEO": 15, "NCL": 5, "PYF": 5, "GUM": 5}
 langfam = {i: _LANGFAM.get(i, 0) for i in isos}
 
-# ---------------------------------------------------------------- government type (0 republic, 1 monarchy, 2 one-party, 3 theocracy)
+# ---------------------------------------------------------------- government type (CIA World Factbook; 0 republic, 1 monarchy, 2 one-party, 3 theocracy)
+# Monarchies include the Commonwealth realms, whose head of state is the British
+# monarch, and territories of the British and Danish crowns.
 _MON = """GBR NOR SWE DNK NLD BEL ESP LUX MCO LIE AND JPN THA KHM MYS BRN SAU ARE
-QAT KWT BHR OMN JOR BTN TON MAR LSO SWZ""".split()
+QAT KWT BHR OMN JOR BTN TON MAR LSO SWZ AUS CAN NZL PNG SLB JAM BHS BLZ ATG GRD KNA LCA
+VCT TUV BMU FLK GRL""".split()
 gov = {i: 0 for i in isos}
 for i in _MON:
     if i in gov: gov[i] = 1
 for i in ("CHN", "VNM", "LAO", "CUB", "PRK"):
     gov[i] = 2
-for i in ("IRN", "VAT"):
+for i in ("IRN", "AFG", "VAT"):
     if i in gov: gov[i] = 3
 
 # ---------------------------------------------------------------- coffee production, tonnes (FAO 2023, approx; 0 = ~none)
@@ -496,7 +504,7 @@ MAPS = {"coffee": coffee, "tea": tea, "beer": beer, "wine": wine,
         "nuclear": nuclear,
         **{k: {i: v for i, v in m.items() if i in isos} for k, m in SOURCED.items()}}
 FULL_COV = {"timezones", "driving", "landlocked", "nobel", "olympics",
-            "olympicsPC", "unesco", "democracy", "legal", "plugs", "metric",
+            "olympicsPC", "unesco", "legal", "plugs", "metric",
             "eu", "nato", "brics", "opec", "g20", "langfam", "gov",
             "coffeeProd", "commonwealth", "nuclear", "dino", "lakes"}
 
