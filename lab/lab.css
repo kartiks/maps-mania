@@ -93,10 +93,11 @@
 .lab #bigYear{position:absolute;right:10px;bottom:6px;font-family:var(--head);font-weight:var(--hw);font-size:clamp(40px,11vw,92px);line-height:1;color:var(--ink);pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 8px var(--panel),0 0 2px var(--panel)}
 .lab.racing #bigYear{display:block}
 .lab.racing #labRace{display:block;position:relative;margin:2px 0 10px}
+.lab.racing .labGo{order:4;margin:0 0 10px}.lab.racing .map-legend-meta{display:none}.lab.racing .labGo button{min-height:44px}
 .lab.racing .rankings .rank-col:not(.insight){display:none}.lab.racing .rankings{grid-template-columns:1fr}
 .rr{position:absolute;left:0;right:0;top:0;height:28px;display:grid;grid-template-columns:22px minmax(0,34%) minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:14px;transition:transform .5s cubic-bezier(.3,0,.3,1),opacity .4s}
 .rr i{font-style:normal;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}.rr b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rr em{display:block;height:18px;background:var(--mute);border-radius:var(--rb);transform-origin:0 50%;transition:transform .5s linear}.rr span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.rr em{display:block;height:18px;background:var(--mute);border-radius:0 4px 4px 0;transition:width .5s linear}.rr span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .rr.me em{background:var(--accent)}.rr.me b{color:var(--link)}
 
 .lab #map .country{transition:fill .5s ease var(--d,0ms)}

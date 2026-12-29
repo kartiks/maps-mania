@@ -28,7 +28,7 @@ function ramp(color){
  if(color===d3.interpolateRdYlGn)f=twoWay;
  else{
   // At night more is brighter, as with city lights. By day the palest steps are skipped where they would melt into the sea.
-  const g=L().dark&&lum(color(0))>lum(color(1))?t=>color(1-t):color; let lo=L().dark?.08:.16;
+  const g=L().dark&&lum(color(0))>lum(color(1))?t=>color(1-Math.pow(t,1.4)):color; let lo=L().dark?.08:.16;
   if(!L().dark)for(let t=.7;t>=.16;t-=.02)if(dE(g(t),L().sea)<15){lo=t+.02;break}
   f=t=>g(lo+(1-lo)*t);
  }
@@ -144,6 +144,7 @@ function pauseRace(done){clearInterval(race.timer);race.timer=null;$id('goRace')
 function stopRace(){if(!race.on)return;clearInterval(race.timer);race.timer=null;race.on=false;race.pool=null;root.classList.remove('racing');$id('goRace').textContent='Start the race'}
 $id('goRace').onclick=()=>{if(!race.on)startRace();else if(race.timer)pauseRace();else{if(year>=race.to)setYear(race.from);runRace()}};
 $id('endRace').onclick=()=>{stopRace();picked=null;setYear(+$('#yearSlider').max);renderTable();$id('goRace').focus({preventScroll:true})};
+const SHORT={USA:'United States',COD:'DR Congo',TZA:'Tanzania',SRB:'Serbia',ARE:'UAE'};
 function drawRace(){
  $id('bigYear').textContent=yl(year);
  const all=sortedVals(), n=narrow.matches?7:8, rows=all.slice(0,n).map((x,i)=>({...x,i,rank:i+1})), mine=all.findIndex(x=>x.iso===selected);
@@ -153,9 +154,9 @@ function drawRace(){
  const old=new Map([...box.children].map(e=>[e.dataset.iso,e]));
  for(const x of rows){
   let e=old.get(x.iso); old.delete(x.iso);
-  if(!e){e=document.createElement('div');e.className='rr';e.dataset.iso=x.iso;e.innerHTML='<i></i><b></b><em></em><span></span>';e.children[1].textContent=x.name;e.style.opacity=0;e.style.transform=`translateY(${(n+.6)*H}px)`;e.children[2].style.transform=`scaleX(${Math.max(.004,x.v/max)})`;box.append(e);e.getBoundingClientRect()}
+  if(!e){e=document.createElement('div');e.className='rr';e.dataset.iso=x.iso;e.innerHTML='<i></i><b></b><em></em><span></span>';e.children[1].textContent=SHORT[x.iso]||x.name;e.style.opacity=0;e.style.transform=`translateY(${(n+.6)*H}px)`;e.children[2].style.width=`${Math.max(.4,100*x.v/max)}%`;box.append(e);e.getBoundingClientRect()}
   e.style.opacity=1; e.classList.toggle('me',x.iso===selected); e.children[0].textContent=x.rank; e.children[3].textContent=fmt(x.v);
-  e.style.transform=`translateY(${x.i*H}px)`; e.children[2].style.transform=`scaleX(${Math.max(.004,x.v/max)})`;
+  e.style.transform=`translateY(${x.i*H}px)`; e.children[2].style.width=`${Math.max(.4,100*x.v/max)}%`;
  }
  for(const e of old.values()){e.style.opacity=0;e.style.transform=`translateY(${(n+.6)*H}px)`;const k=e;clearTimeout(k.t);k.t=setTimeout(()=>{if(k.style.opacity==='0')k.remove()},500)}
 }
@@ -229,7 +230,7 @@ function setLook(k){
  if(labGlobe&&globeView&&k!=='night'){labGlobe=false;setGlobe(false)}
  fitProjection(); applyYear(); goButtons(); opened=!!l; if(l)opening();
 }
-$('#labBar').addEventListener('click',e=>{const k=e.target.closest('[data-look]')?.dataset.look; if(k)setLook(k); else if(e.target.closest('.rev'))$id('labSheet')?.showModal()});
+$('#labBar').addEventListener('click',e=>{const k=e.target.closest('button[data-look]')?.dataset.look; if(k)setLook(k); else if(e.target.closest('.rev'))$id('labSheet')?.showModal()});
 if(window.LAB_STATIC){ // the private copy: no address changes, no live checks, and links lead to the real site
  const SITE='https://maps-mania.k4tech.in'; revalidate=async ds=>setDsStatus(ds,'📦 Saved record. This preview does not check for newer figures.'); revalidatePoints=async()=>{};
  readAddress=()=>({view:'world',ds:null,year:null,place:'',compare:''});
