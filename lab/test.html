@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Test frames, not for merging</title><style>body{margin:0;background:#888}pre{background:#fff;margin:0;padding:8px;font:12px monospace;white-space:pre-wrap}#f{display:flex;gap:12px;align-items:flex-start}iframe{border:0;flex:none}</style><div id="f"></div><pre id="out">running</pre><script>
+// ?s=390x844,390x844&u=/%23night,/%23chart&js=<code run in each page>
+const q=new URLSearchParams(location.search),out=document.getElementById('out'),box=document.getElementById('f'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),log=[],say=t=>{log.push(t);out.textContent=log.join('\n')};
+addEventListener('unhandledrejection',e=>say('REJ '+e.reason));
+async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>say('PAGE ERROR '+u+' '+e.message+' '+e.lineno));const d=()=>f.contentDocument;for(let i=0;d().querySelector('#map')&&i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
+(async()=>{const us=(q.get('u')||'/').split(','),ss=(q.get('s')||'390x844').split(',');
+ await Promise.all(us.map(async(u,k)=>{const f=await frame(ss[k%ss.length],u);if(q.get('js')){try{const r=await f.contentWindow.eval(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));${q.get('js')}})()`);if(r!==undefined)say(u+': '+(typeof r==='string'?r:JSON.stringify(r)))}catch(e){say('ERR '+u+' '+e)}}}));
+ say('done');
+})().catch(e=>say('ERR '+e.stack));
+</script>
