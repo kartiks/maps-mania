@@ -68,3 +68,4 @@ body .compare{background:#0a2846;border-color:rgba(120,200,255,.18)}body .compar
 body #compareBody svg text{fill:#9cc2dd}body #compareBody .grid{stroke:rgba(120,200,255,.18)}body #compareBody .cross{stroke:#9cc2dd}
 body .spot-links a,body .spot-links button{border-color:rgba(77,227,255,.6);color:#b9ecf9}
 body .sec-head h1,body .place-table caption{color:#fff}body .place-table tbody th{box-shadow:none;border-color:rgba(120,200,255,.14);color:#e8f4ff;background:none}body .place a{color:#4de3ff}
+body .compare .hint{color:#9cc2dd}
