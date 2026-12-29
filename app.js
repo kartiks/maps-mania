@@ -121,8 +121,8 @@ const DATASETS=[
 {id:'legal',icon:'⚖️',label:'Legal System',cat:'Curiosities',type:'curated',map:'legal',unit:'system',fmt:'legal',discrete:{0:'#7fb3d5',1:'#2a9d8f',2:'#e9c46a',3:'#c2255c'},snapshot:2024,desc:'Civil, common, mixed or religious legal tradition',source:'JuriGlobe (Univ. of Ottawa) • Curated, approx.'},
 {id:'plugs',icon:'🔌',label:'Plug Types',cat:'Curiosities',type:'curated',map:'plugs',unit:'plug type',fmt:'plug',discrete:{0:'#e8590c',1:'#2a9d8f',2:'#3a86ff',3:'#8338ec',4:'#ff006e',5:'#6c757d'},snapshot:2024,desc:'Which mains plug each country uses (primary type)',source:'WorldStandards • Curated, approx.'},
 {id:'metric',icon:'📏',label:'Metric System',cat:'Curiosities',type:'curated',map:'metric',unit:'system',fmt:'metric',discrete:{0:'#e8590c',1:'#2a9d8f'},snapshot:2024,desc:'Only 3 countries have not adopted metric',source:'WorldStandards • Curated'},
-{id:'eu',icon:'🇪🇺',label:'EU Members',cat:'Curiosities',type:'curated',map:'eu',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'27 European Union member states',source:'European Union • Curated'},
-{id:'nato',icon:'🛡️',label:'NATO Members',cat:'Curiosities',type:'curated',map:'nato',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'32 NATO allies',source:'NATO • Curated'},
+{id:'eu',face:'DEU',icon:'🇪🇺',label:'EU Members',cat:'Curiosities',type:'curated',map:'eu',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'27 European Union member states',source:'European Union • Curated'},
+{id:'nato',face:'DEU',icon:'🛡️',label:'NATO Members',cat:'Curiosities',type:'curated',map:'nato',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'32 NATO allies',source:'NATO • Curated'},
 {id:'brics',icon:'🧱',label:'BRICS',cat:'Curiosities',type:'curated',map:'brics',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff',2:'#d9b8ff'},snapshot:2025,desc:'10 full members + partner countries (approx.)',source:'BRICS summits • Curated, approx.'},
 {id:'opec',icon:'🛢️',label:'OPEC Members',cat:'Curiosities',type:'curated',map:'opec',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'12 OPEC oil exporters',source:'OPEC • Curated'},
 {id:'g20',icon:'🤝',label:'G20 Members',cat:'Curiosities',type:'curated',map:'g20',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'19 states + EU + African Union',source:'G20 • Curated'},
@@ -405,7 +405,7 @@ function fitProjection(spin){
  else proj=flat().fitExtent(india?[[8,8],[W-8,H-8]]:[[2,2],[W-2,H-2]],landFc);
  projRef=proj; path=d3.geoPath(proj);
  // A conic projection has no finite outline of the globe: there the sea is the whole frame.
- g.select('.ocean').attr('d',india?`M0,0H${W}V${H}H0Z`:path({type:'Sphere'}));
+ g.select('.ocean').classed('frame',india).attr('d',india?`M0,0H${W}V${H}H0Z`:path({type:'Sphere'}));
  g.select('.graticule').attr('d',path(india?d3.geoGraticule().extent([[55,-5],[110,45]]).step([5,5])():d3.geoGraticule10()));
  g.selectAll('.context path').attr('d',path);
  g.selectAll('path.country').attr('d',path);
@@ -642,6 +642,10 @@ async function loadDataset(ds){
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
   $$('.ds-item').forEach(el=>{const on=el.dataset.id===ds.id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on)});
+ // On small screens the list is a strip: bring the map on show into it.
+ const strip=$('#datasetList'), active=strip.querySelector('.active');
+ if(active&&narrow.matches)strip.scrollLeft+=active.getBoundingClientRect().left-strip.getBoundingClientRect().left-12;
+ if(ds.face&&!chosen&&svg)faceCountry(ds.face); // Europe's maps open on Europe
  $('#map svg')?.setAttribute('aria-label',`${ds.label} ${view.id==='india'?'map of India by state':'world map'} — use the ${view.unit} search or the table below to explore by keyboard`);
   if(ds.type==='points'){
    $('#mapLoading').style.display=P().events.length?'none':'flex';
