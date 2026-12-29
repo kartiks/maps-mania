@@ -34,8 +34,8 @@ function mapLink(ds, place, year) {
 }
 const table = (caption, head, rows) => `<div class="tablewrap place-table"><table><caption>${caption}</caption><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 
-/** Why a figure is missing, where that is known: the site's own lists leave out places too small to draw. */
-const missing = (ds, place) => ds.type === 'curated' && OFF_MAP[place] ? 'Not on this map’s list' : `No data${records.get(ds).note ? '<small>See the notes below</small>' : ''}`;
+/** The site's own lists don't cover every place, which isn't the same as the source having no figure. */
+const missing = (ds, place) => ds.type === 'curated' ? 'Not on this map’s list' : `No data${records.get(ds).note ? '<small>See the notes below</small>' : ''}`;
 function dataTables(datasets, place, found) {
   return CATS.map(cat => {
     const list = datasets.filter(d => d.cat === cat && d.type !== 'points');
@@ -66,17 +66,16 @@ function page(place) {
   const found = new Map(datasets.map(ds => [ds, latest(ds, place)]).filter(([, f]) => f));
   const facts = [...found].filter(([ds]) => LEAD[ds.id]).map(([ds, f]) => `${LEAD[ds.id]} ${fmt(f.value, ds)} (${yl(f.year, ds)})`);
   const notes = state ? datasets.filter(ds => records.get(ds).note).map(ds => `<p><b>${esc(ds.label)}:</b> ${esc(records.get(ds).note)}</p>`).join('') : '';
-  const kind = state ? (india.features.find(f => f.id === place).properties.type === 'UT' ? 'union territory' : 'state') : '';
   return {
     path: placePath(place),
-    title: `${name} in data${state ? ', from official statistics' : ''} | Maps Mania`,
-    description: `The latest figures Maps Mania holds on ${name}${state ? `, ${kind === 'state' ? 'a state' : 'a union territory'} of India` : ''}, each with its year and source${facts.length ? `: ${facts.join(', ')}` : ''}.`,
+    title: `${name}${state ? ', India' : ''} in data | Maps Mania`,
+    description: `${name}${state ? ', India' : ''}${facts.length ? `: ${facts.join(', ')}` : ''}. The latest figure from every map, with its year, rank and source.`,
     picture: state ? 'india/population' : 'home', alt: state ? 'Map of India by state' : 'World map coloured by population',
     body: `<main class="section place"><p class="crumbs"><a href="${mapPath(state ? INDIA_DATASETS[0] : DATASETS[0])}?${state ? 'state' : 'country'}=${place.replace(/^IN-/, '')}">← ${esc(name)} on the map</a> <a href="/country/">All countries and states</a></p>
 <div class="sec-head"><h1>${esc(name)} in data</h1><p>The latest figure on ${esc(name)} from every map on the site: ${found.size} of ${datasets.length} have one. Ranks count from the highest value among places with data for that year.</p>${place === 'IND' ? '<p>For its 28 states and 8 union territories, see <a href="/country/#states">their own pages</a> or <a href="/india/population/">the India map</a>.</p>' : ''}</div>
 ${dataTables(datasets, place, found)}${state ? '' : dotTable(place)}
 ${notes ? `<details class="place-notes"><summary>Notes on these figures</summary>${notes}</details>` : ''}
-<div class="honest">⚠️ “No data” means the source has no value for ${esc(name)}, not zero.${OFF_MAP[place] ? ` ${esc(name)} is too small to draw on the world map, and the lists put together for this site leave out such places: “Not on this map’s list” means just that.` : ''} Sources marked curated or approximate are rounded. World Bank figures come from the site’s saved record, so the map can show a newer or revised one after it checks with the World Bank. <a href="/#sources">All sources</a></div>
+<div class="honest">⚠️ “No data” means the source has no value for ${esc(name)}, not zero.${state ? '' : ` “Not on this map’s list” means the list put together for that map doesn’t include ${esc(name)}${OFF_MAP[place] ? ', which is too small to draw on the world map' : ''}.`} ${state ? '' : 'Sources marked curated or approximate are rounded. World Bank figures come from the site’s saved record, so the map can show a newer or revised one after it checks with the World Bank. '}<a href="/#sources">All sources</a></div>
 </main>`,
   };
 }

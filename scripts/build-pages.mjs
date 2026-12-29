@@ -32,11 +32,13 @@ function between(from, to) {
   return template.slice(from === '<footer>' ? a : a + from.length, b).trimStart();
 }
 
+/** A map's own description, without the invitation to use the slider or a list of rounds that the years repeat. */
+const about = ds => ds.desc.replace(/\s*[—–.]\s*drag time\.?$/i, '').replace(/\s*[—–]\s*NFHS 2019-21 and 2023-24$/, '').replace(/[.!]$/, '');
 function describe(ds, r) {
-  const what = ds.desc.replace(/\s*[—–.]\s*drag time\.?$/i, '').replace(/\.$/, '');
+  const what = about(ds);
   const where = ds.type === 'in' ? 'See every state and union territory on an interactive map of India' : ds.type === 'points' ? 'See them on an interactive world map' : 'See every country on an interactive world map';
   const [a, b] = [r.years[0], r.years.at(-1)];
-  return `${what}. ${where}, ${a === b ? yl(a, ds) : `${yl(a, ds)} to ${yl(b, ds)}`}.`;
+  return `${what}. ${where}, ${a === b ? yl(a, ds) : `${yl(a, ds)} ${r.years.length === 2 ? 'and' : 'to'} ${yl(b, ds)}`}.`;
 }
 function head({ title, name, description, path, picture, alt }) {
   const t = esc(title), d = esc(description), url = SITE + path;
@@ -54,15 +56,14 @@ function head({ title, name, description, path, picture, alt }) {
 }
 
 /** The table under a map for the year it opens on, as renderTable() in app.js draws it. */
-function table(ds) {
-  const r = record(ds);
+function table(ds, r) {
   if (ds.type === 'points') {
-    const rows = r.events.filter(e => ds.ptYear(e) === r.start).sort((a, b) => ds.ptVal(b) - ds.ptVal(a)).map(e => ds.ptRow(e));
+    const rows = r.events.filter(e => ds.ptYear(e) === r.start).sort((a, b) => ds.ptVal(b) - ds.ptVal(a)).map((e, i) => [i + 1, ...ds.ptRow(e)]);
     return { heads: ds.ptHead(), rows };
   }
   const rank = ds.discrete ? v => Object.keys(ds.discrete).map(Number).indexOf(v) : v => -v;
   const rows = [...r.byYear[r.start]].sort(([a, v], [b, w]) => rank(v) - rank(w) || (ds.discrete ? names[a].localeCompare(names[b]) : 0))
-    .map(([place, v]) => [`<b>${placeName(place)}</b> <small>${place}</small>`, `<b>${fmt(v, ds)}</b>`, yl(r.start, ds)]);
+    .map(([place, v], i, all) => [ds.discrete ? i + 1 : all.findIndex(x => x[1] === v) + 1, `<b>${placeName(place)}</b> <small>${place}</small>`, `<b>${fmt(v, ds)}</b>`, yl(r.start, ds)]);
   return { heads: [VIEWS[ds.type === 'in' ? 'india' : 'world'].Unit, `${esc(ds.label)} (${esc(ds.unit)})`, 'Year'], rows };
 }
 /** /map/ and /india/: every map of a view, by subject, as plain links. */
@@ -76,7 +77,7 @@ function listPage(path, datasets) {
       : `${datasets.length} interactive world maps, many with a timeline: population, GDP, CO₂, life expectancy, languages, volcanoes, Nobel laureates and more.`,
     body: `<main class="section place"><p class="crumbs"><a href="/">← Back to the map</a> ${other} <a href="/country/">Countries and states</a></p>
 <div class="sec-head"><h1>${state ? 'India by state' : 'World maps'}</h1><p>${datasets.length} maps, each with its source.</p></div>
-${cats.map(cat => `<div class="sec-head"><h2>${cat}</h2></div><ul class="map-list">${datasets.filter(d => d.cat === cat).map(d => `<li><a href="${mapPath(d)}">${d.icon} ${esc(d.label)}</a> <span>${esc(d.desc)}</span></li>`).join('')}</ul>`).join('\n')}
+${cats.map(cat => `<div class="sec-head"><h2>${cat}</h2></div><ul class="map-list">${datasets.filter(d => d.cat === cat).map(d => `<li><a href="${mapPath(d)}">${d.icon} ${esc(d.label)}</a> <span>${esc(about(d))}</span></li>`).join('')}</ul>`).join('\n')}
 </main>`,
   };
 }
@@ -91,19 +92,32 @@ for (const ds of ALL) {
   if (!existsSync(new URL(`pictures/${id}.png`, root))) throw new Error(`pictures/${id}.png is missing: run scripts/build-pictures.mjs`);
   const title = mapTitle(ds), name = title.replace(' | Maps Mania', '');
   let html = template.slice(0, template.indexOf(START)) + head({ title, name, description: describe(ds, record(ds)), path, picture: id, alt: name }) + template.slice(template.indexOf(END) + END.length + 1);
-  html = swap(html, '<h1 id="mapTitle">Population</h1>', `<h1 id="mapTitle">${ds.icon} ${esc(ds.label)}</h1>`);
+  // On a map's page the map is the subject, so its name is the h1.
+  html = swap(html, '<h1 id="viewTitle">World Explorer</h1>', '<h2 id="viewTitle">World Explorer</h2>');
+  html = swap(html, '<h2 id="mapTitle">Population</h2>', `<h1 id="mapTitle">${ds.icon} ${esc(ds.label)}</h1>`);
   html = swap(html, '<p id="mapSub"></p>', `<p id="mapSub">${esc(ds.desc)}</p>`);
   html = swap(html, '<p id="sourceNote" class="source-note"></p>', `<p id="sourceNote" class="source-note">Source: ${esc(ds.source)}</p>`);
-  html = swap(html, '<div id="map">', `<div id="map"><noscript><style>#mapLoading{display:none}</style><img src="/pictures/${id}.png" width="1200" height="630" alt="${esc(name)}"></noscript>`);
+  html = swap(html, '<p class="no-map">', `<img src="/pictures/${id}.png" width="1200" height="630" alt="${esc(name)}"><p class="no-map">`);
+  // What app.js sets once it runs, so the page reads right before and without it.
+  const r = record(ds), view = VIEWS[ds.type === 'in' ? 'india' : 'world'], hide = what => { html = swap(html, what, what + ' hidden'); };
+  html = swap(html, '<span id="yearLabel" class="year">2024</span>', `<span id="yearLabel" class="year">${yl(r.start, ds)}</span>`);
+  html = swap(html, 'id="rangeLabel">1960 — 2024<', `id="rangeLabel">${yl(r.years[0], ds)} — ${yl(r.years.at(-1), ds)}<`);
+  html = swap(html, '<p id="tableSub">Ranked highest-first. Click a row to spotlight the country on the map.</p>',
+    `<p id="tableSub">${ds.type === 'points' ? 'Largest first. Click a row (or press Enter) to fly to it on the map.' : `${ds.discrete ? 'Grouped by category.' : 'Ranked highest-first.'} Click a row (or press Enter) to spotlight the ${view.unit} on the map.`}</p>`);
+  if (r.years.length < 2) hide('<div class="timeline" id="timelineBar"');
   if (ds.type === 'in') {
     const { world, india } = VIEWS;
+    hide('<button id="globeBtn"');
+    html = swap(html, `placeholder="${world.search}" aria-label="Search country"`, `placeholder="${india.search}" aria-label="Search state"`);
+    html = swap(html, 'Click a country for details', 'Click a state for details');
+    html = swap(html, '⚖️ Compare two countries', '⚖️ Compare two states');
     for (const key of ['title', 'lead', 'table']) html = swap(html, `>${world[key]}</`, `>${india[key]}</`);
     html = swap(html, 'data-view="world" class="active" aria-pressed="true"', 'data-view="world" aria-pressed="false"');
     html = swap(html, 'data-view="india" aria-pressed="false"', 'data-view="india" class="active" aria-pressed="true"');
   }
-  const { heads, rows } = table(ds);
+  const { heads, rows } = table(ds, r);
   html = swap(html, '<th>#</th><th>Country</th><th id="thMetric">Value</th><th>Year</th>', `<th>#</th><th>${heads[0]}</th><th id="thMetric">${heads[1]}</th><th>${heads[2]}</th>`);
-  html = swap(html, '<tbody id="tableBody"></tbody>', `<tbody id="tableBody">${rows.map((r, i) => `<tr>${[i + 1, ...r].map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`);
+  html = swap(html, '<tbody id="tableBody"></tbody>', `<tbody id="tableBody">${rows.map(cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`);
   write(path, html);
 }
 const places = placePages(), lists = [listPage('/map/', DATASETS), listPage('/india/', INDIA_DATASETS)];
