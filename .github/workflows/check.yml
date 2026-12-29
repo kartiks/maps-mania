@@ -19,8 +19,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check app.js
-          node --check scripts/fetch-data.mjs
-          node --check scripts/check-data.mjs
+          for f in scripts/*.mjs; do node --check "$f"; done
           python -m py_compile scripts/*.py
       - name: Data consistency
         run: node scripts/check-data.mjs
@@ -28,3 +27,7 @@ jobs:
         run: |
           python scripts/build-curated-extra.py > /dev/null
           git diff --exit-code -- data/curated-extra.js || { echo "::error::data/curated-extra.js is out of date — run python3 scripts/build-curated-extra.py and commit it"; exit 1; }
+      - name: Map pages build
+        run: node scripts/build-pages.mjs
+      - name: Preview pictures are up to date
+        run: node scripts/build-pictures.mjs --check

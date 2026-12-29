@@ -2,13 +2,16 @@
 Interactive world maps and dot layers: population, GDP, CO₂, coffee, Nobel laureates, Olympic medals, languages, birds, earthquakes, volcanoes, time zones, driving side, highest peaks, lakes, nuclear power & more — with timelines (77 datasets). Plus an **India view**: the 36 states and union territories, from official statistics (48 datasets).
 
 ## Run
-No build step. Serve statically (required — browsers block local data files over `file://`):
+Serve statically (required — browsers block local data files over `file://`):
 ```bash
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
 Everything the map needs is in the repo (D3 is vendored in `vendor/`), so it also
-works offline. Only the web fonts come from Google Fonts; without them the page
+works offline. To open map addresses such as `/map/population/` directly, or to
+reload one, first run `node scripts/build-pages.mjs` (no packages needed; see
+[Addresses and link previews](#addresses-and-link-previews)). Only the web fonts
+come from Google Fonts; without them the page
 falls back to system fonts.
 
 ## How data works (saved record + background update)
@@ -27,7 +30,8 @@ falls back to system fonts.
    (or `python3 scripts/build-snapshot-from-wdi.py WDI_CSV.zip`) and commit
    `data/wb/`, including `manifest.json`, which both scripts update. After a
    `population` refresh, also re-run `python3 scripts/build-curated-extra.py`
-   (Olympic medals per million use it) and commit `data/curated-extra.js`.
+   (Olympic medals per million use it) and commit `data/curated-extra.js`. Then redraw
+   the preview pictures (see [Addresses and link previews](#addresses-and-link-previews)).
 
 Curated country snapshots (no timeline) live in `data/curated-extra.js` (38 maps).
 Five of them are computed from public datasets by `scripts/build-sourced.py`
@@ -94,14 +98,49 @@ python3 scripts/build-india.py
   latest year; scrubbing pauses it; ⏭ jumps to latest). Single-year snapshots
   hide the slider and show a "Timeline unavailable" notice instead.
 
+- On phones and tablets (under 1050px), picking a country opens its details in a
+  card over the bottom of the screen, with the map still in view above it. Close
+  it with ✕ or Esc.
+- **Share** copies a link to the map, year and country on show, or opens the
+  phone's own share menu.
+
+## Addresses and link previews
+Every map has its own address, built from its label:
+
+| Address | Opens |
+|---|---|
+| `/map/gdp-per-capita/` | World view, that map, latest year |
+| `/map/gdp-per-capita/?year=1990&country=JPN` | …in 1990 with Japan in the spotlight (ISO 3-letter code) |
+| `/india/literacy-rate/?state=KL` | India view, Kerala in the spotlight (ISO 3166-2:IN code) |
+| `/?view=india` | India view (older links) |
+
+The address follows what the visitor picks. Chat apps and search engines read a
+page's title, description and picture without running `app.js`, so each map also has
+a page of its own: `scripts/build-pages.mjs` writes `index.html` again as
+`map/<slug>/index.html` or `india/<slug>/index.html` with that map's details in the
+head. Those pages aren't committed. Vercel runs the script on every deployment
+(`vercel.json`), and CI runs it on every pull request.
+
+The preview pictures in `pictures/` are committed. CI fails when one no longer
+matches the data, so redraw them after changing a dataset or its colours:
+```bash
+npm install --no-save @resvg/resvg-js sharp @expo-google-fonts/fraunces @expo-google-fonts/outfit
+node scripts/build-pictures.mjs   # draws only the ones that changed
+```
+Changing a dataset's label changes its address. To keep old links working, add
+`slug:'the-old-slug'` to the dataset in `app.js`.
+
 ## Checks
 ```bash
 node scripts/check-data.mjs
+node scripts/build-pages.mjs
+node scripts/build-pictures.mjs --check
 ```
 Validates map ids, World Bank records against `data/wb/indicators.json` and
 `manifest.json`, curated values and category labels, related-fact pairs and point
 layers. CI (`.github/workflows/check.yml`) runs it on every pull request, along
-with syntax checks and a check that `data/curated-extra.js` matches its builder.
+with syntax checks, a build of the map pages, and checks that `data/curated-extra.js`
+and the preview pictures match what they are built from.
 
 ## Adding a dataset
 - **India dataset:** add a builder to `scripts/build-india.py` that writes
@@ -119,7 +158,8 @@ with syntax checks and a check that `data/curated-extra.js` matches its builder.
   `LABELS` entry in `app.js`. Cite the source in `data/README.md` and `index.html`.
 - **Dot layer:** add records in `scripts/build-points.py` (or a JSON file like
   `data/earthquakes.json`) and a `type:'points'` entry modelled on the existing ones.
-- Run `node scripts/check-data.mjs` before committing.
+- Then draw its preview picture (`scripts/build-pictures.mjs`, above) and run the
+  checks before committing.
 
 ## Files
 - `index.html` — structure, explorer, sources
@@ -132,7 +172,9 @@ with syntax checks and a check that `data/curated-extra.js` matches its builder.
 - `data/earthquakes.json` — M6+ quakes snapshot, generated by `scripts/build-earthquakes.py`
 - `data/wb/` — World Bank record, `indicators.json` (dataset ids, codes, aggregate blocklist) and `manifest.json`
 - `data/` — boundaries and provenance (`data/README.md`)
-- `scripts/` — `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
+- `pictures/` — the preview picture of each map, drawn by `scripts/build-pictures.mjs`
+- `vercel.json` — tells Vercel to run `scripts/build-pages.mjs` and serve the folder
+- `scripts/` — `build-pages.mjs` (a page per map), `build-pictures.mjs` (preview pictures), `app-config.mjs` (runs parts of `app.js` for those two), `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
 
 ## Licence
 Code: MIT (see `LICENSE`). Data and vendored libraries keep their own licences and

@@ -63,3 +63,4 @@ body footer a{color:#4de3ff}
 body ::selection{background:rgba(77,227,255,.4)}
 body :focus-visible{outline-color:#4de3ff}
 body .detail .intro{color:#9cc2dd}
+@media(max-width:1050px){body #detailCard{background:#0a2846;border-color:rgba(120,200,255,.35)}body .card-bar button{background:#0a2846;border-color:#4de3ff;color:#4de3ff}}
