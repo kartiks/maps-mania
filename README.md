@@ -105,10 +105,10 @@ python3 scripts/build-india.py
   phone's own share menu.
 - **Compare two countries** (or two Indian states): pick a country, then name another
   under the map. Both go on one chart over the years. A dashed stretch means there
-  are no figures in between. Maps with one year show two bars or two
-  answers instead. Dot maps can't be compared.
-- **All data for …** in a country's details opens its own page, with every figure
-  the site holds for it, and the year and source of each.
+  are no figures in between. Where there is only one year of figures, it shows the two
+  values instead. Dot maps can't be compared.
+- **All data for …** in a country's details opens its own page, with the latest
+  figure for it from every map, and the year and source of each.
 
 ## Addresses and link previews
 Every map has its own address, built from its label:
@@ -119,15 +119,18 @@ Every map has its own address, built from its label:
 | `/map/gdp-per-capita/?year=1990&country=JPN` | …in 1990 with Japan in the spotlight (ISO 3-letter code) |
 | `/map/gdp-per-capita/?country=IND&compare=CHN` | …with India and China on one chart |
 | `/india/literacy-rate/?state=KL` | India view, Kerala in the spotlight (ISO 3166-2:IN code) |
-| `/country/japan/`, `/state/kerala/` | Every figure held for that place; `/country/` lists them all |
+| `/country/japan/`, `/state/kerala/` | The latest figure for that place from every map; `/country/` lists them all |
+| `/map/`, `/india/` | A list of every world map, and of every map of India |
 | `/?view=india` | India view (older links) |
 
 The address follows what the visitor picks. Chat apps and search engines read a
 page's title, description and picture without running `app.js`, so each map also has
 a page of its own: `scripts/build-pages.mjs` writes `index.html` again as
 `map/<slug>/index.html` or `india/<slug>/index.html` with that map's details in the
-head. It also writes the country and state pages (`scripts/place-pages.mjs`), which are
-plain tables that work without JavaScript. None of these pages are committed. Vercel runs the script on every deployment
+head, and its name, table and source in the body, so the figures can be found and read
+without JavaScript. It also writes the country and state pages (`scripts/place-pages.mjs`), which are
+plain tables that work without JavaScript. The build also writes the two lists of maps and `sitemap.xml`,
+which `robots.txt` points search engines to. None of these pages are committed. Vercel runs the script on every deployment
 (`vercel.json`), and CI runs it on every pull request.
 
 The preview pictures in `pictures/` are committed. CI fails when one no longer
@@ -143,12 +146,14 @@ Changing a dataset's label changes its address. To keep old links working, add
 ```bash
 node scripts/check-data.mjs
 node scripts/build-pages.mjs
+node scripts/check-pages.mjs
 node scripts/build-pictures.mjs --check
 ```
 Validates map ids, World Bank records against `data/wb/indicators.json` and
 `manifest.json`, curated values and category labels, related-fact pairs and point
 layers. CI (`.github/workflows/check.yml`) runs it on every pull request, along
-with syntax checks, a build of the map pages, and checks that `data/curated-extra.js`
+with syntax checks, a build and check of all pages (one heading each, own title, description and address, no dead
+links, all in the sitemap), and checks that `data/curated-extra.js`
 and the preview pictures match what they are built from.
 
 ## Adding a dataset
@@ -183,7 +188,7 @@ and the preview pictures match what they are built from.
 - `data/` — boundaries and provenance (`data/README.md`)
 - `pictures/` — the preview picture of each map, drawn by `scripts/build-pictures.mjs`
 - `vercel.json` — tells Vercel to run `scripts/build-pages.mjs` and serve the folder
-- `scripts/` — `build-pages.mjs` (a page per map), `build-pictures.mjs` (preview pictures), `place-pages.mjs` (a page per country and state, called by `build-pages.mjs`), `app-config.mjs` (runs parts of `app.js` for these), `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
+- `scripts/` — `build-pages.mjs` (a page per map), `build-pictures.mjs` (preview pictures), `place-pages.mjs` (a page per country and state, called by `build-pages.mjs`), `check-pages.mjs` (checks the built pages), `app-config.mjs` (runs parts of `app.js` for these), `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
 
 ## Licence
 Code: MIT (see `LICENSE`). Data and vendored libraries keep their own licences and

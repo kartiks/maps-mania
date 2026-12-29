@@ -696,14 +696,15 @@ function discreteLegend(ds){return Object.keys(ds.discrete).map(Number).map(k=>[
 const PT_BASE='#ece5d3';
 function updateMap(){
  if(!g)return;
+ const marked=d=>d.id===selected||(d.id===compare&&cur.type!=='points'); // dot maps have no comparison
  g.selectAll('.country')
   .attr('fill',d=>{if(cur.type==='points')return PT_BASE;const v=vals.get(d.id);return v==null?NODATA:colorScale(v)})
-  .attr('stroke',d=>d.id===selected||d.id===compare?'#000':'#1a1a1a')
-  .attr('stroke-width',d=>d.id===selected||d.id===compare?2.2:.7);
+  .attr('stroke',d=>marked(d)?'#000':'#1a1a1a')
+  .attr('stroke-width',d=>marked(d)?2.2:.7);
 }
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
 function renderRankings(){if(cur.type==='points')return renderPointRankings();
- $$('thead th')[1].textContent=view.Unit;$$('thead th')[3].textContent='Year';$('#thMetric').textContent=cur.label+' ('+cur.unit+')';
+ $$('#data th')[1].textContent=view.Unit;$$('#data th')[3].textContent='Year';$('#thMetric').textContent=cur.label+' ('+cur.unit+')';
  const s=sortedVals(), when=isSeries(cur)?'in '+yl(year):'in '+cur.snapshot;
  if(cur.discrete){
   // Categories have no "highest": show how many countries fall in each, and who is in the rarest one.
@@ -724,7 +725,7 @@ function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur
  const big=[...evs].sort((a,b)=>val(b)-val(a)).slice(0,5);
  const small=cur.ptSortBottomDesc?[...evs].filter(x=>cur.ptVal2(x)!=null).sort((a,b)=>cur.ptVal2(b)-cur.ptVal2(a)).slice(0,5):[...evs].sort((a,b)=>val(a)-val(b)).slice(0,5);
  $$('.rank-col h4')[0].textContent=cur.ptTopT();$$('.rank-col h4')[1].textContent=cur.ptBotT();
- $$('thead th')[1].textContent=cur.ptHead()[0];$$('thead th')[3].textContent=cur.ptHead()[2];
+ $$('#data th')[1].textContent=cur.ptHead()[0];$$('#data th')[3].textContent=cur.ptHead()[2];
  $('#thMetric').textContent=cur.ptHead()[1];
  $('#topList').innerHTML=big.map(x=>`<li><b>${cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||('No '+cur.ptCount+' this year');
  $('#bottomList').innerHTML=small.map(x=>`<li><b>${cur.ptSortBottomDesc?cur.ptVal2Fmt(cur.ptVal2(x)):cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||'—';
@@ -900,16 +901,30 @@ function renderCompare(){
  $('#comparePick').hidden=!selected; $('#compareClear').hidden=!compare;
  input.placeholder=`Add a ${india?'state':'country'}…`;
  if(document.activeElement!==input){input.value=compare?names[compare]:'';input.classList.remove('nomatch')}
- const body=$('#compareBody'); if(!selected||!compare){body.innerHTML='';return}
+ const body=$('#compareBody'); if(!selected||!compare){body.innerHTML='';pairDrawn=null;return}
  const pair=[selected,compare].map((iso,i)=>({name:esc(names[iso]),color:PAIR[i],s:isSeries(cur)?seriesOf(iso):[],v:vals.get(iso)}));
  const years=[...new Set(pair.flatMap(p=>p.s.map(d=>d[0])))].sort((a,b)=>a-b);
- if(hasTimeline&&years.length>1)compareChart(body,pair,years); else compareOnce(body,pair);
+ // Only the year on the map changed: move the marker, and leave the chart and an open table alone.
+ const key=JSON.stringify([cur.id,body.clientWidth,pair.map(p=>[p.name,p.s])]), chart=hasTimeline&&years.length>1;
+ if(chart&&pairDrawn?.key===key){pairDrawn.readout(year);return}
+ const table=body.querySelector('details'), open=table?.open, focused=table?.contains(document.activeElement);
+ pairDrawn=null;
+ if(!chart)return compareOnce(body,pair,years);
+ pairDrawn={key,readout:compareChart(body,pair,years)};
+ if(open)body.querySelector('details').open=true;
+ if(focused)body.querySelector('summary').focus({preventScroll:true});
 }
+let pairDrawn=null; // the chart on show: what it was drawn from, and how to move its marker
 const pairRow=(p,value,bar='')=>`<div class="pair-row"><i style="background:${p.color}"></i><span>${p.name}</span><b>${value}</b>${bar}</div>`;
-// One year only: the two values, with bars where a length means something.
-function compareOnce(body,pair){
- const when=isSeries(cur)?yl(year):cur.snapshot, max=d3.max(pair,p=>p.v), bars=!cur.discrete&&max>0&&pair.every(p=>p.v==null||p.v>=0);
- body.innerHTML=`<p class="hint">${cur.label}, ${when}. This map has one year only, so there is no line over time.</p>`
+// One year only: the two values, with bars where a length means something (0 °C isn't "no temperature").
+function compareOnce(body,pair,years){
+ let why='This map has one year only, so there is no line over time.', when=isSeries(cur)?yl(year):cur.snapshot;
+ if(hasTimeline){ // the map has more years, but these two places have one at most
+  if(!years.length){body.innerHTML=`<p class="hint">${cur.label}: no figures for either, in any year.</p>`;return}
+  when=yl(years[0]); why='The only year with figures here, so there is no line over time.'; pair.forEach(p=>p.v=p.s[0]?.[1]);
+ }
+ const max=d3.max(pair,p=>p.v), bars=!cur.discrete&&cur.unit!=='°C'&&max>0&&pair.every(p=>p.v==null||p.v>=0);
+ body.innerHTML=`<p class="hint">${cur.label}, ${when}. ${why}</p>`
   +pair.map(p=>pairRow(p,`${fmt(p.v)}${p.v==null||cur.discrete?'':` <small>${unitFor(p.v,cur)}</small>`}`,bars?`<div class="pair-bar"><div style="width:${100*(p.v||0)/max}%;background:${p.color}"></div></div>`:'')).join('');
 }
 // A line each. Years without data are a gap bridged by dashes: the ends are data, the way between isn't.
@@ -919,9 +934,12 @@ function compareChart(body,pair,years){
   +`<details><summary>Show the figures</summary><div class="tablewrap"><table><thead><tr><th>Year</th>${pair.map(p=>`<th>${p.name}</th>`).join('')}</tr></thead><tbody>${[...years].reverse().map(y=>`<tr><td>${yl(y)}</td>${pair.map(p=>{const d=p.s.find(d=>d[0]===y);return `<td>${d?fmt(d[1]):'No data'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>`;
  const W=Math.max(260,body.clientWidth||600), H=230, all=pair.flatMap(p=>p.s.map(d=>d[1]));
  const x=d3.scaleLinear().domain([years[0],years.at(-1)]).range([64,W-12]), y=d3.scaleLinear().domain(d3.extent(all)).nice(4).range([H-26,10]);
- if(y.domain()[0]===y.domain()[1])y.domain([y.domain()[0]-1,y.domain()[1]+1]);
+ let [low,high]=y.domain(); if(low===high){low--;high++}
+ if(d3.min(all)>=0)low=Math.max(0,low); if(/^pct/.test(cur.fmt)&&d3.max(all)<=100)high=Math.min(100,high); // no axis to 101%
+ y.domain([low,high]);
+ const marks=y.ticks(4).filter((v,i,t)=>!i||fmt(v)!==fmt(t[i-1])); // rounded labels can repeat
  const svg=d3.select(body).select('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
- const row=svg.selectAll('g').data(y.ticks(4)).join('g').attr('transform',v=>`translate(0,${y(v)})`);
+ const row=svg.selectAll('g').data(marks).join('g').attr('transform',v=>`translate(0,${y(v)})`);
  row.append('line').attr('class','grid').attr('x1',64).attr('x2',W-12);
  row.append('text').attr('x',57).attr('dy','.32em').attr('text-anchor','end').text(v=>fmt(v));
  const ticks=cur.rounds?years:x.ticks(Math.min(7,Math.floor(W/80))).filter(Number.isInteger);
@@ -944,11 +962,15 @@ function compareChart(body,pair,years){
  };
  readout(year);
  svg.on('pointermove pointerdown',e=>{const at=x.invert(d3.pointer(e)[0]);readout(years.reduce((a,b)=>Math.abs(b-at)<Math.abs(a-at)?b:a))}).on('pointerleave',()=>readout(year));
+ return readout;
 }
+// A name that matched nothing doesn't stay beside a chart of someone else.
+$('#compareWith').addEventListener('blur',()=>{if(compare&&$('#compareWith').classList.contains('nomatch'))renderCompare()});
 $('#compareClear').onclick=()=>{setCompare(null);$('#compareWith').value='';$('#compareWith').focus()};
 $('#detailBody').addEventListener('click',e=>{if(!e.target.closest('[data-compare]'))return;closeCard();$('#compare').scrollIntoView({block:'center'});$('#compareWith').focus({preventScroll:true})});
 // Under the spotlight: everything on this place, and the chart with another.
-const placeLinks=iso=>`<p class="spot-links"><a href="${placePath(iso)}">📋 All data for ${esc(names[iso])}</a>${cur.type==='points'?'':'<button data-compare>⚖️ Compare</button>'}</p>`;
+const NO_FIGURES=['ATA','CYN','SOL']; // on the map, but in none of the sources: no page of their own
+const placeLinks=iso=>NO_FIGURES.includes(iso)?'':`<p class="spot-links"><a href="${placePath(iso)}">📋 All data for ${esc(names[iso])}</a>${cur.type==='points'?'':'<button data-compare>⚖️ Compare</button>'}</p>`;
 // Screen-reader announcement for a user's own selection. The region is cleared
 // first and refilled a moment later, so choosing the same country again (same
 // text) is still read out.
@@ -983,8 +1005,8 @@ function spoken(v,ds=cur){
 function selectCountry(iso,name,announce){
  selected=iso;updateMap();renderCompare(); $('#detailCard').setAttribute('aria-label',`${name||iso}: details`);
  if(cur.type==='points'){pointPanel(name||iso);if(announce)say(`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`);return}
- const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
- const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} ${view.units}`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
+ const v=vals.get(iso), s=sortedVals(), rank=v==null?0:s.filter(x=>x.v>v).length+1, shared=s.filter(x=>x.v===v).length>1;
+ const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} ${view.units}`:''):(rank?`• Rank #${rank}${shared?' (shared)':''} of ${s.length}`:'');
  const note=cur.type==='in'&&recordMeta[cur.id]?.note?`<p class="hint data-note">ℹ️ ${esc(recordMeta[cur.id].note)}</p>`:'';
  $('#detailBody').innerHTML=`<div class="panel-h">${view.unit.toUpperCase()} SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${isSeries(cur)?yl(year):'Snapshot '+cur.snapshot}${view.id==='world'&&OFF_MAP[iso]?' • too small to draw on this map':''}</p>`
   +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${placeLinks(iso)}${sparkline(iso)}${relatedFact(iso)}${note}`;

@@ -4,7 +4,12 @@
  * and every country and state one with all its data (scripts/place-pages.mjs).
  * A map's page is index.html with that map's title, description, address and preview picture in the
  * head, because the crawlers behind chat apps and search engines read those without running
- * app.js. In a browser, app.js then opens the map the address names.
+ * app.js. The body gets the map's name, table and source too, so a search engine finds the
+ * figures in the page itself. In a browser, app.js then opens the map the address names and
+ * fills in the same table again.
+ *
+ * It also writes /map/ and /india/, which list every map, and sitemap.xml, which lists every
+ * page. scripts/check-pages.mjs checks the result.
  *
  *   node scripts/build-pages.mjs        # no packages needed
  *
@@ -13,7 +18,7 @@
  */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { placePages } from './place-pages.mjs';
-import { ALL, SITE, esc, mapPath, mapTitle, read, record, root, yl } from './app-config.mjs';
+import { ALL, DATASETS, INDIA_DATASETS, SITE, VIEWS, esc, fmt, mapPath, mapTitle, names, placeName, read, record, root, yl } from './app-config.mjs';
 
 const template = read('index.html');
 const [START, END] = ['<!-- page:', '<!-- /page -->'];
@@ -48,6 +53,34 @@ function head({ title, name, description, path, picture, alt }) {
 `;
 }
 
+/** The table under a map for the year it opens on, as renderTable() in app.js draws it. */
+function table(ds) {
+  const r = record(ds);
+  if (ds.type === 'points') {
+    const rows = r.events.filter(e => ds.ptYear(e) === r.start).sort((a, b) => ds.ptVal(b) - ds.ptVal(a)).map(e => ds.ptRow(e));
+    return { heads: ds.ptHead(), rows };
+  }
+  const rank = ds.discrete ? v => Object.keys(ds.discrete).map(Number).indexOf(v) : v => -v;
+  const rows = [...r.byYear[r.start]].sort(([a, v], [b, w]) => rank(v) - rank(w) || (ds.discrete ? names[a].localeCompare(names[b]) : 0))
+    .map(([place, v]) => [`<b>${placeName(place)}</b> <small>${place}</small>`, `<b>${fmt(v, ds)}</b>`, yl(r.start, ds)]);
+  return { heads: [VIEWS[ds.type === 'in' ? 'india' : 'world'].Unit, `${esc(ds.label)} (${esc(ds.unit)})`, 'Year'], rows };
+}
+/** /map/ and /india/: every map of a view, by subject, as plain links. */
+function listPage(path, datasets) {
+  const state = path === '/india/', cats = [...new Set(datasets.map(d => d.cat))];
+  const other = state ? `<a href="/map/">World maps</a>` : `<a href="/india/">Maps of India by state</a>`;
+  return {
+    path, picture: state ? 'india/population' : 'home', alt: state ? 'Map of India by state' : 'World map coloured by population',
+    title: `${state ? 'All maps of India by state' : 'All world maps'} | Maps Mania`,
+    description: state ? `${datasets.length} interactive maps of India’s states and union territories from official statistics: population, literacy, income, health, women and society.`
+      : `${datasets.length} interactive world maps, many with a timeline: population, GDP, CO₂, life expectancy, languages, volcanoes, Nobel laureates and more.`,
+    body: `<main class="section place"><p class="crumbs"><a href="/">← Back to the map</a> ${other} <a href="/country/">Countries and states</a></p>
+<div class="sec-head"><h1>${state ? 'India by state' : 'World maps'}</h1><p>${datasets.length} maps, each with its source.</p></div>
+${cats.map(cat => `<div class="sec-head"><h2>${cat}</h2></div><ul class="map-list">${datasets.filter(d => d.cat === cat).map(d => `<li><a href="${mapPath(d)}">${d.icon} ${esc(d.label)}</a> <span>${esc(d.desc)}</span></li>`).join('')}</ul>`).join('\n')}
+</main>`,
+  };
+}
+
 for (const dir of ['map/', 'india/', 'country/', 'state/']) rmSync(new URL(dir, root), { recursive: true, force: true });
 const write = (path, html) => { mkdirSync(new URL('.' + path, root), { recursive: true }); writeFileSync(new URL(`.${path}index.html`, root), html); };
 const paths = new Set();
@@ -58,12 +91,23 @@ for (const ds of ALL) {
   if (!existsSync(new URL(`pictures/${id}.png`, root))) throw new Error(`pictures/${id}.png is missing: run scripts/build-pictures.mjs`);
   const title = mapTitle(ds), name = title.replace(' | Maps Mania', '');
   let html = template.slice(0, template.indexOf(START)) + head({ title, name, description: describe(ds, record(ds)), path, picture: id, alt: name }) + template.slice(template.indexOf(END) + END.length + 1);
-  html = swap(html, '<h3 id="mapTitle">Population</h3>', `<h3 id="mapTitle">${ds.icon} ${esc(ds.label)}</h3>`);
+  html = swap(html, '<h1 id="mapTitle">Population</h1>', `<h1 id="mapTitle">${ds.icon} ${esc(ds.label)}</h1>`);
   html = swap(html, '<p id="mapSub"></p>', `<p id="mapSub">${esc(ds.desc)}</p>`);
+  html = swap(html, '<p id="sourceNote" class="source-note"></p>', `<p id="sourceNote" class="source-note">Source: ${esc(ds.source)}</p>`);
+  html = swap(html, '<div id="map">', `<div id="map"><noscript><style>#mapLoading{display:none}</style><img src="/pictures/${id}.png" width="1200" height="630" alt="${esc(name)}"></noscript>`);
+  if (ds.type === 'in') {
+    const { world, india } = VIEWS;
+    for (const key of ['title', 'lead', 'table']) html = swap(html, `>${world[key]}</`, `>${india[key]}</`);
+    html = swap(html, 'data-view="world" class="active" aria-pressed="true"', 'data-view="world" aria-pressed="false"');
+    html = swap(html, 'data-view="india" aria-pressed="false"', 'data-view="india" class="active" aria-pressed="true"');
+  }
+  const { heads, rows } = table(ds);
+  html = swap(html, '<th>#</th><th>Country</th><th id="thMetric">Value</th><th>Year</th>', `<th>#</th><th>${heads[0]}</th><th id="thMetric">${heads[1]}</th><th>${heads[2]}</th>`);
+  html = swap(html, '<tbody id="tableBody"></tbody>', `<tbody id="tableBody">${rows.map((r, i) => `<tr>${[i + 1, ...r].map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`);
   write(path, html);
 }
-const places = placePages();
-for (const { path, body, ...meta } of places) {
+const places = placePages(), lists = [listPage('/map/', DATASETS), listPage('/india/', INDIA_DATASETS)];
+for (const { path, body, ...meta } of [...lists, ...places]) {
   if (paths.has(path)) throw new Error(`two pages share the address ${path}`);
   paths.add(path);
   write(path, `<!doctype html>
@@ -75,4 +119,9 @@ ${between('</head><body>', '<main').replaceAll('href="#', 'href="/#')}${body}
 ${between('<footer>', '<script src="/data/').replaceAll('href="#', 'href="/#')}</body></html>
 `);
 }
-console.log(`Built ${ALL.length} map pages and ${places.length} country and state pages.`);
+writeFileSync(new URL('sitemap.xml', root), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['/', ...paths].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}
+</urlset>
+`);
+console.log(`Built ${ALL.length} map pages and ${places.length} country and state pages, 2 lists of maps and sitemap.xml.`);
