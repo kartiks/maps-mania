@@ -257,19 +257,11 @@ volcanoes = {"IDN": 130, "USA": 170, "RUS": 150, "JPN": 110, "CHL": 90,
 "ESP": 5, "DEU": 5, "GBR": 5, "NOR": 5, "AUS": 5, "CHN": 15, "PRK": 5,
 "KOR": 5, "TWN": 5, "MMR": 5, "IND": 5, "HND": 10, "PAN": 5, "DNK": 5}
 
-# ---------------------------------------------------------------- Nobel laureates by country (nobelprize.org, all prizes to 2024, approx;
-# some counts include laureates who were only born in the country. 0 = no laureate of that nationality)
-_NOBEL = {"USA": 400, "GBR": 138, "DEU": 115, "FRA": 76, "SWE": 34, "RUS": 30,
-"JPN": 29, "CHE": 25, "CAN": 28, "NLD": 22, "AUT": 22, "ITA": 21, "DNK": 14,
-"NOR": 13, "IND": 9, "ISR": 13, "AUS": 14, "POL": 18, "HUN": 14, "BEL": 11,
-"ESP": 8, "CHN": 8, "ZAF": 11, "EGY": 4, "NGA": 1, "KEN": 1, "ETH": 1,
-"LBR": 2, "GHA": 1, "YEM": 1, "IRN": 2, "MMR": 1, "TLS": 2, "BGD": 1,
-"COD": 1, "IRQ": 1, "PHL": 1, "TUN": 1, "PSE": 1, "CYP": 1,
-"PAK": 2, "TUR": 2, "BRA": 1, "ARG": 5, "MEX": 3, "COL": 2, "VEN": 1,
-"CHL": 2, "GTM": 2, "CRI": 1, "PER": 1, "PRT": 2, "GRC": 2, "UKR": 6,
-"CZE": 6, "FIN": 5, "IRL": 11, "NZL": 3, "LUX": 1, "KOR": 2, "TWN": 1,
-"VNM": 1, "ROU": 4, "BLR": 2, "HRV": 2, "SRB": 1, "SVN": 1, "ISL": 1}
-nobel = {i: _NOBEL.get(i, 0) for i in isos}
+# ---------------------------------------------------------------- Nobel laureates by country of birth (Nobel Prize API, counted by
+# scripts/build-nobel.py; 0 = none born there). Saint Lucia and the Faroe Islands are too small for the map: table and search only.
+_NOBEL = json.loads((root / "data/nobel.json").read_text())
+nobel = {**{i: 0 for i in isos}, **_NOBEL["countries"]}
+assert sum(nobel.values()) == _NOBEL["meta"]["people"], "nobel.json: counts don't add up to the number of people"
 
 # ---------------------------------------------------------------- Olympic medals, all-time Summer+Winter (Olympedia, approx; 0 = none ever)
 _OLY = {"USA": 3000, "CHN": 700, "GBR": 1000, "FRA": 900, "ITA": 800,

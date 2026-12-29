@@ -12,7 +12,7 @@ only re-checks the source in the background for newer data.
   Holocene volcanoes (Smithsonian GVP), time zones incl. territories (IANA),
   driving side (WorldStandards), landlocked status incl. doubly-landlocked
   Liechtenstein & Uzbekistan (UN-OHRLLS) — plus Nobel laureates
-  (nobelprize.org), Olympic medals + per-capita (Olympedia, per-capita
+  (`nobel.json`, below), Olympic medals + per-capita (Olympedia, per-capita
   computed in the script from WB 2024 population), UNESCO sites (WHC),
   democracy status (Freedom House), legal systems (JuriGlobe), plug types
   and metric adoption (WorldStandards), EU/NATO/BRICS/OPEC/G20 membership,
@@ -27,12 +27,29 @@ only re-checks the source in the background for newer data.
   rating for 2024 (Freedom in the World 2025); places Freedom House does not
   rate, such as Puerto Rico and Greenland, are left out. Government type counts
   the Commonwealth realms and British and Danish crown territories as
-  monarchies. Nobel counts are approximate, and some include
-  laureates who were only born in the country.
+  monarchies.
   Zero-default maps (Nobel, Olympics, UNESCO, blocs, Commonwealth, nuclear,
   lakes, dinosaur localities, coffee production…)
   treat missing-from-list as a real 0; the rest omit unknowns (hatched grey
   — never invented).
+
+## `nobel.json` — Nobel laureates by country of birth
+- Built by `scripts/build-nobel.py` from the Nobel Prize API v2.1 (CC0) and
+  merged into `curated-extra.js` by `scripts/build-curated-extra.py`. The list
+  was downloaded on 2026-12-18 and runs to the 2026 prizes; this copy of the
+  reply comes from `archive/laureates.json` in github.com/datasets/nobel-prizes.
+- **Basis:** country of birth in today's borders, because the API gives it on
+  the same basis for every country and has no nationality. Each person counts
+  once, economics is included, and the 28 organisations are left out.
+- Scotland and Northern Ireland count for the United Kingdom, and Guadeloupe
+  for France. Saint Lucia and the Faroe Islands are too small for the map, so
+  they are in the table and the search only.
+- Seven laureates are set by hand (`FIXES` in the script). The API leaves three
+  birthplaces out: Abdulrazak Gurnah (Zanzibar, Tanzania), James A. Robinson
+  (England) and John M. Martinis (California). It puts four in the wrong
+  country: H. Gobind Khorana's Raipur is in today's Pakistan, Martti Ahtisaari's
+  Viipuri in Russia and Georges Charpak's Dabrowica in Ukraine, and a note in
+  Wassily Leontief's nobelprize.org biography puts his birth in Munich.
 
 ## `curated-sourced.json` — snapshots computed from public datasets
 - Built by `scripts/build-sourced.py` (downloads the sources itself; pass
