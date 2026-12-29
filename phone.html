@@ -1,3 +1,21 @@
-<!doctype html><title>phone frame</title><body style="margin:0;background:#888;display:flex;gap:12px"><script>
-const q=new URLSearchParams(location.search);for(const s of (q.get('s')||'390x844').split(',')){const [w,h]=s.split('x');const f=document.createElement('iframe');f.width=w;f.height=h;f.style.border=0;f.src=q.get('u')||'/';document.body.append(f)}
+<!doctype html><meta charset="utf-8"><title>phone frame</title><style>body{margin:0;background:#888}pre{background:#fff;margin:0;padding:8px;font:12px monospace;white-space:pre-wrap}#f{display:flex;gap:12px;align-items:flex-start}iframe{border:0;flex:none}</style><div id="f"></div><pre id="out">running</pre><script>
+// Test frame, not for merging. ?s=390x844&u=/map/…&js=<code run in the page> shows frames; ?test=1 runs layout checks.
+const q=new URLSearchParams(location.search),out=document.getElementById('out'),box=document.getElementById('f'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);const d=()=>f.contentDocument;for(let i=0;i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
+const log=[];const say=t=>{log.push(t);out.textContent=log.join('\n')};
+(async()=>{
+ if(q.get('test')){
+  for(const [s,u,id] of [['390x844','/map/gdp-per-capita/','BRA'],['390x844','/map/gdp-per-capita/','NZL'],['360x640','/map/gdp-per-capita/','JPN'],['844x390','/map/gdp-per-capita/','AUS'],['844x390','/map/gdp-per-capita/','CAN'],['768x1024','/map/gdp-per-capita/','ZAF'],['1024x768','/map/gdp-per-capita/','ARG'],['390x844','/india/literacy-rate/','IN-KL'],['360x640','/india/literacy-rate/','IN-KL'],['360x640','/india/literacy-rate/','IN-LA'],['844x390','/india/literacy-rate/','IN-TN'],['1440x900','/map/gdp-per-capita/','BRA'],['1440x900','/map/major-earthquakes/','JPN']]){
+   const f=await frame(s,u),w=f.contentWindow,d=f.contentDocument;
+   const el=[...d.querySelectorAll('.country')].find(p=>p.__data__.id===id);
+   el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,view:w}));await sleep(1100);
+   const r=e=>e.getBoundingClientRect(),c=r(d.querySelector('#detailCard')),m=r(d.querySelector('#map')),n=r(d.querySelector('.nav')),e=r(el),narrow=w.innerWidth<=1050,fixed=w.getComputedStyle(d.querySelector('#detailCard')).position==='fixed';
+   const mid=(e.top+e.bottom)/2,floor=narrow?c.top:w.innerHeight;
+   const bad=[];if(narrow!==fixed)bad.push('position '+fixed);if(narrow&&(Math.abs(c.bottom-w.innerHeight)>1))bad.push('card not at bottom '+c.bottom);if(narrow&&(mid<n.bottom||mid>floor))bad.push('country hidden');if(d.documentElement.scrollWidth>w.innerWidth)bad.push('sideways scroll '+d.documentElement.scrollWidth);if(narrow&&!d.querySelector('#searchSlot #search'))bad.push('search');
+   say(`${bad.length?'FAIL':'ok'} ${s} ${id} card ${c.top|0}-${c.bottom|0} map ${m.top|0}-${m.bottom|0} country ${e.top|0}-${e.bottom|0} whole map in view: ${m.top>=n.bottom-1&&m.bottom<=floor+1} ${w.location.pathname+w.location.search} ${bad.join('; ')}`);f.remove();
+  }
+  say('done');return}
+ for(const s of (q.get('s')||'390x844').split(',')){const f=await frame(s,q.get('u')||'/');if(q.get('js')){try{const r=await f.contentWindow.eval(`(async()=>{${q.get('js')}})()`);if(r!==undefined)say(String(r))}catch(e){say('ERR '+e)}}}
+ say('done');
+})().catch(e=>say('ERR '+e.stack));
 </script>
