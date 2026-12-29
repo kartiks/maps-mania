@@ -103,6 +103,12 @@ python3 scripts/build-india.py
   it with ✕ or Esc.
 - **Share** copies a link to the map, year and country on show, or opens the
   phone's own share menu.
+- **Compare two countries** (or two Indian states): pick a country, then name another
+  under the map. Both go on one chart over the years. A dashed stretch means there
+  are no figures in between. Where there is only one year of figures, it shows the two
+  values instead. Dot maps can't be compared.
+- **All data for …** in a country's details opens its own page, with the latest
+  figure for it from every map, and the year and source of each.
 
 ## Addresses and link previews
 Every map has its own address, built from its label:
@@ -111,14 +117,17 @@ Every map has its own address, built from its label:
 |---|---|
 | `/map/gdp-per-capita/` | World view, that map, latest year |
 | `/map/gdp-per-capita/?year=1990&country=JPN` | …in 1990 with Japan in the spotlight (ISO 3-letter code) |
+| `/map/gdp-per-capita/?country=IND&compare=CHN` | …with India and China on one chart |
 | `/india/literacy-rate/?state=KL` | India view, Kerala in the spotlight (ISO 3166-2:IN code) |
+| `/country/japan/`, `/state/kerala/` | The latest figure for that place from every map; `/country/` lists them all |
 | `/?view=india` | India view (older links) |
 
 The address follows what the visitor picks. Chat apps and search engines read a
 page's title, description and picture without running `app.js`, so each map also has
 a page of its own: `scripts/build-pages.mjs` writes `index.html` again as
 `map/<slug>/index.html` or `india/<slug>/index.html` with that map's details in the
-head. Those pages aren't committed. Vercel runs the script on every deployment
+head. It also writes the country and state pages (`scripts/place-pages.mjs`), which are
+plain tables that work without JavaScript. None of these pages are committed. Vercel runs the script on every deployment
 (`vercel.json`), and CI runs it on every pull request.
 
 The preview pictures in `pictures/` are committed. CI fails when one no longer
@@ -174,7 +183,7 @@ and the preview pictures match what they are built from.
 - `data/` — boundaries and provenance (`data/README.md`)
 - `pictures/` — the preview picture of each map, drawn by `scripts/build-pictures.mjs`
 - `vercel.json` — tells Vercel to run `scripts/build-pages.mjs` and serve the folder
-- `scripts/` — `build-pages.mjs` (a page per map), `build-pictures.mjs` (preview pictures), `app-config.mjs` (runs parts of `app.js` for those two), `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
+- `scripts/` — `build-pages.mjs` (a page per map), `build-pictures.mjs` (preview pictures), `place-pages.mjs` (a page per country and state, called by `build-pages.mjs`), `app-config.mjs` (runs parts of `app.js` for these), `fetch-data.mjs` (API refresh), `build-snapshot-from-wdi.py` (bulk refresh), `build-sourced.py`, `build-curated-extra.py`, `build-points.py`, `build-earthquakes.py`, `build-india-world.py` (official India outline), `check-data.mjs`
 
 ## Licence
 Code: MIT (see `LICENSE`). Data and vendored libraries keep their own licences and
