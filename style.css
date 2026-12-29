@@ -101,7 +101,7 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
  .cat-pills{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 6px;padding:2px 12px;scrollbar-width:none}.pill{flex:none;padding:4px 14px}
  .datasets{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:0}.datasets .panel-h{margin:0}
  #dsSearch{margin:0;padding:7px 12px;font-size:16px;max-width:360px}
- #datasetList{grid-column:1/-1;margin:0 -12px;padding:3px 12px;flex-direction:row;overflow-x:auto;max-height:none;scrollbar-width:none}
+ #datasetList{grid-column:1/-1;margin:0 -12px;padding:3px 12px;flex-direction:row;overflow-x:auto;max-height:none;scrollbar-width:none;scroll-padding-left:12px}
  #datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;min-height:44px}#datasetList .ds-item small,.datasets .source-note,.datasets .badge,.data-status{display:none!important}
  .layout{gap:10px}.mapwrap{padding:0}#mapTitle{font-size:27px}.map-toolbar p{font-size:14px}
  .toolbar-btns button{flex:1}#searchSlot{margin-top:10px}#search{font-size:16px;min-height:44px}

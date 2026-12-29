@@ -46,7 +46,7 @@
 :root .spot-links :is(a,button){border-color:var(--control);color:var(--link)}
 /* the map */
 :root #map{background:none;border:0;border-radius:0}
-:root .ocean{fill:var(--sea);stroke:#8790ff;stroke-opacity:.38;stroke-width:5} /* a rim of air */
+:root .ocean{fill:var(--sea);stroke:#8790ff;stroke-opacity:.38;stroke-width:5}:root .ocean.frame{stroke:none} /* a rim of air, but none round the India map's frame */
 :root .graticule{stroke:rgba(160,165,220,.17)}
 :root .context path{fill:var(--context);stroke:var(--bg);stroke-opacity:.4}
 :root .country{stroke:var(--bg);stroke-width:.6}
