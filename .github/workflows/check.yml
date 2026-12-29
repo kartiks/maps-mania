@@ -27,7 +27,9 @@ jobs:
         run: |
           python scripts/build-curated-extra.py > /dev/null
           git diff --exit-code -- data/curated-extra.js || { echo "::error::data/curated-extra.js is out of date — run python3 scripts/build-curated-extra.py and commit it"; exit 1; }
-      - name: Map pages build
-        run: node scripts/build-pages.mjs
+      - name: Pages build, and read well to search engines
+        run: |
+          node scripts/build-pages.mjs
+          node scripts/check-pages.mjs
       - name: Preview pictures are up to date
         run: node scripts/build-pictures.mjs --check

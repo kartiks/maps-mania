@@ -33,9 +33,9 @@ vm.runInContext([
   'const names={...OFF_MAP}, placeName=iso=>esc(names[iso]||iso); let cur=DATASETS[0];', // defaults that app.js functions fall back on
 ].join('\n'), ctx);
 export const {
-  d3, DATASETS, INDIA_DATASETS, LABELS, OFF_MAP, NO_FIGURES, AGG, CURATED_EXTRA, POINT_DATA, names,
+  d3, DATASETS, INDIA_DATASETS, LABELS, OFF_MAP, NO_FIGURES, AGG, CURATED_EXTRA, POINT_DATA, names, placeName,
   VIEWS, fmt, yl, yearRange, numberScale, discreteLegend, unitFor, mapPath, placePath, mapTitle,
-} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,NO_FIGURES,AGG,CURATED_EXTRA,POINT_DATA,names,VIEWS,fmt,yl,yearRange,numberScale,discreteLegend,unitFor,mapPath,placePath,mapTitle})', ctx);
+} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,NO_FIGURES,AGG,CURATED_EXTRA,POINT_DATA,names,placeName,VIEWS,fmt,yl,yearRange,numberScale,discreteLegend,unitFor,mapPath,placePath,mapTitle})', ctx);
 export const ALL = [...DATASETS, ...INDIA_DATASETS];
 
 export const world = json('data/world.geo.json'), india = json('data/india/states.geo.json');

@@ -21,7 +21,7 @@ body .badge{background:rgba(255,255,255,.12);color:#b9d9f2}
 body .badge.cur{background:rgba(150,120,255,.25);color:#d3c2ff}
 body .source-note{color:#8fb4d8}
 body .mapwrap{background:rgba(10,40,70,.55);backdrop-filter:blur(12px);border-color:rgba(120,200,255,.22)}
-body .map-toolbar h3{color:#fff}
+body .map-toolbar h1{color:#fff}
 body .map-toolbar p{color:#9cc2dd}
 body .data-status{color:#5f86a8!important}
 body .toolbar-btns button,.toolbar-btns select{background:transparent;border-color:#4de3ff;color:#4de3ff}
