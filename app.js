@@ -1110,7 +1110,7 @@ async function setView(id,at={}){
  const token=++viewSeq; stopPlay(); view=v; selected=chosen=compare=null; picked=at.year??null; clicked=null; closeCard();
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
- $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
+ $('#viewTitle').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
  $('#data .sec-head h2').textContent=v.table;
  const sb=$('#search'); sb.placeholder=v.search; sb.setAttribute('aria-label',v.search.replace(/^🔍\s*|….*$/g,'')); sb.value=''; sb.classList.remove('nomatch');
  $$('#viewSwitch button').forEach(b=>{const on=b.dataset.view===id;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
