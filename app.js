@@ -268,8 +268,8 @@ async function fetchJson(urls){let last;for(const u of urls){try{const r=await f
 const GEO={}; // view id -> FeatureCollection
 async function loadGeo(id){
  if(GEO[id])return GEO[id];
- if(id==='india'){GEO.india=await fetchJson(['data/india/states.geo.json']);return GEO.india}
- const w=await fetchJson(['data/world.geo.json','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json']);
+ if(id==='india'){GEO.india=await fetchJson(['/data/india/states.geo.json']);return GEO.india}
+ const w=await fetchJson(['/data/world.geo.json','https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json']);
  // India (official outline incl. PoK/Gilgit-Baltistan + Aksai Chin) must paint
  // over the overlapping de-facto polygons of its neighbours, so draw it last.
  w.features.sort((a,b)=>(a.id==='IND'?1:0)-(b.id==='IND'?1:0));
@@ -306,7 +306,7 @@ function drawMap(){
  svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
-  .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true));
+  .on('click',(e,d)=>chooseCountry(d.id,d.properties.name));
  utLayer=g.append('g').attr('class','ut-dots');
  fitProjection();
  updateMap();
@@ -325,7 +325,7 @@ function placeUtDots(){
  const small=view.id==='india'&&!globeView?landFc.features.filter(f=>path.area(f)<40):[];
  utLayer.selectAll('circle').data(small,d=>d.id).join(enter=>(added=enter.size()>0,enter.append('circle').attr('class','ut-dot country').attr('r',utR())
    .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
-   .on('click',(e,d)=>selectCountry(d.id,d.properties.name,true))))
+   .on('click',(e,d)=>chooseCountry(d.id,d.properties.name))))
   .each(function(d){const p=projRef(anchorOf(d));d3.select(this).attr('cx',p[0]).attr('cy',p[1])});
  if(added&&vals)updateMap(); // a resize can turn a state into a dot; colour it now, not at the next year change
 }
@@ -426,14 +426,16 @@ function ingest(ds,payload,origin){
  recordMeta[ds.id]={fetchedAt:payload.fetchedAt||null,origin,countries:payload.countries||{},note:payload.note||'',builtAt:payload.builtAt||null};
  return byYear;
 }
-function deriveRange(ds){
- const byYear=cache[ds.id]||{};const ys=Object.keys(byYear).map(Number).sort((a,b)=>a-b);
+const deriveRange=ds=>yearRange(ds,cache[ds.id]||{},view.fullCov);
+// [first year, last year, year to open on]. byYear: {year: Map(place -> value)}. Also run by scripts/app-config.mjs.
+function yearRange(ds,byYear,fullCov){
+ const ys=Object.keys(byYear).map(Number).sort((a,b)=>a-b);
  if(!ys.length)return ds.range||[THIS_YEAR,THIS_YEAR,THIS_YEAR];
  const cnt=y=>byYear[y]?.size||0;
  const maxCnt=Math.max(...ys.map(cnt));
  const min=ys.find(y=>cnt(y)>=15) ?? ys[0];
  // Latest year with near-full coverage (avoids landing on a stub year with a handful of early reporters).
- const full=[...ys].reverse().find(y=>cnt(y)>=Math.max(view.fullCov,.6*maxCnt)) ?? ys[ys.length-1];
+ const full=[...ys].reverse().find(y=>cnt(y)>=Math.max(fullCov,.6*maxCnt)) ?? ys[ys.length-1];
  // India's records are small and curated, so the slider runs to the latest year
  // (states that have not reported yet show as no data), but opens on `full`.
  return [min,ds.type==='in'?ys[ys.length-1]:full,full];
@@ -453,7 +455,7 @@ function ago(ms){const m=Math.round(ms/60000);return m<1?'just now':m<60?m+' min
 async function getJSON(url,ms=FETCH_TIMEOUT){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(t)}}
 async function loadRecord(ds){
  if(loaded(ds.id))return true;
- let file=null; try{const r=await fetch(`data/wb/${ds.id}.json`);if(!r.ok)throw new Error(r.status);file=await r.json()}catch(e){}
+ let file=null; try{const r=await fetch(`/data/wb/${ds.id}.json`);if(!r.ok)throw new Error(r.status);file=await r.json()}catch(e){}
  const stored=readStored(WB_KEY+ds.id);
  const patch=stored?.countries&&(!file?.fetchedAt||(stored.fetchedAt||'')>file.fetchedAt)?stored:null;
  if(!file&&!patch)return false;
@@ -465,7 +467,7 @@ async function loadRecord(ds){
 const loaded=id=>cache[id]&&Object.keys(cache[id]).length>0; // a failed load leaves {} behind; retry it
 async function loadIndiaRecord(ds){
  if(loaded(ds.id))return true;
- try{const r=await fetch(`data/india/${ds.rec}.json`);if(!r.ok)throw new Error(r.status);ingest(ds,await r.json(),'saved record');return true}
+ try{const r=await fetch(`/data/india/${ds.rec}.json`);if(!r.ok)throw new Error(r.status);ingest(ds,await r.json(),'saved record');return true}
  catch(e){return false}
 }
 // The year a timeline should show: the picked one if it has it, else its latest.
@@ -523,7 +525,7 @@ async function loadPointRecord(ds){
  }
  let stored=null; try{stored=JSON.parse(localStorage.getItem('mm-pt3-'+ds.id)||'null')}catch(e){}
  try{
-  const payload=await (await fetch(ds.points.file)).json();
+  const payload=await (await fetch('/'+ds.points.file)).json();
   if(stored&&stored.events&&(!payload.fetchedAt||(stored.fetchedAt||'')>payload.fetchedAt))ingestPoints(ds.id,stored.events,'browser cache (refreshed)',stored.fetchedAt);
   else ingestPoints(ds.id,payload.events,'saved record',payload.fetchedAt);
   return true;
@@ -589,7 +591,7 @@ function pointSpark(){
 }
 /* ---------- timeline visibility ---------- */
 function playLabel(text,icon,label){$('#playBtn').textContent=text;$('#playBtn2').textContent=icon;['#playBtn','#playBtn2'].forEach(b=>$(b).setAttribute('aria-label',label))}
-function stopPlay(){if(playing){clearInterval(playing);playing=null;playLabel('▶ Play timeline','▶','Play timeline');$('#timelineBar').classList.remove('playing')}}
+function stopPlay(){if(playing){clearInterval(playing);playing=null;playLabel('▶ Play timeline','▶','Play timeline');$('#timelineBar').classList.remove('playing');syncAddress()}}
 function setTimelineUI(){
  const bar=$('#timelineBar'),na=$('#timelineNA');
  bar.hidden=!hasTimeline; $('#playBtn').style.display=hasTimeline?'':'none';
@@ -654,6 +656,7 @@ function applyYear(light){
  buildScale();updateMap();renderPoints();renderRankings();
  if(!light)renderTable();
  if(selected&&names[selected])selectCountry(selected,names[selected]);
+ if(acted&&!light)syncAddress();
 }
 function buildScale(){
  const arr=[...vals.values()].filter(v=>v!=null);
@@ -663,22 +666,29 @@ function buildScale(){
   // Categories get one swatch each — a gradient would blend unrelated colours.
   $('#legend').hidden=true;$('#legendLabels').classList.add('legend-swatches');
   $('#legendLabels').innerHTML=discreteLegend(cur).map(([k,label])=>`<span><i style="background:${cols[k]}"></i>${label}</span>`).join('');return}
- let min=d3.min(arr),max=d3.max(arr); if(min==null){colorScale=()=>NODATA;$('#legend').style.background='none';$('#legendLabels').innerHTML='<span>No data for this view</span>';return}
+ const sc=numberScale(cur,arr);
+ if(!sc){colorScale=()=>NODATA;$('#legend').style.background='none';$('#legendLabels').innerHTML='<span>No data for this view</span>';return}
+ colorScale=v=>v==null?NODATA:sc.color(v);
+ $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.0001,.1).map(t=>sc.color(sc.at(t))).join(',')})`;
+ $('#legendLabels').innerHTML=sc.ticks.map(v=>`<span>${fmt(v)}</span>`).join('');
+}
+// Colours for a map of numbers: color(value), at(0…1) for the legend, and the legend's ticks.
+// Also run by scripts/app-config.mjs, so preview pictures match the map.
+function numberScale(ds,arr){
+ const min=d3.min(arr),max=d3.max(arr); if(min==null)return null;
  // tf maps a value into scale space and inv maps back, so the legend is
  // sampled in the same space the map is coloured in (log legends used to be
  // sampled linearly and showed almost nothing but the darkest colour).
  // Log scales with zeros use log(1+v), so 0 and 1 stay distinguishable.
  let tf=v=>v,inv=t=>t;
- if(cur.log){if(min<=0){tf=v=>Math.log1p(Math.max(0,v));inv=Math.expm1}else{tf=Math.log;inv=Math.exp}}
+ if(ds.log){if(min<=0){tf=v=>Math.log1p(Math.max(0,v));inv=Math.expm1}else{tf=Math.log;inv=Math.exp}}
  let lo=tf(min),hi=tf(max);
- if(cur.diverging){const a=Math.max(Math.abs(min),Math.abs(max),1e-9);lo=-a;hi=a}
+ if(ds.diverging){const a=Math.max(Math.abs(min),Math.abs(max),1e-9);lo=-a;hi=a}
  // Compress the scale so the LOWEST country is still clearly visible against
  // the fixed ocean colour — otherwise pale low values (e.g. Australia on
  // density, Argentina on several indicators) visually vanish.
- colorScale=v=>v==null?NODATA:cur.color(.16+.84*Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo))));
  const at=t=>inv(lo+(hi-lo)*t);
- $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.0001,.1).map(t=>colorScale(at(t))).join(',')})`;
- $('#legendLabels').innerHTML=hi===lo?`<span>${fmt(min)}</span>`:`<span>${fmt(at(0))}</span><span>${fmt(at(.5))}</span><span>${fmt(at(1))}</span>`;
+ return {at,color:v=>ds.color(.16+.84*Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo)))),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
 }
 // [key, label] per category, in legend order.
 function discreteLegend(ds){return Object.keys(ds.discrete).map(Number).map(k=>[k,fmt(k,ds).replace(/^— /,'')])}
@@ -718,7 +728,8 @@ function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur
  $('#topList').innerHTML=big.map(x=>`<li><b>${cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||('No '+cur.ptCount+' this year');
  $('#bottomList').innerHTML=small.map(x=>`<li><b>${cur.ptSortBottomDesc?cur.ptVal2Fmt(cur.ptVal2(x)):cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||'—';
  $('#insight').textContent=evs.length?`${evs.length} ${cur.ptCount} in ${year}${big[0]?`, top: ${cur.ptValFmt(val(big[0]))} — ${cur.ptPlace(big[0])}`:''}. ${cur.desc} Click a table row to fly to it.`:`No ${cur.ptCount} recorded this year.`}
-const goExplore=()=>document.querySelector('#explore').scrollIntoView({behavior:'smooth'});
+// On a phone the map is a long way below the top of the explorer, so go to the map itself.
+const goExplore=()=>$(narrow.matches?'#map':'#explore').scrollIntoView({behavior:'smooth'});
 function renderTable(){
  const body=$('#tableBody'), row=(attr,cells)=>`<tr ${attr} tabindex="0">${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
  if(cur.type==='points'){
@@ -732,7 +743,7 @@ function renderTable(){
  const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();
  $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+` Click a row (or press Enter) to spotlight the ${view.unit} on the map.`;
  body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,isSeries(cur)?yl(year):cur.snapshot])).join('');
- $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{selectCountry(tr.dataset.iso,names[tr.dataset.iso],true);faceCountry(tr.dataset.iso);goExplore()});
+ $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{chooseCountry(tr.dataset.iso,names[tr.dataset.iso]);faceCountry(tr.dataset.iso);if(!narrow.matches)goExplore()});
 }
 // Keyboard: Enter / Space on a focused table row acts like a click.
 $('#tableBody').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[tabindex]')){e.preventDefault();e.target.click()}});
@@ -770,6 +781,86 @@ function pointPanel(name){
   +`<p class="hint">${cur.label} • selected: ${esc(name)}</p><div class="big">${big?cur.ptPanelBig(big):'—'}</div>`
   +`<p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${pointSpark()}<p class="hint">${cur.desc} Source: ${esc(cur.source)} — see Sources.</p>`;
 }
+/* ---------- addresses ---------- */
+// Every map has its own address: /map/<slug>/ in the World view and /india/<slug>/ in the
+// India view, then ?year=1990&country=JPN (or &state=KA). scripts/build-pages.mjs makes a page
+// for each. The slug comes from the label, so links break if a label changes: then keep
+// the old address with slug:'…' on the dataset. scripts/app-config.mjs also runs these three.
+const slugOf=ds=>ds.slug||ds.label.normalize('NFKD').toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const mapPath=ds=>`/${ds.type==='in'?'india':'map'}/${slugOf(ds)}/`;
+const mapTitle=ds=>`${ds.label}: ${ds.type==='in'?'map of India by state':'world map'} | Maps Mania`;
+// chosen = the place the visitor picked (unlike `selected`, which starts on India).
+// acted = they have done something: until then the address stays as they opened it.
+let chosen=null, acted=false;
+const mapLoading=()=>$('#mapLoading').style.display==='flex';
+function readAddress(){
+ const q=new URLSearchParams(location.search), m=location.pathname.match(/^\/(map|india)\/([^/]+)/);
+ const v=(m?m[1]==='india':q.get('view')==='india')?'india':'world'; // ?view=india: links from before maps had addresses
+ const y=q.get('year'), p=(q.get(v==='india'?'state':'country')||'').toUpperCase();
+ return {view:v,ds:m&&VIEWS[v].datasets.find(d=>slugOf(d)===m[2]),year:/^\d{4}$/.test(y)?+y:null,place:v==='india'&&p?'IN-'+p.replace(/^IN-/,''):p};
+}
+// The year is in the address once it isn't the one the map opens on, so other links keep
+// opening on the latest. A link made with Share always has it: it should open on what the sender saw.
+function address(forShare){
+ const q=new URLSearchParams();
+ if(hasTimeline&&!mapLoading()){
+  const opensOn=cur.type==='points'?+$('#yearSlider').max:deriveRange(cur)[2];
+  if(forShare||picked===year||year!==opensOn)q.set('year',year);
+ }
+ if(chosen)q.set(view.id==='india'?'state':'country',chosen.replace(/^IN-/,''));
+ return mapPath(cur)+(String(q)&&'?'+q);
+}
+// Chrome on Android shares the page's canonical link, not its address, so that follows too.
+const setCanonical=()=>{const l=$('link[rel=canonical]');if(l)l.href=l.href.replace(/^(https?:\/\/[^/]+).*/,'$1')+location.pathname+location.search};
+let addressT;
+function syncAddress(){
+ clearTimeout(addressT);
+ addressT=setTimeout(()=>{ // browsers limit how often the address may change, and a drag changes the year fast
+  if(!acted||playing||mapLoading())return; // loading and Play both end in another call
+  history.replaceState(null,'',address()); document.title=mapTitle(cur); setCanonical();
+ },300);
+}
+function touched(){acted=true;syncAddress()}
+document.addEventListener('pointerdown',setCanonical,{once:true});
+async function share(btn){
+ const url=location.origin+address(true);
+ const title=[cur.label,chosen&&names[chosen],hasTimeline&&yl(year)].filter(Boolean).join(', ')+' | Maps Mania';
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+  try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return} // closed the share sheet
+ }
+ try{await navigator.clipboard.writeText(url)}catch(e){prompt('Copy this link:',url);return}
+ btn.textContent='✓ Link copied'; say('Link copied');
+ clearTimeout(btn.resetT); btn.resetT=setTimeout(()=>{btn.textContent='🔗 Share'},2000);
+}
+$$('.share-btn').forEach(b=>b.onclick=()=>share(b));
+/* ---------- the spotlight as a card on small screens ---------- */
+// Under 1050px there is no room beside the map, so the spotlight is a card at the bottom of
+// the screen, over the page (style.css), and the search sits above the map.
+const narrow=matchMedia('(max-width:1050px)');
+function placeSearch(){(narrow.matches?$('#searchSlot'):$('.detail')).prepend($('#search'))}
+narrow.addEventListener('change',placeSearch);
+let cardFrom=null; // where the focus was before the card took it
+const cardOpen=on=>{$('#detailCard').classList.toggle('open',on);document.body.classList.toggle('card-open',on)};
+function openCard(focus){
+ if(!narrow.matches)return;
+ const card=$('#detailCard'); cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
+ if(focus){if(!card.contains(document.activeElement))cardFrom=document.activeElement;card.focus({preventScroll:true})}
+ // Scroll until the map is between the header and the card; if it is too tall, the picked place.
+ const rect=el=>el.getBoundingClientRect(), top=rect($('.nav')).bottom, end=rect(card).top, map=rect($('#map'));
+ const fits=map.height<=end-top, shape=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), r=shape?rect(shape):map;
+ if(r.top>=top&&r.bottom<=end)return;
+ const by=shape?(r.top+r.bottom)/2-(top+end)/2:map.top-top-Math.min(12,end-top-map.height);
+ scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+}
+function closeCard(){
+ const had=$('#detailCard').contains(document.activeElement); cardOpen(false);
+ if(had&&cardFrom?.isConnected)cardFrom.focus({preventScroll:true});
+ cardFrom=null;
+}
+$('#closeCard').onclick=closeCard;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&$('#detailCard').classList.contains('open'))closeCard()});
+// A visitor's own pick, from the map, the table or the search.
+function chooseCountry(iso,name,card=true){chosen=iso;selectCountry(iso,name,true);touched();if(card)openCard(true)}
 // Screen-reader announcement for a user's own selection. The region is cleared
 // first and refilled a moment later, so choosing the same country again (same
 // text) is still read out.
@@ -799,7 +890,7 @@ function spoken(v,ds=cur){
 // `announce` is true only for a user's own selection (click, table, search), so a
 // screen reader isn't read the whole panel again on every Play step or dataset switch.
 function selectCountry(iso,name,announce){
- selected=iso;updateMap();
+ selected=iso;updateMap(); $('#detailCard').setAttribute('aria-label',`${name||iso}: details`);
  if(cur.type==='points'){pointPanel(name||iso);if(announce)say(`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`);return}
  const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
  const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} ${view.units}`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
@@ -819,7 +910,7 @@ function renderDatasetList(cat=curCat,q=($('#dsSearch')?.value||'').trim().toLow
  $('#datasetList').innerHTML=list.map(d=>`<button class="ds-item ${d.id===cur.id?'active':''}" data-id="${d.id}" aria-pressed="${d.id===cur.id}"><span class="ic" aria-hidden="true">${d.icon}</span><span><b>${d.label} ${badge(d)}</b><small>${d.desc}</small></span></button>`).join('')
   ||'<p class="hint">No datasets match — clear the filter.</p>';
  $('#dsCount').textContent=`• ${list.length} of ${all.length}`;
- $$('.ds-item').forEach(el=>el.onclick=()=>loadDataset(all.find(d=>d.id===el.dataset.id)));
+ $$('.ds-item').forEach(el=>el.onclick=()=>{loadDataset(all.find(d=>d.id===el.dataset.id));touched()});
 }
 $$('#catPills .pill').forEach(p=>p.onclick=()=>{$$('#catPills .pill').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false')});p.classList.add('active');p.setAttribute('aria-pressed','true');curCat=p.dataset.cat;renderDatasetList()});
 $('#dsSearch').addEventListener('input',()=>renderDatasetList());
@@ -858,32 +949,36 @@ function runSearch(e){
  const q=e.target.value.trim(), f=findCountry(q), miss=!!q&&!f;
  e.target.classList.toggle('nomatch',miss);
  e.target.title=miss?`No ${view.unit} matches`:'';
- if(f){selectCountry(f.id,f.properties.name,true);if(!pressedAway)faceCountry(f.id)}
+ if(!f)return;
+ chooseCountry(f.id,f.properties.name,!pressedAway);
+ if(!pressedAway)faceCountry(f.id);
+ // The press that left the box must land first: the card would slide in under the finger.
+ else setTimeout(()=>{if(selected===f.id)openCard(false)},400);
 }
 $('#search').addEventListener('change',runSearch);
 $('#search').addEventListener('input',e=>{pressedAway=false;e.target.classList.remove('nomatch');if(geo&&searchable().some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
-$('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear()});
+$('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
- if(!hasTimeline||$('#mapLoading').style.display==='flex')return; // still loading: the slider is the last map's
+ if(!hasTimeline||mapLoading())return; // still loading: the slider is the last map's
  const sl=$('#yearSlider');
- showYear(picked=+sl.value>=+sl.max?+sl.min:+sl.value); // a pause keeps its year when the dataset changes
+ touched();showYear(picked=+sl.value>=+sl.max?+sl.min:+sl.value); // a pause keeps its year when the dataset changes
  playLabel('⏸ Pause','⏸','Pause timeline');$('#timelineBar').classList.add('playing');
  playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(picked=Math.min(year+(+sl.step||1),max));if(year>=max){stopPlay();picked=null}},700);
 }
 $('#playBtn').onclick=togglePlay;$('#playBtn2').onclick=togglePlay;
-$('#latestBtn').onclick=()=>{stopPlay();picked=null;showYear(+$('#yearSlider').max)};
+$('#latestBtn').onclick=()=>{stopPlay();touched();picked=null;showYear(+$('#yearSlider').max)};
 $('#globeBtn').onclick=()=>setGlobe(!globeView);
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
-// ?view=india in the address opens the India view directly.
+// `at` comes from the address: the dataset, year and place to open on.
 let viewSeq=0; const lastDs={}; // view id -> the dataset last shown there
-async function setView(id){
+async function setView(id,at={}){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
- const token=++viewSeq; stopPlay(); view=v; selected=null; picked=null; const was=cur;
+ const token=++viewSeq; stopPlay(); view=v; selected=chosen=null; picked=at.year??null; closeCard(); const was=cur;
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
  $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
@@ -893,7 +988,6 @@ async function setView(id){
  // Hide category filters that would come up empty in this view.
  $$('#catPills .pill').forEach(p=>{p.hidden=p.dataset.cat!=='All'&&!v.datasets.some(d=>d.cat===p.dataset.cat)});
  if($(`#catPills .pill[data-cat="${curCat}"]`)?.hidden)$('#catPills .pill[data-cat="All"]').click();
- try{const u=new URL(location.href);if(id==='world')u.searchParams.delete('view');else u.searchParams.set('view',id);history.replaceState(null,'',u)}catch(e){}
  $('#detailBody').innerHTML=`<div class="panel-h">${v.unit.toUpperCase()} SPOTLIGHT</div>${v.intro}`;
  showMapHint();
  $('#dsSearch').value=''; renderDatasetList();
@@ -915,11 +1009,14 @@ async function setView(id){
  $('#map svg')?.remove(); svg=null; utLayer=null; drawMap();
  renderDatasetList();
  // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
- const pick=cur!==was&&v.datasets.includes(cur)?cur:v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first)||v.datasets[0];
+ const pick=cur!==was&&v.datasets.includes(cur)?cur:at.ds||(v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first));
  await loadDataset(pick);
  if(token!==viewSeq)return;
- if(v.select)selectCountry(...v.select);
+ if(selected)return; // picked while the data loaded
+ if(names[at.place]){chosen=at.place;selectCountry(chosen,names[chosen]);openCard(false)}
+ else if(v.select)selectCountry(...v.select);
 }
-$$('#viewSwitch button').forEach(b=>b.onclick=()=>{if(b.dataset.view!==view.id)setView(b.dataset.view)});
+$$('#viewSwitch button').forEach(b=>b.onclick=()=>{if(b.dataset.view!==view.id)setView(b.dataset.view).then(touched)});
 // init
-setView(new URLSearchParams(location.search).get('view')==='india'?'india':'world');
+placeSearch();
+{const {view:v,...at}=readAddress();setView(v,at)}
