@@ -29,13 +29,13 @@ vm.runInContext([
   cut('const yl=', '\n'), cut('const INR=', '\n'), cut('function fmt(', '\n}\n'),
   cut('function yearRange(', '\n}\n'), cut('function numberScale(', '\n}\n'), cut('function discreteLegend(', '\n'),
   cut('const VIEWS={', '\n};'),
-  cut('const slugOf=', '\n'), cut('const mapPath=', '\n'), cut('const mapTitle=', '\n'),
+  cut('function unitText(', '\n}\n'), cut('function unitFor(', '\n}\n'), cut('const slugify=', '\n'), cut('const slugOf=', '\n'), cut('const mapPath=', '\n'), cut('const placePath=', '\n'), cut('const mapTitle=', '\n'),
   'const names={...OFF_MAP}, placeName=iso=>esc(names[iso]||iso); let cur=DATASETS[0];', // defaults that app.js functions fall back on
 ].join('\n'), ctx);
 export const {
   d3, DATASETS, INDIA_DATASETS, LABELS, OFF_MAP, AGG, CURATED_EXTRA, POINT_DATA, names,
-  VIEWS, fmt, yl, yearRange, numberScale, discreteLegend, slugOf, mapPath, mapTitle,
-} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,AGG,CURATED_EXTRA,POINT_DATA,names,VIEWS,fmt,yl,yearRange,numberScale,discreteLegend,slugOf,mapPath,mapTitle})', ctx);
+  VIEWS, fmt, yl, yearRange, numberScale, discreteLegend, unitFor, mapPath, placePath, mapTitle,
+} = vm.runInContext('({d3,DATASETS,INDIA_DATASETS,LABELS,OFF_MAP,AGG,CURATED_EXTRA,POINT_DATA,names,VIEWS,fmt,yl,yearRange,numberScale,discreteLegend,unitFor,mapPath,placePath,mapTitle})', ctx);
 export const ALL = [...DATASETS, ...INDIA_DATASETS];
 
 export const world = json('data/world.geo.json'), india = json('data/india/states.geo.json');

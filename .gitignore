@@ -14,3 +14,5 @@ node_modules
 # Written by scripts/build-pages.mjs on every deployment
 /map/
 /india/
+/country/
+/state/

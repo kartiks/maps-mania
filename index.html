@@ -34,6 +34,9 @@
     <div class="timeline" id="timelineBar"><button id="playBtn2" aria-label="Play timeline">▶</button><span id="yearLabel" class="year">2024</span><input type="range" id="yearSlider" min="2000" max="2024" value="2024" step="1" aria-label="Year"><button id="latestBtn" title="Jump to latest year" aria-label="Jump to latest year">⏭</button><span class="range-label" id="rangeLabel">1960 — 2024</span></div>
    <div class="timeline-na" id="timelineNA" hidden>🕰️ <b>Timeline unavailable</b> for this dataset — it is a single snapshot<span id="timelineNAYear"></span>, so there is no year slider. <span id="timelineNASource"></span></div>
    <p class="hint" id="mapHint">💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a country for details, sparkline &amp; rankings</p>
+   <section class="compare" id="compare" aria-labelledby="compareTitle"><h4 id="compareTitle">⚖️ Compare two countries</h4>
+    <div class="compare-pick"><b id="compareFirst"></b><span id="comparePick"> and <input id="compareWith" list="countryList" autocomplete="off" aria-label="Compare with"><button id="compareClear" aria-label="Stop comparing" hidden>✕</button></span></div>
+    <div id="compareBody"></div></section>
    <div class="rankings"><div class="rank-col"><h4>🏆 Highest</h4><ol id="topList"></ol></div><div class="rank-col"><h4>Lowest (with data)</h4><ol id="bottomList"></ol></div><div class="rank-col insight"><h4>⚡ Insight</h4><p id="insight"></p></div></div>
   </section>
    <aside class="panel detail"><input id="search" list="countryList" autocomplete="off" placeholder="🔍 Search country… e.g. Japan" aria-label="Search country"><datalist id="countryList"></datalist><div id="detailCard" role="region" aria-label="Details" tabindex="-1"><div class="card-bar"><button class="share-btn">🔗 Share</button><button id="closeCard" aria-label="Close details">✕</button></div><div id="detailBody"></div></div></aside>
