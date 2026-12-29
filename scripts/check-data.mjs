@@ -28,15 +28,16 @@ vm.runInContext(read('data/curated-extra.js') + ';this.CURATED_EXTRA=CURATED_EXT
 vm.runInContext(read('data/points.js') + ';this.POINT_DATA=POINT_DATA;', ctx);
 vm.runInContext([
   'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s;',
-  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const RELATED_PAIR={', '};'),
+  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const COUNTRY_ALIAS={', '};'), slice('const RELATED_PAIR={', '};'),
   slice('const AGG=new Set(', ');'),
   slice('const NFHS={', '}};'), slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
-  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.OFF_MAP=OFF_MAP;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
+  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.OFF_MAP=OFF_MAP;this.COUNTRY_ALIAS=COUNTRY_ALIAS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
 ].join('\n'), ctx);
-const { DATASETS, LABELS, OFF_MAP, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
+const { DATASETS, LABELS, OFF_MAP, COUNTRY_ALIAS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
 // Every place in the data needs a name: from the map, or from OFF_MAP if it is too small to draw.
 const named = i => idSet.has(i) || !!OFF_MAP[i];
 for (const i of Object.keys(OFF_MAP)) if (idSet.has(i)) err(`app.js OFF_MAP: ${i} is on the map, so its name comes from there`);
+for (const [k, i] of Object.entries(COUNTRY_ALIAS)) if (!named(i)) err(`app.js COUNTRY_ALIAS: "${k}" points at ${i}, which has no name`);
 const byId = Object.fromEntries(DATASETS.map(d => [d.id, d]));
 if (Object.keys(byId).length !== DATASETS.length) err('app.js: duplicate dataset ids');
 

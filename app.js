@@ -315,7 +315,7 @@ function drawMap(){
 // the table and the search too.
 const zoomK=()=>svg?d3.zoomTransform(svg.node()).k:1;
 const utR=(k=zoomK())=>4.5/k; // dots stay the same size on screen at any zoom
-const sizeDots=(k=zoomK())=>{if(cur.type==='points')dotLayer?.selectAll('circle').attr('r',d=>cur.ptSize(d)/k).attr('stroke-width',.4/k)};
+const sizeDots=(k=zoomK())=>dotLayer?.selectAll('circle').attr('r',function(){return this.dotR/k}).attr('stroke-width',.4/k);
 const anchorOf=f=>{const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
  const big=polys.map(c=>({type:'Polygon',coordinates:c})).sort((a,b)=>d3.geoArea(b)-d3.geoArea(a))[0];return d3.geoCentroid(big)};
 function placeUtDots(){
@@ -339,14 +339,23 @@ let globeView=false,gRot=[-30,-15],globeK=1;
 let globeQueued=false;
 function turnGlobe(dx,dy){gRot[0]+=dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-dy*.35));if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;fitProjection(true)})}
 const globeDrag=d3.drag().filter(e=>!e.touches&&!e.ctrlKey&&!e.button).on('drag',e=>turnGlobe(e.dx,e.dy));
-// Touch: a swipe up or down scrolls the page (touch-action: pan-y), a swipe that
-// starts sideways turns the globe. The browser cancels the pointer when it scrolls.
+// Touch: the first 10px decide. Up or down is left to the page (touch-action:
+// pan-y), sideways turns the globe, and a second finger does neither.
 let globeTouch=null;
 function globeSwipe(on){
- const end=e=>{if(globeTouch?.id===e.pointerId)globeTouch=null};
- svg.on('pointerdown.globe',on?e=>{if(e.pointerType==='touch'&&e.isPrimary)globeTouch={id:e.pointerId,x:e.clientX,y:e.clientY}}:null)
-  .on('pointermove.globe',on?e=>{if(globeTouch?.id!==e.pointerId)return;turnGlobe(e.clientX-globeTouch.x,e.clientY-globeTouch.y);globeTouch.x=e.clientX;globeTouch.y=e.clientY}:null)
-  .on('pointerup.globe',on?end:null).on('pointercancel.globe',on?end:null);
+ const end=()=>{globeTouch=null};
+ svg.on('touchstart.globe',on?e=>{const t=e.touches[0];globeTouch=e.touches.length===1?{x:t.clientX,y:t.clientY,turning:false}:null}:null)
+  .on('touchmove.globe',on?e=>{
+   if(!globeTouch)return;
+   const t=e.touches[0],dx=t.clientX-globeTouch.x,dy=t.clientY-globeTouch.y;
+   if(!globeTouch.turning){
+    if(Math.hypot(dx,dy)<10)return;
+    if(Math.abs(dx)<=Math.abs(dy)||!e.cancelable){globeTouch=null;return}
+    globeTouch.turning=true;
+   }else turnGlobe(dx,dy);
+   if(e.cancelable)e.preventDefault();
+   globeTouch.x=t.clientX;globeTouch.y=t.clientY}:null,{passive:false})
+  .on('touchend.globe',on?end:null).on('touchcancel.globe',on?end:null);
 }
 // Turn the globe so that a country picked in the search or the table is in front.
 function faceCountry(iso){
@@ -554,6 +563,7 @@ function renderPoints(){
   .attr('cx',d=>{try{return projRef([d.lon,d.lat])[0]}catch(e){return -9999}})
   .attr('cy',d=>{try{return projRef([d.lon,d.lat])[1]}catch(e){return -9999}})
   .attr('fill',d=>cur.ptColor(d))
+  .property('dotR',d=>cur.ptSize(d))
   .style('display',d=>cullGlobe(d)?'none':null);
  sizeDots();
  dotLayer.raise();
@@ -831,19 +841,24 @@ function findCountry(raw){
  const fs=searchable(),nm=f=>f.properties.name.toLowerCase(),byId=id=>fs.find(f=>f.id===id);
  return (alias[q]&&byId(alias[q]))
   ||fs.find(f=>nm(f)===q)
-  ||(india?/^(in-)?[a-z]{2}$/.test(q)&&byId('IN-'+q.slice(-2).toUpperCase()):q.length===3&&byId(q.toUpperCase()))
+  ||(india?/^(in-)?[a-z]{2}$/.test(q)&&byId('IN-'+q.slice(-2).toUpperCase()):q.length===3&&q!=='chi'&&byId(q.toUpperCase()))
   ||fs.find(f=>nm(f).startsWith(q))
   ||fs.find(f=>nm(f).split(/[\s-]+/).some(w=>w.startsWith(q)))
   ||fs.find(f=>nm(f).includes(q))||null;
 }
+// Leaving the box by pressing something else also fires "change". The globe must not
+// turn then, or the country being pressed moves away from under the pointer.
+let pressedAway=false;
+document.addEventListener('pointerdown',e=>{pressedAway=e.target.id!=='search'},true);
+$('#search').addEventListener('keydown',()=>{pressedAway=false});
 function runSearch(e){
  const q=e.target.value.trim(), f=findCountry(q), miss=!!q&&!f;
  e.target.classList.toggle('nomatch',miss);
  e.target.title=miss?`No ${view.unit} matches`:'';
- if(f){selectCountry(f.id,f.properties.name,true);faceCountry(f.id)}
+ if(f){selectCountry(f.id,f.properties.name,true);if(!pressedAway)faceCountry(f.id)}
 }
 $('#search').addEventListener('change',runSearch);
-$('#search').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(geo&&searchable().some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
+$('#search').addEventListener('input',e=>{pressedAway=false;e.target.classList.remove('nomatch');if(geo&&searchable().some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
 $('#yearSlider').addEventListener('input',e=>{stopPlay();yearTouched=true;year=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}

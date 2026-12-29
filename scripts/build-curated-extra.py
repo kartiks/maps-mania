@@ -28,7 +28,7 @@ driving = {i: (1 if i in LEFT else 0) for i in isos}
 # ---------------------------------------------------------------- landlocked (full coverage: 0 coast, 1 landlocked, 2 doubly)
 LOCK1 = """AFG AND ARM AUT AZE BLR BTN BOL BWA BFA BDI CAF TCD CZE ETH HUN KAZ
 KGZ LAO LSO LUX MKD MWI MLI MDA MNG NPL NER PRY RWA SMR SRB SVK CHE TJK TKM
-UGA ZMB ZWE SSD SWZ VAT XKX""".split()  # the 44 UN-listed ones less LIE and UZB below, plus Vatican and Kosovo
+UGA ZMB ZWE SSD SWZ VAT XKX""".split()  # the 44 landlocked nations (Vatican included) less LIE and UZB below, plus Kosovo
 landlocked = {i: 0 for i in isos}
 for i in LOCK1:
     if i in landlocked:
@@ -258,7 +258,7 @@ volcanoes = {"IDN": 130, "USA": 170, "RUS": 150, "JPN": 110, "CHL": 90,
 "KOR": 5, "TWN": 5, "MMR": 5, "IND": 5, "HND": 10, "PAN": 5, "DNK": 5}
 
 # ---------------------------------------------------------------- Nobel laureates by country (nobelprize.org, all prizes to 2024, approx;
-# 0 = none: laureates only born in a country, with another nationality, are not counted for it here)
+# some counts include laureates who were only born in the country. 0 = no laureate of that nationality)
 _NOBEL = {"USA": 400, "GBR": 138, "DEU": 115, "FRA": 76, "SWE": 34, "RUS": 30,
 "JPN": 29, "CHE": 25, "CAN": 28, "NLD": 22, "AUT": 22, "ITA": 21, "DNK": 14,
 "NOR": 13, "IND": 9, "ISR": 13, "AUS": 14, "POL": 18, "HUN": 14, "BEL": 11,

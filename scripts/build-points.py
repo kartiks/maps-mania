@@ -83,7 +83,8 @@ AIRPORTS = [
  ("Las Vegas", "USA", 57.0, 36.08, -115.15), ("Miami", "USA", 52.0, 25.79, -80.29),
 ]
 
-# name, ISO, year, recovered mass kg per the Meteoritical Bulletin (null = unknown/airburst), lat, lon
+# name, ISO, year, recovered mass kg, approx, mostly per the Meteoritical Bulletin
+# (null = unknown/airburst; Ahnighito is the largest piece of Cape York), lat, lon
 METEORITES = [
  ("Hoba", "NAM", 1920, 60000, -19.58, 17.93), ("Murchison", "AUS", 1969, 100, -36.62, 145.2),
  ("Allende", "MEX", 1969, 2000, 26.97, -105.32), ("Chelyabinsk", "RUS", 2013, 1000, 54.82, 61.12),
@@ -91,12 +92,12 @@ METEORITES = [
  ("Ensisheim", "FRA", 1492, 127, 47.87, 7.35), ("L'Aigle", "FRA", 1803, 37, 48.76, 0.63),
  ("Pultusk", "POL", 1868, 250, 52.78, 21.27), ("Knyahinya", "UKR", 1866, 500, 48.9, 22.4),
  ("Barwell", "GBR", 1965, 44, 52.6, -1.25), ("Gao-Guenie", "BFA", 1960, 1000, 11.65, -2.18),
- ("Homestead", "USA", 1875, 230, 41.72, -91.85), ("Richardton", "USA", 1918, 90, 46.89, -102.31),
+ ("Homestead", "USA", 1875, 230, 41.8, -91.87), ("Richardton", "USA", 1918, 90, 46.89, -102.31),
  ("Mbale", "UGA", 1992, 150, 1.07, 34.17), ("Millbillillie", "AUS", 1960, 330, -26.45, 120.37),
  ("Tunguska", "RUS", 1908, None, 60.9, 101.9), ("Willamette", "USA", 1902, 15500, 45.37, -122.59),
- ("Ahnighito", "GRL", 1894, 31000, 76.13, -64.93), ("Bacubirito", "MEX", 1892, 22000, 26.2, -107.83),
+ ("Ahnighito", "GRL", 1894, 31000, 76.13, -64.93), ("Bacubirito", "MEX", 1863, 22000, 26.2, -107.83),
  ("Mundrabilla", "AUS", 1911, 24000, -30.77, 127.55), ("Toluca", "MEX", 1776, 3000, 19.57, -99.57),
- ("Krasnojarsk", "RUS", 1749, 700, 54.9, 91.8), ("Wold Cottage", "GBR", 1795, 25, 54.14, -0.51),
+ ("Krasnojarsk", "RUS", 1749, 700, 54.9, 91.8), ("Wold Cottage", "GBR", 1795, 25, 54.14, -0.41),
  ("Dhurmsala", "IND", 1860, 32, 32.23, 76.47), ("St Michel", "FIN", 1910, 17, 61.7, 27.2),
  ("Juvinas", "FRA", 1821, 91, 44.72, 4.3),
 ]
