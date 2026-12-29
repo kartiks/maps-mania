@@ -32,7 +32,8 @@ ERUPTIONS = [
  ("Ruang", "IDN", 2024, 4, 2.3, 125.37),
 ]
 
-# name, ISO, metro pop (millions, approx), lat, lon
+# name, ISO, metro pop (millions, approx; UN urban agglomerations, e.g. New York-Newark,
+# not the city proper), lat, lon
 CITIES = [
  ("Tokyo", "JPN", 37.0, 35.68, 139.69), ("Delhi", "IND", 32.0, 28.61, 77.21),
  ("Shanghai", "CHN", 28.5, 31.23, 121.47), ("Dhaka", "BGD", 22.5, 23.81, 90.41),
@@ -50,7 +51,7 @@ CITIES = [
  ("Bangkok", "THA", 10.5, 13.76, 100.5), ("Lima", "PER", 10.5, -12.05, -77.04),
  ("Seoul", "KOR", 10.0, 37.57, 126.98), ("Hyderabad", "IND", 10.0, 17.39, 78.49),
  ("London", "GBR", 9.5, 51.5, -0.13), ("Tehran", "IRN", 9.0, 35.69, 51.39),
- ("New York", "USA", 8.5, 40.71, -74.0), ("Chicago", "USA", 8.8, 41.88, -87.63),
+ ("New York", "USA", 19.0, 40.71, -74.0), ("Chicago", "USA", 8.8, 41.88, -87.63),
  ("Los Angeles", "USA", 12.5, 34.05, -118.24), ("Moscow", "RUS", 12.5, 55.76, 37.62),
  ("Ahmedabad", "IND", 8.5, 23.03, 72.59), ("Hong Kong", "CHN", 7.5, 22.32, 114.17),
  ("Baghdad", "IRQ", 7.5, 33.31, 44.36), ("Riyadh", "SAU", 7.5, 24.71, 46.68),
@@ -67,37 +68,37 @@ AIRPORTS = [
  ("Los Angeles LAX", "USA", 75.0, 33.94, -118.41), ("New York JFK", "USA", 62.5, 40.64, -73.78),
  ("Singapore Changi", "SGP", 59.0, 1.36, 103.99), ("Paris CDG", "FRA", 67.0, 49.01, 2.55),
  ("Amsterdam", "NLD", 61.0, 52.31, 4.76), ("Frankfurt", "DEU", 59.0, 50.03, 8.56),
- ("Guangzhou CAN", "CHN", 65.0, 23.39, 113.3), ("Delhi DEL", "IND", 72.0, 28.57, 77.1),
- ("Mumbai BOM", "IND", 52.0, 19.09, 72.87), ("Seoul Incheon", "KOR", 68.0, 37.46, 126.44),
+ ("Guangzhou CAN", "CHN", 63.2, 23.39, 113.3), ("Delhi DEL", "IND", 72.0, 28.57, 77.1),
+ ("Mumbai BOM", "IND", 52.0, 19.09, 72.87), ("Seoul Incheon", "KOR", 56.2, 37.46, 126.44),
  ("Beijing Capital", "CHN", 53.0, 40.08, 116.58), ("Shanghai Pudong", "CHN", 54.0, 31.14, 121.81),
- ("Shenzhen", "CHN", 53.0, 22.63, 113.81), ("Bangkok BKK", "THA", 68.0, 13.69, 100.75),
+ ("Shenzhen", "CHN", 53.0, 22.63, 113.81), ("Bangkok BKK", "THA", 51.7, 13.69, 100.75),
  ("Hong Kong HKG", "CHN", 40.0, 22.31, 113.91), ("Sydney", "AUS", 38.0, -33.95, 151.18),
  ("São Paulo GRU", "BRA", 41.0, -23.44, -46.47), ("Mexico City MEX", "MEX", 48.0, 19.44, -99.07),
- ("Madrid Barajas", "ESP", 62.0, 40.47, -3.57), ("Barcelona", "ESP", 50.0, 41.3, 2.08),
+ ("Madrid Barajas", "ESP", 60.2, 40.47, -3.57), ("Barcelona", "ESP", 50.0, 41.3, 2.08),
  ("Rome Fiumicino", "ITA", 40.0, 41.8, 12.25), ("Toronto Pearson", "CAN", 45.0, 43.68, -79.63),
  ("Doha DOH", "QAT", 45.0, 25.27, 51.61), ("Jeddah", "SAU", 43.0, 21.68, 39.16),
  ("Riyadh RUH", "SAU", 35.0, 24.96, 46.7), ("Kuala Lumpur", "MYS", 47.0, 2.75, 101.71),
- ("Manila MNL", "PHL", 45.0, 13.09, 121.02), ("Taipei TPE", "TWN", 35.0, 25.08, 121.23),
- ("Jakarta CGK", "IDN", 60.0, -6.13, 106.66), ("San Francisco", "USA", 51.0, 37.62, -122.38),
+ ("Manila MNL", "PHL", 45.0, 14.51, 121.02), ("Taipei TPE", "TWN", 35.0, 25.08, 121.23),
+ ("Jakarta CGK", "IDN", 49.1, -6.13, 106.66), ("San Francisco", "USA", 51.0, 37.62, -122.38),
  ("Las Vegas", "USA", 57.0, 36.08, -115.15), ("Miami", "USA", 52.0, 25.79, -80.29),
 ]
 
-# name, ISO, year, mass kg (null = unknown/airburst), lat, lon
+# name, ISO, year, recovered mass kg per the Meteoritical Bulletin (null = unknown/airburst), lat, lon
 METEORITES = [
- ("Hoba", "NAM", 1920, 60000, -19.58, 17.93), ("Murchison", "AUS", 1969, 100, -36.62, 138.59),
- ("Allende", "MEX", 1969, 2000, 26.97, -105.32), ("Chelyabinsk", "RUS", 2013, 12000, 55.15, 61.41),
+ ("Hoba", "NAM", 1920, 60000, -19.58, 17.93), ("Murchison", "AUS", 1969, 100, -36.62, 145.2),
+ ("Allende", "MEX", 1969, 2000, 26.97, -105.32), ("Chelyabinsk", "RUS", 2013, 1000, 54.82, 61.12),
  ("Sikhote-Alin", "RUS", 1947, 23000, 46.16, 134.65), ("Peekskill", "USA", 1992, 12, 41.28, -73.92),
  ("Ensisheim", "FRA", 1492, 127, 47.87, 7.35), ("L'Aigle", "FRA", 1803, 37, 48.76, 0.63),
- ("Pultusk", "POL", 1868, 9000, 52.78, 21.27), ("Knyahinya", "UKR", 1866, 500, 48.9, 22.4),
+ ("Pultusk", "POL", 1868, 250, 52.78, 21.27), ("Knyahinya", "UKR", 1866, 500, 48.9, 22.4),
  ("Barwell", "GBR", 1965, 44, 52.6, -1.25), ("Gao-Guenie", "BFA", 1960, 1000, 11.65, -2.18),
  ("Homestead", "USA", 1875, 230, 41.72, -91.85), ("Richardton", "USA", 1918, 90, 46.89, -102.31),
- ("Mbale", "UGA", 1992, 110, 0.45, 34.18), ("Millbillillie", "AUS", 1960, 25, -26.45, 120.32),
- ("Tunguska", "RUS", 1908, None, 60.9, 101.9), ("Willamette", "USA", 1902, 15400, 45.37, -122.59),
- ("Ahnighito", "GRL", 1894, 31000, 76.53, -67.82), ("Bacubirito", "MEX", 1892, 22000, 26.2, -107.83),
- ("Mundrabilla", "AUS", 1911, 22000, -30.77, 127.55), ("Toluca", "MEX", 1776, 2000, 19.6, -99.9),
+ ("Mbale", "UGA", 1992, 150, 1.07, 34.17), ("Millbillillie", "AUS", 1960, 330, -26.45, 120.37),
+ ("Tunguska", "RUS", 1908, None, 60.9, 101.9), ("Willamette", "USA", 1902, 15500, 45.37, -122.59),
+ ("Ahnighito", "GRL", 1894, 31000, 76.13, -64.93), ("Bacubirito", "MEX", 1892, 22000, 26.2, -107.83),
+ ("Mundrabilla", "AUS", 1911, 24000, -30.77, 127.55), ("Toluca", "MEX", 1776, 3000, 19.57, -99.57),
  ("Krasnojarsk", "RUS", 1749, 700, 54.9, 91.8), ("Wold Cottage", "GBR", 1795, 25, 54.14, -0.51),
- ("Dhurmsala", "IND", 1860, 11, 32.27, 76.32), ("St Michel", "FIN", 1910, 17, 61.7, 27.2),
- ("Juvinas", "FRA", 1821, 91, 44.55, 4.3),
+ ("Dhurmsala", "IND", 1860, 32, 32.23, 76.47), ("St Michel", "FIN", 1910, 17, 61.7, 27.2),
+ ("Juvinas", "FRA", 1821, 91, 44.72, 4.3),
 ]
 
 def pack(rows, shape):
@@ -121,8 +122,10 @@ POINT_DATA = {
 }
 
 # cities/airports are snapshots (single year) so the timeline hides
-for pt in POINT_DATA["cities"] + POINT_DATA["airports"]:
+for pt in POINT_DATA["cities"]:
     pt["y"] = 2024
+for pt in POINT_DATA["airports"]:
+    pt["y"] = 2023  # ACI passenger totals for 2023
 
 out = root / "data/points.js"
 body = "// GENERATED by scripts/build-points.py — do not hand-edit. Approx coords.\n"

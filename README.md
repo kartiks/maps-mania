@@ -46,8 +46,9 @@ in `data/README.md`.
   full J&K (incl. PoK/Gilgit-Baltistan), Ladakh (incl. Aksai Chin), Arunachal —
   dissolved from `data/india-states-official.geojson` by `scripts/build-india-world.py`.
 - Microstates (Singapore, Bahrain, most Caribbean and Pacific island states) are
-  too small for this 1:110m map: they appear in the table where a source covers
-  them, but not on the map.
+  too small for this 1:110m map: they appear in the table, rankings and search
+  where a source covers them, but not on the map. Their names are in `OFF_MAP` in
+  `app.js`; the data check fails if a place in the data has no name.
 
 ## India view
 The **🌍 World / 🇮🇳 India** switch above the explorer (or `?view=india` in the

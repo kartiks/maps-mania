@@ -23,6 +23,11 @@ only re-checks the source in the background for newer data.
   Taiwan counts Maanshan-2, shut down in May 2025). The six sourced maps
   below are merged in from `curated-sourced.json`. Somaliland (`SOL`), Northern Cyprus (`CYN`)
   and Antarctica (`ATA`) are excluded from every curated map (no data).
+  Landlocked also marks Kosovo (CIA World Factbook). Democracy status is the
+  rating for 2024 (Freedom in the World 2025); places Freedom House does not
+  rate, such as Puerto Rico and Greenland, are left out. Government type counts
+  the Commonwealth realms and British and Danish crown territories as
+  monarchies. Nobel counts leave out laureates who were only born in a country.
   Zero-default maps (Nobel, Olympics, UNESCO, blocs, Commonwealth, nuclear,
   lakes, dinosaur localities, coffee production…)
   treat missing-from-list as a real 0; the rest omit unknowns (hatched grey

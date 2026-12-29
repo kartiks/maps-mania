@@ -1,4 +1,4 @@
-*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14201c;background:#f6f3ec}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:66px}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14201c;background:#f6f3ec}
 a{color:inherit}.nav{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:#0e2a22;color:#fff}
 .logo{font-family:Fraunces,serif;font-weight:900;font-size:22px;text-decoration:none}.logo span{color:#ffc53d}.nav nav{display:flex;gap:22px}.nav nav a{text-decoration:none;font-weight:600;font-size:14px;opacity:.9}.navcta{background:#ffc53d;color:#111!important;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800;font-size:14px}
 .section,.explorer{max-width:1440px;margin:auto;padding:42px 28px}.section.alt,.explorer{background:transparent}.sec-head h2{font-family:Fraunces,serif;font-size:36px;margin:0 0 6px}.sec-head p{color:#5a6d66;margin:0 0 20px}
@@ -26,7 +26,7 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 #search.nomatch{border-color:#e76f51!important}
 .zoom-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(2,13,24,.85);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:6}.zoom-hint.show{opacity:1}
 /* phones: compact header, datasets as a horizontal strip so the map is near the top */
-@media(max-width:600px){.nav{padding:10px 14px}.navcta{display:none}.logo{white-space:nowrap;font-size:19px}.section,.explorer{padding:24px 14px}.sec-head h2{font-size:28px}#datasetList{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px;scroll-snap-type:x proximity}#datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;scroll-snap-align:start}#datasetList .ds-item small{display:none}}
+@media(max-width:600px){html{scroll-padding-top:46px}.nav{padding:10px 14px}.navcta{display:none}.logo{white-space:nowrap;font-size:19px}.section,.explorer{padding:24px 14px}.sec-head h2{font-size:28px}#datasetList{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px;scroll-snap-type:x proximity}#datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;scroll-snap-align:start}#datasetList .ds-item small{display:none}}
 #map:has(svg){min-height:0} /* the SVG sets the height once drawn */
 /* World / India switch */
 .view-switch{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#e9e4d6;margin-bottom:12px}
