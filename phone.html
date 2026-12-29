@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>phone frame</title><style>body{margin:0;background:#888}pre{background:#fff;margin:0;padding:8px;font:12px monospace;white-space:pre-wrap}#f{display:flex;gap:12px;align-items:flex-start}iframe{border:0;flex:none}</style><div id="f"></div><pre id="out">running</pre><script>
 // Test frame, not for merging. ?s=390x844&u=/map/…&js=<code run in the page> shows frames; ?test=1 runs layout checks.
 const q=new URLSearchParams(location.search),out=document.getElementById('out'),box=document.getElementById('f'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);const d=()=>f.contentDocument;for(let i=0;i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
+async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);const d=()=>f.contentDocument;for(let i=0;d().querySelector('#map')&&i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
 const log=[];const say=t=>{log.push(t);out.textContent=log.join('\n')};
 (async()=>{await sleep(3500);
  if(q.get('test')){
@@ -15,7 +15,7 @@ const log=[];const say=t=>{log.push(t);out.textContent=log.join('\n')};
    say(`${bad.length?'FAIL':'ok'} ${s} ${id} card ${c.top|0}-${c.bottom|0} map ${m.top|0}-${m.bottom|0} country ${e.top|0}-${e.bottom|0} whole map in view: ${m.top>=n.bottom-1&&m.bottom<=floor+1} ${w.location.pathname+w.location.search} ${bad.join('; ')}`);f.remove();
   }
   say('done');return}
- for(const s of (q.get('s')||'390x844').split(',')){const f=await frame(s,q.get('u')||'/');if(q.get('js')){try{const r=await f.contentWindow.eval(`(async()=>{${q.get('js')}})()`);if(r!==undefined)say(String(r))}catch(e){say('ERR '+e)}}}
+ const us=(q.get('u')||'/').split(',');for(const [k,s] of (q.get('s')||'390x844').split(',').entries()){const f=await frame(s,us[k%us.length]);if(q.get('js')){try{const r=await f.contentWindow.eval(`(async()=>{${q.get('js')}})()`);if(r!==undefined)say(String(r))}catch(e){say('ERR '+e)}}}
  say('done');
 })().catch(e=>say('ERR '+e.stack));
 </script>
