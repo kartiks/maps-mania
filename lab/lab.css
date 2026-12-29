@@ -19,7 +19,7 @@
 .lab .explorer>.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin-bottom:12px}
 .lab .explorer>.sec-head p{flex-basis:100%;order:3;margin:0;font-size:15px}.lab .view-switch{order:2;margin:0}
 .lab .sec-head :is(h1,h2),.lab #mapTitle,.lab .detail h3,.lab .year,.lab .place-table caption{font-family:var(--head);font-weight:var(--hw);color:var(--ink);letter-spacing:-.015em}
-.lab .explorer>.sec-head h1{font-size:30px;margin:0;line-height:1.1}
+.lab .explorer>.sec-head #viewTitle{font-size:30px;margin:0;line-height:1.1}
 .lab .sec-head p,.lab .map-toolbar p,.lab .src span,.lab .detail .intro,.lab .rank-col :is(p,ol),.lab .map-legend-meta,.lab .hint,.lab .source-note,.lab .ds-item small,.lab .range-label{color:var(--mute);opacity:1}
 .lab .data-status{color:var(--mute)!important}
 .lab .pill{min-height:40px;background:var(--panel);border:1.5px solid var(--ctl);color:var(--ink);border-radius:var(--rb)}
@@ -120,7 +120,7 @@
 @media(max-width:1050px){
  .lab .nav{padding:8px 14px}.lab .logo{font-size:20px}.lab .explorer{padding:10px 12px}
  .lab .explorer>.sec-head{margin-bottom:8px}.lab .explorer>.sec-head p{display:none}
- .lab .explorer>.sec-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .lab .explorer>.sec-head #viewTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .lab .view-switch{width:100%;max-width:420px}.lab .view-switch button{flex:1;padding:4px 8px}
  .lab .cat-pills{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 6px;padding:2px 12px;scrollbar-width:none}.lab .pill{flex:none;padding:4px 14px}
  .lab .datasets{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:0;border:0;background:none}.lab .datasets .panel-h{margin:0}
@@ -137,6 +137,7 @@
 /* The map makes room, so the race or the answers are on the same screen */
 .lab.racing #map svg{max-height:max(150px,calc(100vh - 545px))}.lab.quizzing #map svg{max-height:max(150px,calc(100vh - 480px))}
 @media(max-height:500px) and (min-width:600px){
+ .lab #bigYear{font-size:40px}
  .lab:is(.racing,.quizzing) .mapwrap{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start;align-content:start}
  .lab:is(.racing,.quizzing) .mapwrap>*{grid-column:1/-1}
  .lab:is(.racing,.quizzing) #map svg{max-height:calc(100vh - 215px)}.lab:is(.racing,.quizzing) .mapwrap>#map{grid-column:1;grid-row:2/span 2}.lab:is(.racing,.quizzing) .mapwrap>.map-legend{grid-column:1;grid-row:4;padding-bottom:0}
@@ -156,3 +157,6 @@ body{padding-bottom:58px}body.card-open{padding-bottom:calc(46vh + 58px)}@media(
 #labSheet .tryit{min-height:40px;border:1.5px solid #1a1c22;border-radius:10px;background:#fff;color:#1a1c22;font:700 14px system-ui;padding:4px 14px;cursor:pointer}#labSheet .cost{color:#565b66;font-size:14.5px;display:block}
 #labSheet :focus-visible{outline:3px solid #2458d6;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.lab *{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+
+/* The game moves focus to its question for screen readers; it is not a control, so it needs no ring */
+.lab #quizQ h2:focus{outline:0}
