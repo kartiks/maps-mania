@@ -848,13 +848,15 @@ function placeSearch(){
  const box=$('#search'), focused=document.activeElement===box;
  (narrow.matches?$('#searchSlot'):$('.detail')).prepend(box); if(focused)box.focus({preventScroll:true});
 }
-narrow.addEventListener('change',()=>{placeSearch();if(chosen)openCard(false)}); // turning a tablet keeps the details open
-let cardFrom=null, cardT; // where the focus was before the card took it; the timer of a card about to open
+narrow.addEventListener('change',()=>{placeSearch();if(chosen&&!cardShut)openCard(false,false)}); // turning a tablet keeps the details open
+// Where the focus was before the card took it; the timer of a card about to open; closed by the visitor.
+let cardFrom=null, cardT, cardShut=false;
 const cardOpen=on=>{$('#detailCard').classList.toggle('open',on);document.body.classList.toggle('card-open',on)};
-function openCard(focus){
+function openCard(focus,scroll=true){
  if(!narrow.matches)return;
- const card=$('#detailCard'), was=card.classList.contains('open'); cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
- if(focus){if(!was)cardFrom=document.activeElement;card.focus({preventScroll:true})}
+ const card=$('#detailCard'), from=document.activeElement; cardShut=false; cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
+ if(focus){if(from!==document.body&&!card.contains(from))cardFrom=from;card.focus({preventScroll:true})}
+ if(!scroll)return;
  // Scroll until the map is between the header and the card; if it is too tall, the picked place.
  const rect=el=>el.getBoundingClientRect(), top=rect($('.nav')).bottom, end=rect(card).top, map=rect($('#map'));
  const fits=map.height<=end-top, el=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), shape=el&&rect(el).width>0, r=shape?rect(el):map; // no width: behind the globe
@@ -863,9 +865,10 @@ function openCard(focus){
  scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 }
 function closeCard(){
- const had=$('#detailCard').contains(document.activeElement); cardOpen(false); clearTimeout(cardT);
- // A table row is drawn again when the map changes, so go to the new one.
- if(had&&cardFrom)(cardFrom.isConnected?cardFrom:$(`#tableBody tr[data-iso="${selected}"]`))?.focus({preventScroll:true});
+ const had=$('#detailCard').contains(document.activeElement); cardOpen(false); clearTimeout(cardT); cardShut=true;
+ // A table row is drawn again when the map changes, so go to the new one. On a phone the
+ // search box would bring the keyboard back up, over the map.
+ if(had&&cardFrom&&!(cardFrom.id==='search'&&matchMedia('(pointer:coarse)').matches))(cardFrom.isConnected?cardFrom:$(`#tableBody tr[data-iso="${selected}"]`))?.focus({preventScroll:true});
  cardFrom=null;
 }
 $('#closeCard').onclick=closeCard;
