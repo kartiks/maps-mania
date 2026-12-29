@@ -395,7 +395,7 @@ function setGlobe(on){globeView=on;showMapHint();const b=$('#globeBtn');if(b){b.
  if(globeView){svg.on('.zoom',null);svg.on('wheel.globe',e=>{if(!(e.ctrlKey||e.metaKey)){flashZoomHint();return}e.preventDefault();globeK=Math.max(.7,Math.min(5,globeK*Math.pow(1.0015,-e.deltaY)));fitProjection(true)});svg.call(globeDrag);globeSwipe(true);svg.style('touch-action','pan-y')}
  else{svg.on('wheel.globe',null);svg.on('.drag',null);globeSwipe(false);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection();resetZoom();return}
  fitProjection(true);}
-let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection()},200)});
+let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection();renderCompare()},200)});
 function resetZoom(){if(globeView){gRot=[-30,-15];globeK=1;fitProjection(true);return}if(svg)svg.transition().duration(500).call(zoomBeh.transform,d3.zoomIdentity)}
 // The map frame clips its contents, so near the right or bottom edge the tooltip
 // flips to the other side of the pointer, and never leaves the frame.
@@ -656,6 +656,7 @@ function applyYear(light){
  buildScale();updateMap();renderPoints();renderRankings();
  if(!light)renderTable();
  if(selected&&names[selected])selectCountry(selected,names[selected]);
+ else renderCompare();
  if(acted&&!light)syncAddress();
 }
 function buildScale(){
@@ -697,8 +698,8 @@ function updateMap(){
  if(!g)return;
  g.selectAll('.country')
   .attr('fill',d=>{if(cur.type==='points')return PT_BASE;const v=vals.get(d.id);return v==null?NODATA:colorScale(v)})
-  .attr('stroke',d=>d.id===selected?'#000':'#1a1a1a')
-  .attr('stroke-width',d=>d.id===selected?2.2:.7);
+  .attr('stroke',d=>d.id===selected||d.id===compare?'#000':'#1a1a1a')
+  .attr('stroke-width',d=>d.id===selected||d.id===compare?2.2:.7);
 }
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
 function renderRankings(){if(cur.type==='points')return renderPointRankings();
@@ -779,15 +780,18 @@ function pointPanel(name){
  const evs=(P().byYear[year])||[], big=[...evs].sort((a,b)=>cur.ptVal(b)-cur.ptVal(a))[0];
  $('#detailBody').innerHTML=`<div class="panel-h">YEAR IN ${cur.ptCount.toUpperCase()}</div><h3>${year} • ${evs.length} ${cur.ptCount}</h3>`
   +`<p class="hint">${cur.label} • selected: ${esc(name)}</p><div class="big">${big?cur.ptPanelBig(big):'—'}</div>`
-  +`<p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${pointSpark()}<p class="hint">${cur.desc} Source: ${esc(cur.source)} — see Sources.</p>`;
+  +`<p>${cur.ptBig}${big?' — '+cur.ptPlace(big):''}</p>${placeLinks(selected)}${pointSpark()}<p class="hint">${cur.desc} Source: ${esc(cur.source)} — see Sources.</p>`;
 }
 /* ---------- addresses ---------- */
 // Every map has its own address: /map/<slug>/ in the World view and /india/<slug>/ in the
 // India view, then ?year=1990&country=JPN (or &state=KA). scripts/build-pages.mjs makes a page
 // for each. The slug comes from the label, so links break if a label changes: then keep
-// the old address with slug:'…' on the dataset. scripts/app-config.mjs also runs these three.
-const slugOf=ds=>ds.slug||ds.label.normalize('NFKD').toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// the old address with slug:'…' on the dataset. scripts/app-config.mjs also runs these five.
+// placePath is the page with everything the site holds on a country or state.
+const slugify=t=>t.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const slugOf=ds=>ds.slug||slugify(ds.label);
 const mapPath=ds=>`/${ds.type==='in'?'india':'map'}/${slugOf(ds)}/`;
+const placePath=iso=>`/${iso.startsWith('IN-')?'state':'country'}/${slugify(names[iso])}/`;
 const mapTitle=ds=>`${ds.label}: ${ds.type==='in'?'map of India by state':'world map'} | Maps Mania`;
 // chosen = the place the visitor picked (unlike `selected`, which starts on India).
 // acted = they have done something: until then the address stays as they opened it.
@@ -797,7 +801,8 @@ function readAddress(){
  const q=new URLSearchParams(location.search), m=location.pathname.match(/^\/(map|india)\/([^/]+)/);
  const v=(m?m[1]==='india':q.get('view')==='india')?'india':'world'; // ?view=india: links from before maps had addresses
  const y=q.get('year'), p=(q.get(v==='india'?'state':'country')||'').toUpperCase();
- return {view:v,ds:m&&VIEWS[v].datasets.find(d=>slugOf(d)===m[2]),year:/^\d{4}$/.test(y)?+y:null,place:v==='india'&&p?'IN-'+p.replace(/^IN-/,''):p};
+ const code=p=>v==='india'&&p?'IN-'+p.replace(/^IN-/,''):p;
+ return {view:v,ds:m&&VIEWS[v].datasets.find(d=>slugOf(d)===m[2]),year:/^\d{4}$/.test(y)?+y:null,place:code(p),compare:code((q.get('compare')||'').toUpperCase())};
 }
 // The year is in the address once it isn't the one the map opens on, so other links keep
 // opening on the latest. A link made with Share always has it: it should open on what the sender saw.
@@ -808,13 +813,14 @@ function address(forShare){
   if(forShare||picked===year||year!==opensOn)q.set('year',year);
  }
  if(chosen)q.set(view.id==='india'?'state':'country',chosen.replace(/^IN-/,''));
+ if(compare&&cur.type!=='points')q.set('compare',compare.replace(/^IN-/,''));
  return mapPath(cur)+(String(q)&&'?'+q);
 }
 // Chrome on Android shares the page's canonical link, not its address, so that follows too.
 // It is untouched until a visitor does something, so search engines see the page's own.
 function setCanonical(){
  const l=$('link[rel=canonical]'), q=new URLSearchParams(location.search); if(!l)return;
- [...q.keys()].forEach(k=>{if(!['view','year','country','state'].includes(k))q.delete(k)}); // no tracking tags
+ [...q.keys()].forEach(k=>{if(!['view','year','country','state','compare'].includes(k))q.delete(k)}); // no tracking tags
  l.href=new URL(location.pathname+(String(q)&&'?'+q),l.href);
 }
 let addressT;
@@ -832,7 +838,7 @@ async function share(btn){
  const flash=t=>{btn.textContent=t;clearTimeout(btn.resetT);btn.resetT=setTimeout(()=>{btn.textContent='🔗 Share'},2000)};
  if(mapLoading()){flash('⏳ Still loading');return}
  const url=location.origin+address(true);
- const title=[cur.label,chosen&&names[chosen],hasTimeline&&yl(year)].filter(Boolean).join(', ')+' | Maps Mania';
+ const title=[cur.label,chosen&&names[chosen]+(compare&&cur.type!=='points'?' and '+names[compare]:''),hasTimeline&&yl(year)].filter(Boolean).join(', ')+' | Maps Mania';
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
   try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return} // closed the share sheet
  }
@@ -874,7 +880,75 @@ function closeCard(){
 $('#closeCard').onclick=closeCard;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&$('#detailCard').classList.contains('open'))closeCard()});
 // A visitor's own pick, from the map, the table or the search.
-function chooseCountry(iso,name,card=true){chosen=iso;selectCountry(iso,name,true);touched();if(card)openCard(true)}
+function chooseCountry(iso,name,card=true){
+ if(iso===compare)compare=selected; // picked the other one of the pair: they trade places
+ chosen=iso;selectCountry(iso,name,true);touched();if(card)openCard(true);
+}
+/* ---------- compare two places ---------- */
+let compare=null; // the second place, beside `selected`
+const PAIR=['#2a9fd0','#d9781a']; // told apart with any colour vision, on the panel's dark blue
+const seriesOf=iso=>[...(series[cur.id]?.[iso]||[])].sort((a,b)=>a[0]-b[0]);
+function setCompare(iso){
+ compare=iso; if(iso){chosen=selected;say(`${names[selected]}: ${spoken(vals.get(selected))}. ${names[iso]}: ${spoken(vals.get(iso))}.`)}
+ updateMap();renderCompare();touched();
+}
+function renderCompare(){
+ const box=$('#compare'), input=$('#compareWith'), india=view.id==='india', many=india?'states':'countries';
+ box.hidden=cur.type==='points'; if(box.hidden)return; // dots belong to places on the map, not to countries
+ $('#compareTitle').textContent=`⚖️ Compare two ${many}`;
+ $('#compareFirst').textContent=selected?names[selected]:`Pick a ${india?'state':'country'} on the map first, then a second one here.`;
+ $('#comparePick').hidden=!selected; $('#compareClear').hidden=!compare;
+ input.placeholder=`Add a ${india?'state':'country'}…`;
+ if(document.activeElement!==input){input.value=compare?names[compare]:'';input.classList.remove('nomatch')}
+ const body=$('#compareBody'); if(!selected||!compare){body.innerHTML='';return}
+ const pair=[selected,compare].map((iso,i)=>({name:esc(names[iso]),color:PAIR[i],s:isSeries(cur)?seriesOf(iso):[],v:vals.get(iso)}));
+ const years=[...new Set(pair.flatMap(p=>p.s.map(d=>d[0])))].sort((a,b)=>a-b);
+ if(hasTimeline&&years.length>1)compareChart(body,pair,years); else compareOnce(body,pair);
+}
+const pairRow=(p,value,bar='')=>`<div class="pair-row"><i style="background:${p.color}"></i><span>${p.name}</span><b>${value}</b>${bar}</div>`;
+// One year only: the two values, with bars where a length means something.
+function compareOnce(body,pair){
+ const when=isSeries(cur)?yl(year):cur.snapshot, max=d3.max(pair,p=>p.v), bars=!cur.discrete&&max>0&&pair.every(p=>p.v==null||p.v>=0);
+ body.innerHTML=`<p class="hint">${cur.label}, ${when}. This map has one year only, so there is no line over time.</p>`
+  +pair.map(p=>pairRow(p,`${fmt(p.v)}${p.v==null||cur.discrete?'':` <small>${unitFor(p.v,cur)}</small>`}`,bars?`<div class="pair-bar"><div style="width:${100*(p.v||0)/max}%;background:${p.color}"></div></div>`:'')).join('');
+}
+// A line each. Years without data are a gap bridged by dashes: the ends are data, the way between isn't.
+function compareChart(body,pair,years){
+ body.innerHTML=`<svg role="img" aria-label="${cur.label} over time: ${pair.map(p=>p.name).join(' and ')}, ${yl(years[0])} to ${yl(years.at(-1))}. The figures are in the table below."></svg>`
+  +`<div id="pairReadout"></div>`
+  +`<details><summary>Show the figures</summary><div class="tablewrap"><table><thead><tr><th>Year</th>${pair.map(p=>`<th>${p.name}</th>`).join('')}</tr></thead><tbody>${[...years].reverse().map(y=>`<tr><td>${yl(y)}</td>${pair.map(p=>{const d=p.s.find(d=>d[0]===y);return `<td>${d?fmt(d[1]):'No data'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+ const W=Math.max(260,body.clientWidth||600), H=230, all=pair.flatMap(p=>p.s.map(d=>d[1]));
+ const x=d3.scaleLinear().domain([years[0],years.at(-1)]).range([64,W-12]), y=d3.scaleLinear().domain(d3.extent(all)).nice(4).range([H-26,10]);
+ if(y.domain()[0]===y.domain()[1])y.domain([y.domain()[0]-1,y.domain()[1]+1]);
+ const svg=d3.select(body).select('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
+ const row=svg.selectAll('g').data(y.ticks(4)).join('g').attr('transform',v=>`translate(0,${y(v)})`);
+ row.append('line').attr('class','grid').attr('x1',64).attr('x2',W-12);
+ row.append('text').attr('x',57).attr('dy','.32em').attr('text-anchor','end').text(v=>fmt(v));
+ const ticks=cur.rounds?years:x.ticks(Math.min(7,Math.floor(W/80))).filter(Number.isInteger);
+ svg.append('g').selectAll('text').data(ticks).join('text').attr('x',t=>x(t)).attr('y',H-6).attr('text-anchor',t=>x(t)>W-34?'end':'middle').text(t=>yl(t));
+ const cross=svg.append('line').attr('class','cross').attr('y1',10).attr('y2',H-26);
+ const step=cur.step||1;
+ pair.forEach(p=>{
+  let solid='',gap='';
+  p.s.forEach((d,i)=>{if(!i)return;const a=p.s[i-1],seg=`M${x(a[0])},${y(a[1])}L${x(d[0])},${y(d[1])}`;if(d[0]-a[0]>step)gap+=seg;else solid+=seg});
+  svg.append('path').attr('class','gap').attr('d',gap).attr('stroke',p.color);
+  svg.append('path').attr('class','line').attr('d',solid).attr('stroke',p.color);
+  // A year with no data on either side would be invisible without a dot.
+  const alone=p.s.filter((d,i)=>p.s.length<=15||!((i&&d[0]-p.s[i-1][0]<=step)||(i<p.s.length-1&&p.s[i+1][0]-d[0]<=step)));
+  svg.append('g').selectAll('circle').data(alone).join('circle').attr('cx',d=>x(d[0])).attr('cy',d=>y(d[1])).attr('r',4).attr('fill',p.color);
+ });
+ // The readout follows the pointer, and otherwise shows the year on the map.
+ const readout=at=>{
+  cross.attr('x1',x(at)).attr('x2',x(at)).style('display',at<years[0]||at>years.at(-1)?'none':null);
+  $('#pairReadout').innerHTML=`<p class="hint">${cur.label}, ${yl(at)}</p>`+pair.map(p=>{const d=p.s.find(d=>d[0]===at);return pairRow(p,d?`${fmt(d[1])} <small>${unitFor(d[1],cur)}</small>`:'No data')}).join('');
+ };
+ readout(year);
+ svg.on('pointermove pointerdown',e=>{const at=x.invert(d3.pointer(e)[0]);readout(years.reduce((a,b)=>Math.abs(b-at)<Math.abs(a-at)?b:a))}).on('pointerleave',()=>readout(year));
+}
+$('#compareClear').onclick=()=>{setCompare(null);$('#compareWith').value='';$('#compareWith').focus()};
+$('#detailBody').addEventListener('click',e=>{if(!e.target.closest('[data-compare]'))return;closeCard();$('#compare').scrollIntoView({block:'center'});$('#compareWith').focus({preventScroll:true})});
+// Under the spotlight: everything on this place, and the chart with another.
+const placeLinks=iso=>`<p class="spot-links"><a href="${placePath(iso)}">📋 All data for ${esc(names[iso])}</a>${cur.type==='points'?'':'<button data-compare>⚖️ Compare</button>'}</p>`;
 // Screen-reader announcement for a user's own selection. The region is cleared
 // first and refilled a moment later, so choosing the same country again (same
 // text) is still read out.
@@ -885,12 +959,15 @@ function unitText(ds){
  const u=ds.fmt==='money'||ds.fmt==='inr'?ds.unit.replace(/^(US\$|₹)\s*/,''):ds.fmt==='pct1'||ds.fmt==='pctfine'?ds.unit.replace(/^%\s*/,''):ds.unit;
  return u.replace(/\s*\/\s*/g,' per ').trim().replace(/\byr\b/g,'year').replace(/\bM people\b/,'million people');
 }
+// The unit after one value: "1 zones" → "1 zone" (first word of the unit; "species" is the same either way).
+function unitFor(v,ds){
+ const unit=unitText(ds); if(v!==1||ds.fmt==='pct1'||ds.fmt==='pctfine')return unit;
+ return unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+}
 // A value with its unit, read naturally: "40 km", "5.2% labour force", "$2,592 per person".
 function spoken(v,ds=cur){
  if(v==null||isNaN(v)||ds.discrete)return fmt(v,ds);
- let unit=unitText(ds);
- // "1 zones" → "1 zone" (first word of the unit; "species" is the same either way)
- if(v===1&&ds.fmt!=='pct1'&&ds.fmt!=='pctfine')unit=unit.replace(/^(\w+?)(ies|oes|s)\b/,(m,w,end)=>m==='species'?m:w+(end==='ies'?'y':end==='oes'?'o':''));
+ const unit=unitFor(v,ds);
  let num;
  if(ds.fmt==='compact'||ds.fmt==='money'){
   // Say amounts in words ("1.46 billion", "$30.77 trillion") or in full ("796,682"), never "797k" / "1.46G".
@@ -904,13 +981,13 @@ function spoken(v,ds=cur){
 // `announce` is true only for a user's own selection (click, table, search), so a
 // screen reader isn't read the whole panel again on every Play step or dataset switch.
 function selectCountry(iso,name,announce){
- selected=iso;updateMap(); $('#detailCard').setAttribute('aria-label',`${name||iso}: details`);
+ selected=iso;updateMap();renderCompare(); $('#detailCard').setAttribute('aria-label',`${name||iso}: details`);
  if(cur.type==='points'){pointPanel(name||iso);if(announce)say(`${name||iso}: ${((P().byYear[year])||[]).length} ${cur.ptCount} worldwide in ${year}`);return}
  const v=vals.get(iso), s=sortedVals(), rank=s.findIndex(x=>x.iso===iso)+1;
  const standing=cur.discrete?(v!=null?`• shared by ${s.filter(x=>x.v===v).length} of ${s.length} ${view.units}`:''):(rank?`• Rank #${rank} of ${s.length}`:'');
  const note=cur.type==='in'&&recordMeta[cur.id]?.note?`<p class="hint data-note">ℹ️ ${esc(recordMeta[cur.id].note)}</p>`:'';
  $('#detailBody').innerHTML=`<div class="panel-h">${view.unit.toUpperCase()} SPOTLIGHT</div><h3>${esc(name||iso)}</h3><p class="hint">${iso} • ${isSeries(cur)?yl(year):'Snapshot '+cur.snapshot}${view.id==='world'&&OFF_MAP[iso]?' • too small to draw on this map':''}</p>`
-  +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${sparkline(iso)}${relatedFact(iso)}${note}`;
+  +`<div class="big">${fmt(v)}</div><p>${cur.label} ${standing}</p>${placeLinks(iso)}${sparkline(iso)}${relatedFact(iso)}${note}`;
  if(announce)say(`${name||iso}: ${cur.label} ${spoken(v)}${standing?', '+standing.replace('• ',''):''}`);
 }
 // UI build
@@ -973,11 +1050,19 @@ function runSearch(e){
 $('#search').addEventListener('change',runSearch);
 // Picked from the suggestion list, or typed in full. Not while a longer name is still
 // possible: the card would take the focus at "Niger" from someone typing "Nigeria".
-$('#search').addEventListener('input',e=>{
- pressedAway=false; e.target.classList.remove('nomatch');
+function nameComplete(e){
  const q=e.target.value, all=geo?searchable().map(f=>f.properties.name):[], fromList=!e.inputType||e.inputType==='insertReplacementText';
- if(all.includes(q)&&(fromList||!all.some(n=>n!==q&&n.startsWith(q))))runSearch(e);
-});
+ return all.includes(q)&&(fromList||!all.some(n=>n!==q&&n.startsWith(q)));
+}
+$('#search').addEventListener('input',e=>{pressedAway=false;e.target.classList.remove('nomatch');if(nameComplete(e))runSearch(e)});
+function runCompare(e){
+ const box=e.target, q=box.value.trim(), f=findCountry(q), same=f?.id===selected, miss=!!q&&(!f||same);
+ box.classList.toggle('nomatch',miss); box.title=miss?(same?`That is the ${view.unit} already on show`:`No ${view.unit} matches`):'';
+ if(miss||(f?.id??null)===compare)return;
+ setCompare(f?.id??null); if(f)box.value=names[f.id];
+}
+$('#compareWith').addEventListener('change',runCompare);
+$('#compareWith').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(nameComplete(e))runCompare(e)});
 $('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
@@ -999,7 +1084,7 @@ let viewSeq=0, clicked=null; const lastDs={}; // clicked: a dataset picked since
 async function setView(id,at={}){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
- const token=++viewSeq; stopPlay(); view=v; selected=chosen=null; picked=at.year??null; clicked=null; closeCard();
+ const token=++viewSeq; stopPlay(); view=v; selected=chosen=compare=null; picked=at.year??null; clicked=null; closeCard();
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
  $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
@@ -1034,8 +1119,12 @@ async function setView(id,at={}){
  await loadDataset(pick);
  if(token!==viewSeq)return;
  if(selected)return; // picked while the data loaded
- if(names[at.place]){chosen=at.place;selectCountry(chosen,names[chosen]);openCard(false)}
- else if(v.select)selectCountry(...v.select);
+ const from=names[at.place]?at.place:v.select?.[0], other=from&&names[at.compare]&&at.compare!==from&&cur.type!=='points';
+ if(other)compare=at.compare;
+ if(names[at.place])chosen=at.place;
+ if(from)selectCountry(from,names[from]);
+ if(other)$('#compare').scrollIntoView({block:'center'}); // the comparison is what the link is about
+ else if(chosen)openCard(false);
 }
 $$('#viewSwitch button').forEach(b=>b.onclick=()=>{if(b.dataset.view!==view.id)setView(b.dataset.view).then(touched)});
 // init

@@ -64,3 +64,7 @@ body ::selection{background:rgba(77,227,255,.4)}
 body :focus-visible{outline-color:#4de3ff}
 body .detail .intro{color:#9cc2dd}
 @media(max-width:1050px){body #detailCard{background:#0a2846;border-color:rgba(120,200,255,.35)}body .card-bar button{background:#0a2846;border-color:#4de3ff;color:#4de3ff}}
+body .compare{background:#0a2846;border-color:rgba(120,200,255,.18)}body .compare h4{color:#fff}body #compareWith{background:rgba(255,255,255,.07);border-color:rgba(140,210,255,.25);color:#e8f4ff}
+body #compareBody svg text{fill:#9cc2dd}body #compareBody .grid{stroke:rgba(120,200,255,.18)}body #compareBody .cross{stroke:#9cc2dd}
+body .spot-links a,body .spot-links button{border-color:rgba(77,227,255,.6);color:#b9ecf9}
+body .sec-head h1,body .place-table caption{color:#fff}body .place-table tbody th{box-shadow:none;border-color:rgba(120,200,255,.14);color:#e8f4ff;background:none}body .place a{color:#4de3ff}
