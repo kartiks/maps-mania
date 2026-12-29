@@ -3,7 +3,7 @@
 const q=new URLSearchParams(location.search),out=document.getElementById('out'),box=document.getElementById('f'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);const d=()=>f.contentDocument;for(let i=0;i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
 const log=[];const say=t=>{log.push(t);out.textContent=log.join('\n')};
-(async()=>{
+(async()=>{await sleep(3500);
  if(q.get('test')){
   for(const [s,u,id] of [['390x844','/map/gdp-per-capita/','BRA'],['390x844','/map/gdp-per-capita/','NZL'],['360x640','/map/gdp-per-capita/','JPN'],['844x390','/map/gdp-per-capita/','AUS'],['844x390','/map/gdp-per-capita/','CAN'],['768x1024','/map/gdp-per-capita/','ZAF'],['1024x768','/map/gdp-per-capita/','ARG'],['390x844','/india/literacy-rate/','IN-KL'],['360x640','/india/literacy-rate/','IN-KL'],['360x640','/india/literacy-rate/','IN-LA'],['844x390','/india/literacy-rate/','IN-TN'],['1440x900','/map/gdp-per-capita/','BRA'],['1440x900','/map/major-earthquakes/','JPN']]){
    const f=await frame(s,u),w=f.contentWindow,d=f.contentDocument;
