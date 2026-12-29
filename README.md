@@ -152,7 +152,7 @@ node scripts/build-pictures.mjs --check
 Validates map ids, World Bank records against `data/wb/indicators.json` and
 `manifest.json`, curated values and category labels, related-fact pairs and point
 layers. CI (`.github/workflows/check.yml`) runs it on every pull request, along
-with syntax checks, a build and check of all pages (one heading each, own title, description and address, no dead
+with syntax checks, a build and check of all pages (one main heading each, own title, description and address, no dead
 links, all in the sitemap), and checks that `data/curated-extra.js`
 and the preview pictures match what they are built from.
 
