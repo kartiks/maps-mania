@@ -74,7 +74,7 @@ function page(place) {
 <div class="sec-head"><h1>${esc(name)} in data</h1><p>Every figure the site holds on ${esc(name)}, each from its latest year: ${found.size} of ${datasets.length} maps have one. Ranks count from the highest value among places with data for that year.</p>${place === 'IND' ? '<p>For its 28 states and 8 union territories, see <a href="/country/#states">their own pages</a> or <a href="/india/population/">the India map</a>.</p>' : ''}</div>
 ${dataTables(datasets, place, found)}${state ? '' : dotTable(place)}
 ${notes ? `<details class="place-notes"><summary>Notes on these figures</summary>${notes}</details>` : ''}
-<div class="honest">⚠️ “No data” means the source has no value for ${esc(name)}, not zero. Sources marked curated or approximate are rounded. World Bank figures come from the site’s saved record, so the map can show a newer one after its background check. <a href="/#sources">All sources</a></div>
+<div class="honest">⚠️ “No data” means the source has no value for ${esc(name)}, not zero. Sources marked curated or approximate are rounded. World Bank figures come from the site’s saved record, so the map can show a newer or revised one after it checks with the World Bank. <a href="/#sources">All sources</a></div>
 </main>`,
   };
 }
