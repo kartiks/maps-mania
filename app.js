@@ -264,7 +264,9 @@ function fmt(v,ds=cur){
  return d3.format(',')(v);
 }
 function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title=t;el.classList.toggle('error',t.startsWith('⚠️'))}}
-const statusMsg={};function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id)setStatus(t)}
+const statusMsg={};let keepError=false; // a map that couldn't open: its message stays until the visitor moves on
+function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id&&!keepError)setStatus(t)}
+const RETRY=location.protocol==='file:'?'Serve the site over http (python3 -m http.server).':'Please check your connection and try again.';
 /* ---------- geometry: local record first, India already official in it ---------- */
 async function fetchJson(urls){let last;for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}}throw last}
 const GEO={}; // view id -> FeatureCollection
@@ -372,7 +374,7 @@ function zoomGlobe(k){globeK=Math.max(.7,Math.min(5,k));redrawGlobe()}
 // Turn the globe so that a country picked in the search or the table is in front.
 const facing=iso=>{const f=geo.features.find(f=>f.id===iso); if(!f)return null; const [lon,lat]=anchorOf(f); return [-lon,Math.max(-60,Math.min(60,-lat*.8))]};
 function faceCountry(iso){const to=globeView&&facing(iso); if(to)spinTo(to,700)}
-let spinFrame=0, spinGoal=null; // where a turn under way will end
+let turnedAt=-1e9, spinFrame=0, spinGoal=null; // where a turn under way will end
 function stopSpin(){cancelAnimationFrame(spinFrame);spinGoal=null}
 function spinTo(to,ms){
  stopSpin();
@@ -430,7 +432,7 @@ function setGlobe(on){
  else{svg.on('wheel.globe',null);svg.on('.drag',null);globeSwipe(false);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection()}
 }
 // The far side, for a tap or the keyboard.
-$$('.turn').forEach(b=>b.onclick=()=>{if(!svg)return;const [lon,lat]=spinGoal||gRot;spinTo([lon+ +b.dataset.turn,lat],600)});
+$$('.turn').forEach(b=>b.onclick=()=>{if(!svg)return;turnedAt=performance.now();const [lon,lat]=spinGoal||gRot;spinTo([lon+ +b.dataset.turn,lat],600)});
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection();renderCompare()},200)});
 function resetZoom(){if(globeView){globeK=1;spinTo(facing(selected||'IND')||facing('IND'),700);return}if(svg)svg.transition().duration(calm.matches?0:500).call(zoomBeh.transform,d3.zoomIdentity)}
 // The map frame clips its contents, so near the right or bottom edge the tooltip
@@ -641,7 +643,7 @@ function setTimelineUI(){
 /* ---------- dataset loading ---------- */
 let loadSeq=0;
 async function loadDataset(ds){
- stopPlay(); stopRace(); cur=ds; const token=++loadSeq; // a later click supersedes this load
+ stopPlay(); stopRace(); keepError=false; cur=ds; const token=++loadSeq; // a later click supersedes this load
  $('#yearSlider').step=ds.step||1; // survey rounds: the slider only stops on years with data
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
@@ -656,7 +658,7 @@ async function loadDataset(ds){
    const ok=await loadPointRecord(ds);
    if(token!==loadSeq)return;
    $('#mapLoading').style.display='none';
-   if(!ok){setStatus('⚠️ Could not load the point record for '+ds.id+'. Serve the site over http — file:// blocks local data files.');PT[ds.id]={events:[],byYear:{},meta:{}}}
+   if(!ok){setStatus('⚠️ Could not load the point record for '+ds.id+'. '+RETRY);PT[ds.id]={events:[],byYear:{},meta:{}}}
    const ys=Object.keys(P().byYear).map(Number).sort((a,b)=>a-b);
    hasTimeline=ys.length>1; setTimelineUI();
    const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; year=yearToShow(+sl.min,+sl.max); sl.value=year;
@@ -678,7 +680,7 @@ async function loadDataset(ds){
  const india=ds.type==='in', ok=await (india?loadIndiaRecord(ds):loadRecord(ds));
  if(token!==loadSeq)return;
  $('#mapLoading').style.display='none';
- if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
+ if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). ${RETRY}`);cache[ds.id]={};series[ds.id]={}}
  const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
  const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; year=yearToShow(mn,mx,start,ds.step||1); sl.value=year; // off-step: e.g. 2021 between NFHS rounds
@@ -1129,7 +1131,7 @@ function runSearch(e){
  chooseCountry(f.id,f.properties.name,!pressedAway);
  // The press that left the box must land first: the card would slide in under the finger.
  clearTimeout(cardT);
- if(pressedAway)cardT=setTimeout(()=>{if(selected!==f.id)return;faceCountry(f.id);if(!race.timer)openCard(false)},400);
+ if(pressedAway)cardT=setTimeout(()=>{if(selected!==f.id)return;if(performance.now()-turnedAt>500)faceCountry(f.id);if(!race.timer)openCard(false)},400);
 }
 $('#search').addEventListener('change',runSearch);
 // Picked from the suggestion list, or typed in full. Not while a longer name is still
@@ -1148,7 +1150,7 @@ function runCompare(e){
 $('#compareWith').addEventListener('change',runCompare);
 $('#compareWith').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(nameComplete(e))runCompare(e)});
 $('#yearSlider').addEventListener('input',e=>{stopPlay();if(race.timer)pauseRace();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
-$('#yearSlider').addEventListener('change',()=>{applyYear()});
+$('#yearSlider').addEventListener('change',()=>{applyYear();if(race.on)sayRace()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
@@ -1159,7 +1161,7 @@ function togglePlay(){
  playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(picked=Math.min(year+(+sl.step||1),max));if(year>=max){stopPlay();picked=null}},700);
 }
 $('#playBtn').onclick=togglePlay;
-$('#latestBtn').onclick=()=>{stopPlay();if(race.timer)pauseRace();touched();picked=null;showYear(+$('#yearSlider').max)};
+$('#latestBtn').onclick=()=>{stopPlay();if(race.timer)pauseRace();touched();picked=null;showYear(+$('#yearSlider').max);if(race.on)sayRace()};
 $('#globeBtn').onclick=()=>{
  if(!svg)return;
  setGlobe(wantGlobe=!globeView); if(globeView&&selected)faceCountry(selected);
@@ -1194,17 +1196,17 @@ function raceButton(){
 }
 function raceYear(y){year=y;$('#yearSlider').value=y;$('#yearLabel').textContent=yl(y);applyYear(true)}
 function runRace(){
- picked=null; clearInterval(race.timer);
- race.timer=setInterval(()=>{if(year<race.to)raceYear(Math.max(year+1,race.from));if(year>=race.to)pauseRace()},RACE_STEP);
+ picked=null; clearInterval(race.timer); if(narrow.matches)closeCard();
+ race.timer=setInterval(()=>{if(year<race.to)raceYear(Math.max(year+1,race.from));if(year>=race.to){pauseRace();sayRace()}},RACE_STEP);
  raceButton();
 }
 function pauseRace(){
  clearInterval(race.timer); race.timer=null; picked=year<race.to?year:null;
- raceButton(); renderTable(); touched(); sayRace();
+ raceButton(); renderTable(); touched();
 }
 function startRace(){
  if(mapLoading())return; stopPlay(); if(!planRace())return;
- race.on=true; document.body.classList.add('racing'); $('#raceBars').replaceChildren(); if(narrow.matches)closeCard();
+ race.on=true; document.body.classList.add('racing'); $('#raceBars').replaceChildren();
  if(selected)faceCountry(selected);
  raceYear(year>=race.to||year<race.from?race.from:year); runRace(); touched(); sayRace(true);
  scrollBy({top:$('.mapwrap').getBoundingClientRect().top-$('.nav').offsetHeight-4,behavior:calm.matches?'instant':'smooth'});
@@ -1214,7 +1216,7 @@ function stopRace(){
  document.body.classList.remove('racing'); raceButton();
 }
 $('#raceBtn').onclick=()=>{
- if(!race.on)startRace(); else if(race.timer)pauseRace(); else{if(year>=race.to)raceYear(race.from);runRace();touched()}
+ if(!race.on)startRace(); else if(race.timer){pauseRace();sayRace()} else{if(year>=race.to)raceYear(race.from);runRace();touched()}
 };
 $('#raceEnd').onclick=()=>{stopRace();picked=null;showYear(deriveRange(cur)[2]);touched();$('#raceBtn').focus({preventScroll:true})};
 const RACE_NAMES={USA:'United States',COD:'DR Congo',TZA:'Tanzania',SRB:'Serbia',ARE:'UAE'}; // the long ones
@@ -1224,7 +1226,7 @@ function sayRace(start){
  say(`${start?'The race has started. ':''}${yl(year)}: ${[...top,...(me&&!top.includes(me)?[me]:[])].map(x=>`${raceRank(all,x)} ${x.name}, ${spoken(x.v)}`).join('; ')}`);
 }
 const raceRank=(all,x)=>all.filter(y=>y.v>x.v).length+1; // equal values share a rank, as in the spotlight
-const beside=matchMedia('(max-height:720px) and (min-width:600px)'); // the bars stand beside the map (style.css)
+const beside=matchMedia('(max-height:720px) and (min-width:600px) and (max-width:1050px),(max-height:720px) and (min-width:1280px)'); // the bars stand beside the map (style.css)
 function drawRace(){
  $('#bigYear').textContent=yl(year); raceButton();
  const n=beside.matches?Math.max(4,Math.min(8,Math.floor((innerHeight-150)/RACE_ROW)-2)):narrow.matches?7:8;
@@ -1272,9 +1274,9 @@ async function setView(id,at={}){
  catch(e){
   if(token!==viewSeq)return;
   $('#mapLoading').style.display='none';
-  const msg=`⚠️ Could not load the ${v.title.replace(' Explorer','')} map (${e.message}). Serve the site over http (python3 -m http.server).`;
+  const msg=`⚠️ Could not load the ${v.title.replace(' Explorer','')} map (${e.message}). ${RETRY}`;
   setStatus(msg);
-  if(id!=='world')setView('world').then(()=>setStatus(msg)); // fall back to the world map
+  if(id!=='world')setView('world').then(()=>{keepError=true;setStatus(msg)}); // fall back to the world map
   return;
  }
  if(token!==viewSeq)return;

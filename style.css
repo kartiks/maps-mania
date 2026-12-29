@@ -83,7 +83,7 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 #mapCtl{display:flex;gap:8px;position:relative;z-index:3;margin-top:4px;pointer-events:none}#mapCtl.globe{margin-top:-44px}.turn{font-size:24px!important;line-height:1}#compareClear{min-width:44px;min-height:44px}#mapCtl button{pointer-events:auto;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:14px}#globeBtn{margin-left:auto}
 .racing #mapCtl{display:none}
 /* A new map's colours cross the world from west to east; a new year's change all at once. */
-.casing{fill:none;stroke-linejoin:round;pointer-events:none}
+.casing{fill:none;stroke-linejoin:round;pointer-events:none}.casing,.country.sel{vector-effect:non-scaling-stroke}
 #map .country{transition:fill .5s ease var(--wash,0ms)}#map.steady .country{transition:fill .5s linear}
 /* ---------- the race ---------- */
 .race{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.race button{flex:1;min-height:48px;padding:6px 14px;font-weight:800;font-size:15px;line-height:1.15;cursor:pointer}
@@ -109,8 +109,8 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 }
 @media(max-width:600px){.section{padding-inline:14px}.timeline #latestBtn{order:3}.racer{grid-template-columns:18px minmax(0,36%) minmax(0,1fr) 66px;font-size:13px}}
 /* a phone on its side, or a low window: the race beside its map */
-@media(max-height:720px) and (min-width:600px){
- .racing #bigYear{font-size:clamp(40px,6vw,64px)}.racing .mapwrap{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start;align-content:start}.racing .mapwrap>*{grid-column:1/-1}
+@media(max-height:720px) and (min-width:600px) and (max-width:1050px),(max-height:720px) and (min-width:1280px){
+ .racing #bigYear{font-size:clamp(40px,6vw,64px)}.racing .mapwrap{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 16px;align-items:start;align-content:start}.racing .mapwrap>*{grid-column:1/-1}
  .racing #map svg{max-height:calc(100vh - 150px)}.racing .mapwrap>#map{grid-column:1;grid-row:2}.racing .mapwrap>.map-legend{grid-column:1;grid-row:3}.racing .mapwrap>.race{grid-column:2;grid-row:2/span 2}
  .racing #mapSub{display:none}
 }

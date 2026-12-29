@@ -51,7 +51,7 @@
 :root .context path{fill:var(--context);stroke:var(--bg);stroke-opacity:.4}
 :root .country{stroke:var(--bg);stroke-width:.6}
 :root .country:not(.sel):hover{stroke:#fff;stroke-width:1.6}
-:root .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round}:root .casing{stroke:var(--bg);stroke-width:7}
+:root .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round}:root .ut-dot.sel{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}:root .casing{stroke:var(--bg);stroke-width:7}
 :root .nodata-chip{background:repeating-linear-gradient(45deg,var(--nodata-line),var(--nodata-line) 2px,var(--nodata) 2px,var(--nodata) 4px)}
 /* charts */
 :root svg.spark path{stroke:var(--accent)}
