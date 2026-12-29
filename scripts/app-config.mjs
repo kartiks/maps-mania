@@ -25,7 +25,7 @@ vm.runInContext([
   cut('function esc(', '\n'),
   cut('const LOW_HIGH=', '\n'), cut('const DATASETS=[', '\n];'), cut('const NFHS=', '\n'), cut('const INDIA_DATASETS=[', '\n];'),
   cut('const OFF_MAP={', '};'), cut('const NO_FIGURES=', ';'), cut('const LABELS={', '\n};'), cut('const AGG=', '\n'),
-  cut('const quakeColor=', '\n'), cut('const quakeDate=', '\n'),
+  cut('const quakeColor=', '\n'), cut('const veiColor=', '\n'), cut('const quakeDate=', '\n'),
   cut('const yl=', '\n'), cut('const INR=', '\n'), cut('function fmt(', '\n}\n'),
   cut('function yearRange(', '\n}\n'), cut('function numberScale(', '\n}\n'), cut('function nightRamp(', '\n}\n'), cut('const legendTicks=', '\n'), cut('function discreteLegend(', '\n'),
   cut('const VIEWS={', '\n};'),

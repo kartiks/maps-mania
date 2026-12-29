@@ -11,10 +11,10 @@
 :root button,:root input{font-family:inherit}
 :root ::selection{background:var(--accent);color:var(--on-accent)}
 :root :focus-visible,:root .view-switch button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-:root tr[tabindex]:focus-visible{outline-offset:-3px}
+:root :is(tr[tabindex],.pill,.ds-item):focus-visible{outline-offset:-3px}
 :root ::placeholder{color:var(--mute);opacity:1}
 /* type */
-:root :is(.logo,.sec-head h1,.sec-head h2,#mapTitle,.detail h3,.detail .big,.year,#bigYear,.rank-col h4,.compare h4,.place-table caption){font-family:var(--head);font-weight:800;color:var(--ink);letter-spacing:-.015em}
+:root #mapTitle,:root #bigYear,:root :is(.logo,.sec-head h1,.sec-head h2,.detail h3,.detail .big,.year,.rank-col h4,.compare h4,.place-table caption){font-family:var(--head);font-weight:800;color:var(--ink);letter-spacing:-.015em}
 :root .logo span{color:inherit}
 :root :is(.sec-head p,.map-toolbar p,.src span,.detail .intro,.rank-col p,.rank-col ol,.map-legend-meta,.hint,.source-note,.ds-item small,.range-label,.panel-h){color:var(--mute);opacity:1}
 :root .data-status{color:var(--mute)!important}
@@ -36,7 +36,7 @@
 :root tr:is([data-iso],[data-qid]):hover{background:var(--field)}
 :root footer{background:var(--bg);border-top:1px solid var(--line);color:var(--mute)}:root footer :is(a,b){color:var(--ink)}
 /* controls */
-:root :is(.pill,.toolbar-btns button,#mapCtl button,.timeline button,.card-bar button,#raceEnd){background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:99px}
+:root #mapCtl button,:root #raceEnd,:root :is(.pill,.toolbar-btns button,.timeline button,.card-bar button){background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:99px}
 :root :is(#search,#dsSearch,#compareWith){background:var(--field);border:1.5px solid var(--control);color:var(--ink);border-radius:99px;padding-inline:14px}
 :root .view-switch{background:var(--panel);border:1.5px solid var(--line)}:root .view-switch button{color:var(--ink)}
 :root :is(.pill,.view-switch button).active{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -51,7 +51,7 @@
 :root .context path{fill:var(--context);stroke:var(--bg);stroke-opacity:.4}
 :root .country{stroke:var(--bg);stroke-width:.6}
 :root .country:not(.sel):hover{stroke:#fff;stroke-width:1.6}
-:root .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+:root .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round}:root .casing{stroke:var(--bg);stroke-width:7}
 :root .nodata-chip{background:repeating-linear-gradient(45deg,var(--nodata-line),var(--nodata-line) 2px,var(--nodata) 2px,var(--nodata) 4px)}
 /* charts */
 :root svg.spark path{stroke:var(--accent)}

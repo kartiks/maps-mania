@@ -90,7 +90,7 @@ function globe(s) {
   const path = d3.geoPath(d3.geoOrthographic().rotate([-68, -16]).scale(278).translate([W - 312, H / 2])).digits(1);
   return frame(`<path d="${path({ type: 'Sphere' })}" fill="#0f1226" stroke="#8790ff" stroke-opacity=".45" stroke-width="6"/>
 <path d="${path(d3.geoGraticule10())}" fill="none" stroke="#a0a5dc" stroke-opacity=".17"/>
-<g stroke="#0d0f1c" stroke-width=".8">${[...world.features].sort((a, b) => (a.id === 'IND') - (b.id === 'IND')).map(f => `<path d="${path(f) || ''}" fill="${s.fills[f.id] || 'url(#none)'}"${f.id === 'IND' ? ' stroke="#fff" stroke-width="3" stroke-linejoin="round"' : ''}/>`).join('')}</g>
+<g stroke="#0d0f1c" stroke-width=".8">${[...world.features].sort((a, b) => (a.id === 'IND') - (b.id === 'IND')).map(f => `<path d="${path(f) || ''}" fill="${s.fills[f.id] || 'url(#none)'}"${f.id === 'IND' ? ' stroke="#fff" stroke-width="3" stroke-linejoin="round"' : ''}/>`.replace(/^/, f.id === 'IND' ? `<path d="${path(f)}" stroke="#0d0f1c" stroke-width="9" stroke-linejoin="round"/>` : '')).join('')}</g>
 <text class="t" x="60" y="92" font-size="30">MAPSMANIA</text>
 <text class="t" font-size="74"><tspan x="60" y="290">See the world</tspan><tspan x="60" y="376">in data</tspan></text>
 <text x="60" y="436" font-size="28" font-weight="600" fill="#b5b2cf">${esc(s.sub)}</text>`);

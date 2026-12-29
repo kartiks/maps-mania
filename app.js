@@ -63,8 +63,8 @@ const DATASETS=[
  ptTip:e=>`<b>M${e.m.toFixed(1)}</b> — ${esc(e.p)}<br><small>${quakeDate(e.t)} • ${e.d!=null?Math.round(e.d)+' km deep':'depth n/a'}</small>`},
 {id:'eruptions',icon:'🌋',label:'Iconic Eruptions',cat:'Planet',type:'points',unit:'eruptions',fmt:'int',range:[1815,2024],desc:'Iconic volcanic eruptions since 1815 — size and colour = VEI. Drag time.',source:'Smithsonian Institution GVP (VEI) • Curated list',
  points:{store:'eruptions',key:'eruptions'},
- ptSize:e=>1.5+e.v*1.6,ptColor:e=>d3.interpolateYlOrRd(.15+.85*(e.v-3)/4),
- ptLegendCSS:()=>`linear-gradient(90deg,${d3.range(3,7.01,1).map(v=>d3.interpolateYlOrRd(.15+.85*(v-3)/4)).join(',')})`,
+ ptSize:e=>1.5+e.v*1.6,ptColor:e=>veiColor(e.v),
+ ptLegendCSS:()=>`linear-gradient(90deg,${d3.range(3,7.01,1).map(veiColor).join(',')})`,
  ptLegendLabels:()=>['VEI 3','VEI 7'],
  ptVal:e=>e.v,ptValFmt:v=>'VEI '+v,ptPlace:e=>`${e.n} (${placeName(e.c)})`,ptYear:e=>e.y,
  ptRow:e=>[`<b>${e.n}</b> <small>${placeName(e.c)}</small>`,`<b>VEI ${e.v}</b>`,e.y],
@@ -123,7 +123,7 @@ const DATASETS=[
 {id:'metric',icon:'📏',label:'Metric System',cat:'Curiosities',type:'curated',map:'metric',unit:'system',fmt:'metric',discrete:{0:'#e8590c',1:'#2a9d8f'},snapshot:2024,desc:'Only 3 countries have not adopted metric',source:'WorldStandards • Curated'},
 {id:'eu',face:'DEU',icon:'🇪🇺',label:'EU Members',cat:'Curiosities',type:'curated',map:'eu',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'27 European Union member states',source:'European Union • Curated'},
 {id:'nato',face:'DEU',icon:'🛡️',label:'NATO Members',cat:'Curiosities',type:'curated',map:'nato',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'32 NATO allies',source:'NATO • Curated'},
-{id:'brics',icon:'🧱',label:'BRICS',cat:'Curiosities',type:'curated',map:'brics',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff',2:'#d9b8ff'},snapshot:2025,desc:'10 full members + partner countries (approx.)',source:'BRICS summits • Curated, approx.'},
+{id:'brics',icon:'🧱',label:'BRICS',cat:'Curiosities',type:'curated',map:'brics',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff',2:'#f5b54a'},snapshot:2025,desc:'10 full members + partner countries (approx.)',source:'BRICS summits • Curated, approx.'},
 {id:'opec',icon:'🛢️',label:'OPEC Members',cat:'Curiosities',type:'curated',map:'opec',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'12 OPEC oil exporters',source:'OPEC • Curated'},
 {id:'g20',icon:'🤝',label:'G20 Members',cat:'Curiosities',type:'curated',map:'g20',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'19 states + EU + African Union',source:'G20 • Curated'},
 {id:'langfam',icon:'💬',label:'Language Families',cat:'Curiosities',type:'curated',map:'langfam',unit:'family',fmt:'langfam',discrete:{0:'#4e79a7',1:'#f28e2b',2:'#e15759',3:'#76b7b2',4:'#59a14f',5:'#edc949',6:'#af7aa1',7:'#ff9da7',8:'#9c755f',9:'#bab0ac',10:'#e377c2',11:'#7f7f7f',12:'#bcbd22',13:'#17becf',14:'#8c564b',15:'#9467bd'},snapshot:2024,desc:'Dominant language family of each country',source:'Ethnologue • Curated, approx.'},
@@ -263,7 +263,7 @@ function fmt(v,ds=cur){
  }
  return d3.format(',')(v);
 }
-function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title=t}}
+function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title=t;el.classList.toggle('error',t.startsWith('⚠️'))}}
 const statusMsg={};function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id)setStatus(t)}
 /* ---------- geometry: local record first, India already official in it ---------- */
 async function fetchJson(urls){let last;for(const u of urls){try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}}throw last}
@@ -289,6 +289,7 @@ let svg,g,path,zoomBeh,landFc,dotLayer,utLayer,projRef,mapW=960,mapH=500;
 const PT={}; // point-dataset id -> {events, byYear, meta}
 function P(){return PT[cur.id]||{events:[],byYear:{},meta:{}}}
 const quakeColor=d3.scaleSequential(t=>d3.interpolateTurbo(.14+.68*t)).domain([600,0]); // without the ends, which are too dark for a night map
+const veiColor=v=>d3.interpolateYlOrRd(.62-.13*(v-3)); // the biggest eruptions are the brightest
 const quakeDate=t=>new Date(t).toISOString().slice(0,10);
 // The SVG is sized to the exact pixel box and the projection is fitted to it,
 // so the map fills the frame edge to edge with no letterbox gap.
@@ -309,7 +310,7 @@ function drawMap(){
  svg.on('wheel.hint',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault();else if(!globeView)flashZoomHint()});
  g.selectAll('path.country').data(landFc.features).join('path').attr('class','country')
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
-  .on('click',(e,d)=>chooseCountry(d.id,d.properties.name));
+  .on('click',(e,d)=>{stopSpin();chooseCountry(d.id,d.properties.name)});
  utLayer=g.append('g').attr('class','ut-dots');
  setGlobe(view.id==='world'&&wantGlobe);
  updateMap();
@@ -344,7 +345,7 @@ let globeView=false,gRot=[-80,-15],globeK=1;
 // The world opens as a globe. Someone who chose the flat map gets it again on their next visit.
 let wantGlobe=true; try{wantGlobe=localStorage.getItem('mm-flat')!=='1'}catch(e){}
 let globeQueued=false;
-function turnGlobe(dx,dy){cancelAnimationFrame(spinFrame);gRot[0]+=dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-dy*.35));redrawGlobe()}
+function turnGlobe(dx,dy){stopSpin();gRot[0]+=dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-dy*.35));redrawGlobe()}
 function redrawGlobe(){if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;if(globeView)fitProjection(true)})}
 const globeDrag=d3.drag().filter(e=>!e.touches&&!e.ctrlKey&&!e.button).on('drag',e=>turnGlobe(e.dx,e.dy));
 // Touch: the first 10px decide. Up or down is left to the page (touch-action:
@@ -352,7 +353,7 @@ const globeDrag=d3.drag().filter(e=>!e.touches&&!e.ctrlKey&&!e.button).on('drag'
 let globeTouch=null;
 function globeSwipe(on){
  const end=()=>{globeTouch=null}, apart=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
- svg.on('touchstart.globe',on?e=>{const t=e.touches[0];cancelAnimationFrame(spinFrame);
+ svg.on('touchstart.globe',on?e=>{const t=e.touches[0]; if(e.touches.length>1)stopSpin(); // one finger may only be scrolling the page
    globeTouch=e.touches.length===1?{x:t.clientX,y:t.clientY,turning:false}:e.touches.length===2?{apart:apart(e),k:globeK}:null}:null)
   .on('touchmove.globe',on?e=>{
    if(!globeTouch)return;
@@ -371,16 +372,18 @@ function zoomGlobe(k){globeK=Math.max(.7,Math.min(5,k));redrawGlobe()}
 // Turn the globe so that a country picked in the search or the table is in front.
 const facing=iso=>{const f=geo.features.find(f=>f.id===iso); if(!f)return null; const [lon,lat]=anchorOf(f); return [-lon,Math.max(-60,Math.min(60,-lat*.8))]};
 function faceCountry(iso){const to=globeView&&facing(iso); if(to)spinTo(to,700)}
-let spinFrame=0;
+let spinFrame=0, spinGoal=null; // where a turn under way will end
+function stopSpin(){cancelAnimationFrame(spinFrame);spinGoal=null}
 function spinTo(to,ms){
- cancelAnimationFrame(spinFrame);
+ stopSpin();
  let from=[...gRot], t0=performance.now(), n=0; to=[from[0]+((to[0]-from[0])%360+540)%360-180,to[1]]; // the short way round
  if(calm.matches||document.hidden){gRot=to;fitProjection(true);return}
+ spinGoal=to;
  const step=t=>{
   if(++n===6&&t-t0>360&&ms>800){from=[...gRot];t0=t;ms=400} // a slow phone gets there sooner
   const k=Math.min(1,Math.max(0,(t-t0)/ms)), e=1-Math.pow(1-k,3);
   gRot=[0,1].map(i=>from[i]+(to[i]-from[i])*e); fitProjection(true);
-  if(k<1&&globeView)spinFrame=requestAnimationFrame(step);
+  if(k<1&&globeView)spinFrame=requestAnimationFrame(step);else spinGoal=null;
  };
  spinFrame=requestAnimationFrame(step);
 }
@@ -396,7 +399,7 @@ function fitProjection(spin){
  // projection of Survey of India maps. World: Natural Earth.
  const india=view.id==='india'&&!globeView, flat=()=>india?d3.geoConicConformal().parallels([12,28]).rotate([-80,0]):d3.geoNaturalEarth1();
  let H;
- if(globeView)H=Math.round(Math.min(600,Math.max(W*0.6,Math.min(W,440))));
+ if(globeView)H=Math.round(Math.min(600,Math.max(240,innerHeight-120),Math.max(W*0.6,Math.min(W,440)))); // no taller than the window
  else{const b=d3.geoPath(flat().fitWidth(W-4,landFc)).bounds(landFc);H=Math.round(Math.min(600,Math.max(120,b[1][1]-b[0][1]+4)))}
  mapW=W; mapH=H;
  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
@@ -409,6 +412,7 @@ function fitProjection(spin){
  g.select('.graticule').attr('d',path(india?d3.geoGraticule().extent([[55,-5],[110,45]]).step([5,5])():d3.geoGraticule10()));
  g.selectAll('.context path').attr('d',path);
  g.selectAll('path.country').attr('d',path);
+ g.selectAll('path.casing').attr('d',function(){return this.nextSibling.getAttribute('d')||''});
  // A new map's colours cross the world from west to east (style.css).
  if(!spin)g.selectAll('path.country').style('--wash',d=>{const x=path.centroid(d)[0];return isFinite(x)?Math.round(380*Math.max(0,Math.min(1,x/W)))+'ms':'0ms'});
  placeUtDots();
@@ -419,16 +423,16 @@ function showMapHint(){
  $('#mapHint').textContent=`💡 ${touch?(globeView?'Swipe sideways to turn the globe, pinch to zoom':'Pinch with two fingers to zoom'):`Ctrl/⌘ + scroll (or pinch) to zoom • Drag to ${globeView?'turn the globe':'pan'}`} • ${end}`;
 }
 function setGlobe(on){
- cancelAnimationFrame(spinFrame); globeView=on; showMapHint(); $('#mapCtl').classList.toggle('globe',on);
+ stopSpin(); globeView=on; showMapHint(); $('#mapCtl').classList.toggle('globe',on);
  $('#globeBtn').textContent=on?'🗺️ Flat map':'🌐 Globe'; $$('.turn').forEach(b=>{b.hidden=!on});
  if(!svg)return; try{svg.call(zoomBeh.transform,d3.zoomIdentity)}catch(e){} g.attr('transform',null);
  if(on){svg.on('.zoom',null);svg.on('wheel.globe',e=>{if(!(e.ctrlKey||e.metaKey)){flashZoomHint();return}e.preventDefault();zoomGlobe(globeK*Math.pow(1.0015,-e.deltaY))});svg.call(globeDrag);globeSwipe(true);svg.style('touch-action','pan-y');fitProjection()}
  else{svg.on('wheel.globe',null);svg.on('.drag',null);globeSwipe(false);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection()}
 }
 // The far side, for a tap or the keyboard.
-$$('.turn').forEach(b=>b.onclick=()=>spinTo([gRot[0]+ +b.dataset.turn,gRot[1]],600));
+$$('.turn').forEach(b=>b.onclick=()=>{if(!svg)return;const [lon,lat]=spinGoal||gRot;spinTo([lon+ +b.dataset.turn,lat],600)});
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection();renderCompare()},200)});
-function resetZoom(){if(globeView){globeK=1;spinTo(facing(selected||'IND')||facing('IND'),700);return}if(svg)svg.transition().duration(500).call(zoomBeh.transform,d3.zoomIdentity)}
+function resetZoom(){if(globeView){globeK=1;spinTo(facing(selected||'IND')||facing('IND'),700);return}if(svg)svg.transition().duration(calm.matches?0:500).call(zoomBeh.transform,d3.zoomIdentity)}
 // The map frame clips its contents, so near the right or bottom edge the tooltip
 // flips to the other side of the pointer, and never leaves the frame.
 function placeTip(e){
@@ -607,8 +611,8 @@ function renderPoints(){
 }
 function showPointTip(e,d){$('#tooltip').innerHTML=cur.ptTip(d);placeTip(e)}
 function zoomToPoint(id){const ev=P().events.find(e=>e.id===id);if(!ev||!projRef||!svg)return;
- if(globeView){cancelAnimationFrame(spinFrame);gRot=[-ev.lon,Math.max(-60,Math.min(60,-ev.lat))];globeK=3;fitProjection();}
- else{const p=projRef([ev.lon,ev.lat]);svg.transition().duration(750).call(zoomBeh.transform,d3.zoomIdentity.translate(mapW/2-3.5*p[0],mapH/2-3.5*p[1]).scale(3.5))}
+ if(globeView){stopSpin();gRot=[-ev.lon,Math.max(-60,Math.min(60,-ev.lat))];globeK=3;fitProjection();}
+ else{const p=projRef([ev.lon,ev.lat]);svg.transition().duration(calm.matches?0:750).call(zoomBeh.transform,d3.zoomIdentity.translate(mapW/2-3.5*p[0],mapH/2-3.5*p[1]).scale(3.5))}
  goExplore()}
 // Small trend line + first/last values, shared by the country and point panels.
 function sparkSvg(s,color,yDomain){
@@ -734,10 +738,12 @@ function numberScale(ds,arr){
  return {at,cut,color:v=>paint(Math.pow(Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo))),k)),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
 }
 // On the dark map more is brighter, like city lights, so colours that run from pale to deep are
-// turned round. The first few percent are skipped: they would melt into the sea.
+// turned round. The start of a ramp is skipped where it would melt into the sea (contrast under 2:1).
 function nightRamp(color){
- const l=t=>d3.lab(color(t)).l, turned=color!==LOW_HIGH&&l(0)>l(1);
- return t=>{const u=.08+.92*t;return color(turned?1-Math.pow(u,1.4):u)};
+ const l=t=>d3.lab(color(t)).l, turned=color!==LOW_HIGH&&l(0)>l(1), at=u=>color(turned?1-Math.pow(u,1.4):u);
+ const light=c=>{const {r,g,b}=d3.rgb(c);return [[r,.2126],[g,.7152],[b,.0722]].reduce((sum,[v,w])=>sum+w*(v/255<=.04045?v/255/12.92:Math.pow((v/255+.055)/1.055,2.4)),0)};
+ let lo=.08; while(lo<.5&&light(at(lo))+.05<2*(light('#0f1226')+.05))lo+=.02;
+ return t=>at(lo+(1-lo)*t);
 }
 const legendTicks=(sc,ds)=>sc.ticks.map((v,i,all)=>fmt(v,ds)+(i===0&&sc.cut[0]?' or less':i&&i===all.length-1&&sc.cut[1]?' or more':''));
 // [key, label] per category, in legend order.
@@ -750,8 +756,11 @@ function updateMap(){
   .attr('fill',d=>{if(cur.type==='points')return PT_BASE;const v=vals.get(d.id);return v==null?NODATA:colorScale(v)})
   .classed('sel',marked);
  // Bring the picked places above their neighbours, but never above India, whose official outline stays on top.
+ g.selectAll('path.casing').remove();
  let next=g.selectAll('path.country').filter(d=>d.id==='IND').node()||utLayer.node(); const top=next;
  g.selectAll('path.country.sel').nodes().reverse().forEach(n=>{if(n===top)return;if(n.nextSibling!==next)next.parentNode.insertBefore(n,next);next=n});
+ // A dark edge under each white outline, or it would be lost between two pale countries.
+ g.selectAll('path.country.sel').each(function(){const c=document.createElementNS(this.namespaceURI,'path');c.setAttribute('class','casing');c.setAttribute('d',this.getAttribute('d')||'');this.before(c)});
 }
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
 function renderRankings(){if(cur.type==='points')return renderPointRankings();
@@ -782,7 +791,7 @@ function renderPointRankings(){const evs=(P().byYear[year])||[];const val=x=>cur
  $('#bottomList').innerHTML=small.map(x=>`<li><b>${cur.ptSortBottomDesc?cur.ptVal2Fmt(cur.ptVal2(x)):cur.ptValFmt(val(x))}</b> — ${cur.ptPlace(x)}</li>`).join('')||'—';
  $('#insight').textContent=evs.length?`${evs.length} ${cur.ptCount} in ${year}${big[0]?`, top: ${cur.ptValFmt(val(big[0]))} — ${cur.ptPlace(big[0])}`:''}. ${cur.desc} Click a table row to fly to it.`:`No ${cur.ptCount} recorded this year.`}
 // On a phone the map is a long way below the top of the explorer, so go to the map itself.
-const goExplore=()=>$(narrow.matches?'#map':'#explore').scrollIntoView({behavior:'smooth'});
+const goExplore=()=>$(narrow.matches?'#map':'#explore').scrollIntoView({behavior:calm.matches?'instant':'smooth'});
 function renderTable(){
  const body=$('#tableBody'), row=(attr,cells)=>`<tr ${attr} tabindex="0">${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
  if(cur.type==='points'){
@@ -918,7 +927,8 @@ function openCard(focus,scroll=true){
  if(!scroll)return;
  // Scroll until the map is between the header and the card; if it is too tall, the picked place.
  const rect=el=>el.getBoundingClientRect(), top=rect($('.nav')).bottom, end=rect(card).top, map=rect($('#map'));
- const fits=map.height<=end-top, el=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), shape=el&&rect(el).width>0, r=shape?rect(el):map; // no width: behind the globe
+ const fits=map.height<=end-top, el=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), shape=el&&rect(el).width>0||!fits&&spinGoal; // no width: behind the globe
+ const mid=map.top+map.height/2, r=!fits&&spinGoal?{top:mid-60,bottom:mid+60}:shape?rect(el):map; // a globe turning to the place will have it in the middle
  if(r.top>=top&&r.bottom<=end)return;
  const by=shape?(r.top+r.bottom)/2-(top+end)/2:map.top-top-Math.min(12,end-top-map.height);
  scrollBy({top:by,behavior:calm.matches?'instant':'smooth'});
@@ -935,7 +945,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&$('
 // A visitor's own pick, from the map, the table or the search.
 function chooseCountry(iso,name,card=true){
  if(iso===compare)compare=selected; // picked the other one of the pair: they trade places
- chosen=iso;selectCountry(iso,name,true);touched();if(race.on)drawRace();else if(card)openCard(true);
+ chosen=iso;selectCountry(iso,name,true);touched();if(race.on)drawRace();if(card&&!race.timer)openCard(true);
 }
 /* ---------- compare two places ---------- */
 let compare=null; // the second place, beside `selected`
@@ -1119,7 +1129,7 @@ function runSearch(e){
  chooseCountry(f.id,f.properties.name,!pressedAway);
  // The press that left the box must land first: the card would slide in under the finger.
  clearTimeout(cardT);
- if(pressedAway)cardT=setTimeout(()=>{if(selected===f.id)openCard(false)},400);
+ if(pressedAway)cardT=setTimeout(()=>{if(selected!==f.id)return;faceCountry(f.id);if(!race.timer)openCard(false)},400);
 }
 $('#search').addEventListener('change',runSearch);
 // Picked from the suggestion list, or typed in full. Not while a longer name is still
@@ -1151,6 +1161,7 @@ function togglePlay(){
 $('#playBtn').onclick=togglePlay;
 $('#latestBtn').onclick=()=>{stopPlay();if(race.timer)pauseRace();touched();picked=null;showYear(+$('#yearSlider').max)};
 $('#globeBtn').onclick=()=>{
+ if(!svg)return;
  setGlobe(wantGlobe=!globeView); if(globeView&&selected)faceCountry(selected);
  try{if(wantGlobe)localStorage.removeItem('mm-flat');else localStorage.setItem('mm-flat','1')}catch(e){}
 };
@@ -1168,7 +1179,8 @@ function racePlan(){
  if(from!=null&&max-from>=7){
   let gone=0; // leaders that drop out for lack of a figure
   for(let y=from;y<max;y++)[...c[y]].sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([iso])=>{if(!c[y+1].has(iso))gone++});
-  if(gone<=2)plan={from,to:max};
+  const last=[...c[max].values()], top=d3.max(last);
+  if(gone<=2&&last.filter(v=>v===top).length<5)plan={from,to:max}; // no race where many share the lead, as with 100% electricity
  }
  racePlans.set(c,plan); return plan;
 }
@@ -1188,13 +1200,13 @@ function runRace(){
 }
 function pauseRace(){
  clearInterval(race.timer); race.timer=null; picked=year<race.to?year:null;
- raceButton(); renderTable(); touched();
+ raceButton(); renderTable(); touched(); sayRace();
 }
 function startRace(){
  if(mapLoading())return; stopPlay(); if(!planRace())return;
  race.on=true; document.body.classList.add('racing'); $('#raceBars').replaceChildren(); if(narrow.matches)closeCard();
  if(selected)faceCountry(selected);
- raceYear(year>=race.to||year<race.from?race.from:year); runRace(); touched();
+ raceYear(year>=race.to||year<race.from?race.from:year); runRace(); touched(); sayRace(true);
  scrollBy({top:$('.mapwrap').getBoundingClientRect().top-$('.nav').offsetHeight-4,behavior:calm.matches?'instant':'smooth'});
 }
 function stopRace(){
@@ -1204,12 +1216,20 @@ function stopRace(){
 $('#raceBtn').onclick=()=>{
  if(!race.on)startRace(); else if(race.timer)pauseRace(); else{if(year>=race.to)raceYear(race.from);runRace();touched()}
 };
-$('#raceEnd').onclick=()=>{stopRace();picked=null;showYear(+$('#yearSlider').max);touched();$('#raceBtn').focus({preventScroll:true})};
+$('#raceEnd').onclick=()=>{stopRace();picked=null;showYear(deriveRange(cur)[2]);touched();$('#raceBtn').focus({preventScroll:true})};
 const RACE_NAMES={USA:'United States',COD:'DR Congo',TZA:'Tanzania',SRB:'Serbia',ARE:'UAE'}; // the long ones
+// Said when it starts and stops, not every half second.
+function sayRace(start){
+ const all=sortedVals(), me=all.find(x=>x.iso===selected), top=all.slice(0,3);
+ say(`${start?'The race has started. ':''}${yl(year)}: ${[...top,...(me&&!top.includes(me)?[me]:[])].map(x=>`${raceRank(all,x)} ${x.name}, ${spoken(x.v)}`).join('; ')}`);
+}
+const raceRank=(all,x)=>all.filter(y=>y.v>x.v).length+1; // equal values share a rank, as in the spotlight
+const beside=matchMedia('(max-height:720px) and (min-width:600px)'); // the bars stand beside the map (style.css)
 function drawRace(){
  $('#bigYear').textContent=yl(year); raceButton();
- const all=sortedVals(), n=narrow.matches?7:8, rows=all.slice(0,n).map((x,i)=>({...x,row:i,rank:i+1})), mine=all.findIndex(x=>x.iso===selected);
- if(mine>=n)rows.push({...all[mine],row:n,rank:mine+1});
+ const n=beside.matches?Math.max(4,Math.min(8,Math.floor((innerHeight-150)/RACE_ROW)-2)):narrow.matches?7:8;
+ const all=sortedVals(), rows=all.slice(0,n).map((x,i)=>({...x,row:i,rank:raceRank(all,x)})), mine=all.findIndex(x=>x.iso===selected);
+ if(mine>=n)rows.push({...all[mine],row:n,rank:raceRank(all,all[mine])});
  const box=$('#raceBars'), max=all[0]?.v||1, at=row=>`translateY(${row*RACE_ROW}px)`, wide=x=>Math.max(.4,100*x.v/max)+'%';
  box.style.height=(n+1)*RACE_ROW+'px';
  box.setAttribute('aria-label',`${cur.label}, ${yl(year)}: `+rows.map(x=>`${x.rank} ${x.name} ${fmt(x.v)}`).join(', '));
@@ -1234,7 +1254,7 @@ async function setView(id,at={}){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
  const token=++viewSeq; stopPlay(); view=v; selected=chosen=compare=null; picked=at.year??null; clicked=null; closeCard();
- stopRace(); cancelAnimationFrame(spinFrame); globeK=1; $('#mapCtl').hidden=id!=='world';
+ stopRace(); stopSpin(); globeK=1; $('#mapCtl').hidden=id!=='world';
  $('#viewTitle').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
  $('#data .sec-head h2').textContent=v.table;
  const sb=$('#search'); sb.placeholder=v.search; sb.setAttribute('aria-label',v.search.replace(/^🔍\s*|….*$/g,'')); sb.value=''; sb.classList.remove('nomatch');
@@ -1264,12 +1284,12 @@ async function setView(id,at={}){
  renderDatasetList();
  // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
  const pick=clicked||at.ds||(v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first));
+ if(names[at.place])chosen=at.place;
  await loadDataset(pick);
  if(token!==viewSeq)return;
  if(selected)return; // picked while the data loaded
  const from=names[at.place]?at.place:v.select?.[0], other=from&&names[at.compare]&&at.compare!==from&&cur.type!=='points';
  if(other)compare=at.compare;
- if(names[at.place])chosen=at.place;
  if(from)selectCountry(from,names[from]);
  if(other)$('#compare').scrollIntoView({block:'center'}); // the comparison is what the link is about
  else if(chosen)openCard(false);

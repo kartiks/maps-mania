@@ -47,7 +47,8 @@ in `data/README.md`.
 - The ocean is drawn once in a fixed colour and is never recoloured by data:
   `--sea` in `themes/theme-night.css`. "No data" is a hatched grey, distinct from both.
 - On the dark map more is brighter: `numberScale()` in `app.js` turns pale-to-deep colours
-  round. On maps with a log scale (and growth maps) the most extreme places share the end
+  round. The red-to-green maps instead run from orange to teal, with the palest colour in the
+  middle. On maps with a log scale (and growth maps) the most extreme places share the end
   colour, and the legend then says "or less" or "or more".
 - **India is depicted as per the Government of India / Survey of India**:
   full J&K (incl. PoK/Gilgit-Baltistan), Ladakh (incl. Aksai Chin), Arunachal —
