@@ -744,7 +744,8 @@ function renderTable(){
  const order=cur.discrete?Object.keys(cur.discrete).map(Number):null;
  const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();
  $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+` Click a row (or press Enter) to spotlight the ${view.unit} on the map.`;
- body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,isSeries(cur)?yl(year):cur.snapshot])).join('');
+ let rank=0; // equal values share a rank, as in the spotlight
+ body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[order||!i||x.v!==s[i-1].v?rank=i+1:rank,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,isSeries(cur)?yl(year):cur.snapshot])).join('');
  $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{faceCountry(tr.dataset.iso);chooseCountry(tr.dataset.iso,names[tr.dataset.iso]);if(!narrow.matches)goExplore()});
 }
 // Keyboard: Enter / Space on a focused table row acts like a click.
@@ -890,7 +891,7 @@ let compare=null; // the second place, beside `selected`
 const PAIR=['#2a9fd0','#d9781a']; // told apart with any colour vision, on the panel's dark blue
 const seriesOf=iso=>[...(series[cur.id]?.[iso]||[])].sort((a,b)=>a[0]-b[0]);
 function setCompare(iso){
- compare=iso; if(iso){chosen=selected;say(`${names[selected]}: ${spoken(vals.get(selected))}. ${names[iso]}: ${spoken(vals.get(iso))}.`)}
+ compare=iso; if(iso){chosen=selected;say(`Comparing ${names[selected]} and ${names[iso]}: ${cur.label}`)}
  updateMap();renderCompare();touched();
 }
 function renderCompare(){
@@ -900,7 +901,7 @@ function renderCompare(){
  $('#compareFirst').textContent=selected?names[selected]:`Pick a ${india?'state':'country'} on the map first, then a second one here.`;
  $('#comparePick').hidden=!selected; $('#compareClear').hidden=!compare;
  input.placeholder=`Add a ${india?'state':'country'}…`;
- if(document.activeElement!==input){input.value=compare?names[compare]:'';input.classList.remove('nomatch')}
+ if(document.activeElement!==input){input.value=compare?names[compare]:'';input.classList.remove('nomatch');input.title=''}
  const body=$('#compareBody'); if(!selected||!compare){body.innerHTML='';pairDrawn=null;return}
  const pair=[selected,compare].map((iso,i)=>({name:esc(names[iso]),color:PAIR[i],s:isSeries(cur)?seriesOf(iso):[],v:vals.get(iso)}));
  const years=[...new Set(pair.flatMap(p=>p.s.map(d=>d[0])))].sort((a,b)=>a-b);
