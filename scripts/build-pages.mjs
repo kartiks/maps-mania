@@ -107,7 +107,7 @@ for (const ds of ALL) {
   if (r.years.length < 2) hide('<div class="timeline" id="timelineBar"');
   if (ds.type === 'in') {
     const { world, india } = VIEWS;
-    hide('<button id="globeBtn"');
+    hide('<div id="mapCtl"');
     html = swap(html, `placeholder="${world.search}" aria-label="Search country"`, `placeholder="${india.search}" aria-label="Search state"`);
     html = swap(html, 'Click a country for details', 'Click a state for details');
     html = swap(html, '⚖️ Compare two countries', '⚖️ Compare two states');

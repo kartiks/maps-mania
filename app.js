@@ -7,15 +7,17 @@ function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 // API in the background (stale-while-revalidate) and updates itself in place
 // (+ localStorage) if the API has newer data. Maintainers refresh the
 // committed record with scripts/fetch-data.mjs.
+// Orange to teal in place of red to green, which many colour-blind people can't tell apart.
+const LOW_HIGH=d3.interpolateRgbBasis(['#a63a1c','#ec9152','#f8e3b0','#6cb49b','#0b6660']);
 const DATASETS=[
 {id:'population',icon:'👥',label:'Population',cat:'People',type:'wb',code:'SP.POP.TOTL',unit:'people',fmt:'compact',log:true,color:d3.interpolateYlOrRd,range:[1960,2024],desc:'Total population — UN estimates via World Bank',source:'World Bank WDI (SP.POP.TOTL) • UN Population Division • CC-BY 4.0'},
 {id:'density',icon:'🏙️',label:'Population Density',cat:'People',type:'wb',code:'EN.POP.DNST',unit:'people/km²',fmt:'num1',log:true,color:d3.interpolateReds,range:[1961,2024],desc:'People per sq. km of land area',source:'World Bank WDI (EN.POP.DNST) • FAO + UN'},
 {id:'medianAge',icon:'👵',label:'Median Age',cat:'People',type:'curated',map:'medianAge',unit:'years',fmt:'num1',color:d3.interpolatePurples,snapshot:2024,desc:'Median age of the population',source:'UN World Population Prospects 2024 (2024 estimate, via Our World in Data)'},
 {id:'birthRate',icon:'👶',label:'Birth Rate',cat:'People',type:'wb',code:'SP.DYN.CBRT.IN',unit:'per 1,000',fmt:'num1',color:d3.interpolatePuBu,range:[1960,2024],desc:'Crude birth rate per 1,000 people',source:'World Bank WDI (SP.DYN.CBRT.IN) • UN / vital registries'},
-{id:'lifeExpect',icon:'❤️',label:'Life Expectancy',cat:'People',type:'wb',code:'SP.DYN.LE00.IN',unit:'years',fmt:'num1',color:d3.interpolateRdYlGn,range:[1960,2024],desc:'Life expectancy at birth, total years',source:'World Bank WDI (SP.DYN.LE00.IN) • UN WPP'},
+{id:'lifeExpect',icon:'❤️',label:'Life Expectancy',cat:'People',type:'wb',code:'SP.DYN.LE00.IN',unit:'years',fmt:'num1',color:LOW_HIGH,range:[1960,2024],desc:'Life expectancy at birth, total years',source:'World Bank WDI (SP.DYN.LE00.IN) • UN WPP'},
 {id:'gdp',icon:'💰',label:'GDP (Total)',cat:'Economy',type:'wb',code:'NY.GDP.MKTP.CD',unit:'US$',fmt:'money',log:true,color:d3.interpolateYlGn,range:[1960,2024],desc:'GDP, current US$ — size of the whole economy',source:'World Bank WDI (NY.GDP.MKTP.CD) • National accounts / OECD'},
 {id:'gdpCap',icon:'🧍',label:'GDP per Capita',cat:'Economy',type:'wb',code:'NY.GDP.PCAP.CD',unit:'US$ / person',fmt:'money',log:true,color:d3.interpolateGreens,range:[1960,2024],desc:'GDP per capita, current US$',source:'World Bank WDI (NY.GDP.PCAP.CD)'},
-{id:'gdpGrowth',icon:'🚀',label:'GDP Growth',cat:'Economy',type:'wb',code:'NY.GDP.MKTP.KD.ZG',unit:'% / year',fmt:'pct1',diverging:true,color:d3.interpolateRdYlGn,range:[1961,2024],desc:'Annual % growth of GDP — booms & recessions',source:'World Bank WDI (NY.GDP.MKTP.KD.ZG)'},
+{id:'gdpGrowth',icon:'🚀',label:'GDP Growth',cat:'Economy',type:'wb',code:'NY.GDP.MKTP.KD.ZG',unit:'% / year',fmt:'pct1',diverging:true,color:LOW_HIGH,range:[1961,2024],desc:'Annual % growth of GDP — booms & recessions',source:'World Bank WDI (NY.GDP.MKTP.KD.ZG)'},
 {id:'unemployment',icon:'🧑‍💼',label:'Unemployment',cat:'Economy',type:'wb',code:'SL.UEM.TOTL.ZS',unit:'% labour force',fmt:'pct1',color:d3.interpolateOranges,range:[1991,2024],desc:'Unemployment, % of labour force (ILO modelled)',source:'World Bank WDI (SL.UEM.TOTL.ZS) • ILOSTAT'},
 {id:'literacy',icon:'📚',label:'Literacy Rate',cat:'Society',type:'wb',code:'SE.ADT.LITR.ZS',unit:'% adults',fmt:'pct1',color:d3.interpolateBlues,range:[2000,2024],desc:'Adult literacy (15+) — sparse: only survey years exist',source:'UNESCO Institute for Statistics via World Bank (SE.ADT.LITR.ZS)'},
 {id:'internet',icon:'🌐',label:'Internet Users',cat:'Society',type:'wb',code:'IT.NET.USER.ZS',unit:'% population',fmt:'pct1',color:d3.interpolatePuBuGn,range:[1990,2024],desc:'Individuals using the Internet — watch 1990→today!',source:'World Bank WDI (IT.NET.USER.ZS) • ITU'},
@@ -26,10 +28,10 @@ const DATASETS=[
 {id:'lakes',icon:'🏞️',label:'Number of Lakes',cat:'Curiosities',type:'curated',map:'lakes',unit:'lakes',fmt:'int',log:true,color:d3.interpolateBlues,snapshot:2016,desc:'Natural lakes of 10 ha or more (HydroLAKES)',source:'HydroLAKES v1.0 (Messager et al. 2016, CC-BY 4.0) • natural lakes ≥ 10 ha, counted where they drain out'},
 {id:'mammals',icon:'🦁',label:'Mammal Species',cat:'Planet',type:'curated',map:'mammals',unit:'species',fmt:'int',log:true,color:d3.interpolateYlGn,snapshot:2026,desc:'Native mammal species, land and sea',source:'Mammal Diversity Database v2.5 (July 2026, CC-BY 4.0) • living wild species, marine mammals included'},
 {id:'nuclear',icon:'☢️',label:'Nuclear Reactors',cat:'Curiosities',type:'curated',map:'nuclear',unit:'reactors',fmt:'int',log:true,color:d3.interpolateReds,snapshot:2024,desc:'Operational power reactors at the end of 2024 — 0 for most countries',source:'IAEA PRIS (end of 2024) • Curated'},
-{id:'commonwealth',icon:'👑',label:'Commonwealth',cat:'Curiosities',type:'curated',map:'commonwealth',unit:'member?',fmt:'yn',discrete:{0:'#dbeafe',1:'#f59e0b'},snapshot:2024,desc:'Member of the Commonwealth of Nations (56)',source:'Commonwealth Secretariat 2024 • 56 members — 16 small island states are too small to show on this map'},
+{id:'commonwealth',icon:'👑',label:'Commonwealth',cat:'Curiosities',type:'curated',map:'commonwealth',unit:'member?',fmt:'yn',discrete:{0:'#5d6290',1:'#f59e0b'},snapshot:2024,desc:'Member of the Commonwealth of Nations (56)',source:'Commonwealth Secretariat 2024 • 56 members — 16 small island states are too small to show on this map'},
 {id:'dino',icon:'🦕',label:'Dinosaur Fossils',cat:'Curiosities',type:'curated',map:'dino',unit:'localities',fmt:'int',log:true,color:d3.interpolateOranges,snapshot:2026,desc:'Fossil collections with non-avian dinosaurs',source:'Paleobiology Database (collections, Dec 2026) • discovery effort biases this!'},
 {id:'coastline',icon:'🌊',label:'Coastline Length',cat:'Curiosities',type:'curated',map:'coastline',unit:'km',fmt:'int',log:true,color:d3.interpolatePuBu,snapshot:2025,desc:'Length of coastline',source:'CIA World Factbook (2025, via factbook.json) • coastline paradox applies — treat as comparative'},
-{id:'popGrowth',icon:'📈',label:'Population Growth',cat:'People',type:'wb',code:'SP.POP.GROW',unit:'% / year',fmt:'pct1',diverging:true,color:d3.interpolateRdYlGn,range:[1961,2025],desc:'Annual % population change — growth and shrinkage',source:'World Bank WDI (SP.POP.GROW) • UN Population Division'},
+{id:'popGrowth',icon:'📈',label:'Population Growth',cat:'People',type:'wb',code:'SP.POP.GROW',unit:'% / year',fmt:'pct1',diverging:true,color:LOW_HIGH,range:[1961,2025],desc:'Annual % population change — growth and shrinkage',source:'World Bank WDI (SP.POP.GROW) • UN Population Division'},
 {id:'fertility',icon:'🤰',label:'Fertility Rate',cat:'People',type:'wb',code:'SP.DYN.TFRT.IN',unit:'children / woman',fmt:'num1',color:d3.interpolateYlOrRd,range:[1960,2024],desc:'Children per woman — the demographic transition, live',source:'World Bank WDI (SP.DYN.TFRT.IN) • UN Population Division'},
 {id:'co2',icon:'🏭',label:'CO₂ per Capita',cat:'Planet',type:'wb',code:'EN.GHG.CO2.PC.CE.AR5',unit:'t CO₂ / person',fmt:'num1',log:true,color:d3.interpolateYlOrRd,range:[1970,2024],desc:'CO₂ emissions per person, excl. land use',source:'World Bank WDI (EN.GHG.CO2.PC.CE.AR5) • EDGAR / UNFCCC'},
 {id:'rainfall',icon:'🌧️',label:'Rainfall',cat:'Planet',type:'wb',code:'AG.LND.PRCP.MM',unit:'mm / year',fmt:'int',log:true,color:d3.interpolateBlues,range:[1961,2022],desc:'Average precipitation depth per year',source:'World Bank WDI (AG.LND.PRCP.MM) • FAO'},
@@ -72,8 +74,8 @@ const DATASETS=[
  ptTip:e=>`<b>${e.n}</b> — VEI ${e.v}<br><small>${e.y} • ${placeName(e.c)}</small>`},
 {id:'cities',icon:'🏙️',label:'Megacities',cat:'People',type:'points',unit:'million people',fmt:'num1',range:[2024,2024],desc:'The world’s largest metro areas — dot size = population.',source:'UN World Urbanization Prospects • Curated snapshot',
  points:{store:'cities',key:'cities'},
- ptSize:e=>2+Math.sqrt(e.v)*1.1,ptColor:()=>'#0e7a5f',
- ptLegendCSS:()=> '#0e7a5f',ptLegendLabels:()=>['● size = metro population',''],
+ ptSize:e=>2+Math.sqrt(e.v)*1.1,ptColor:()=>'#ffd08a',
+ ptLegendCSS:()=> '#ffd08a',ptLegendLabels:()=>['● size = metro population',''],
  ptVal:e=>e.v,ptValFmt:v=>'≈'+v+'M',ptPlace:e=>`${e.n}, ${placeName(e.c)}`,ptYear:e=>e.y,
  ptRow:e=>[`<b>${e.n}</b> <small>${e.c}</small>`,`<b>≈${e.v}M</b>`,placeName(e.c)],
  ptHead:()=>['City','Population','Country'],ptTopT:()=>'🏙️ Largest',ptBotT:()=>'🏙️ Smallest',
@@ -82,8 +84,8 @@ const DATASETS=[
  ptTip:e=>`<b>${e.n}</b> — ≈${e.v}M people<br><small>${placeName(e.c)} • metro area</small>`},
 {id:'airports',icon:'✈️',label:'Busiest Airports',cat:'Economy',type:'points',unit:'M passengers / yr',fmt:'num1',range:[2023,2023],desc:'World\u2019s busiest airports by 2023 passengers — dot size = traffic.',source:'Airports Council International 2023 • Curated snapshot',
  points:{store:'airports',key:'airports'},
- ptSize:e=>2+e.v*.06,ptColor:()=>'#b45309',
- ptLegendCSS:()=> '#b45309',ptLegendLabels:()=>['● size = passengers',''],
+ ptSize:e=>2+e.v*.06,ptColor:()=>'#ff9a6a',
+ ptLegendCSS:()=> '#ff9a6a',ptLegendLabels:()=>['● size = passengers',''],
  ptVal:e=>e.v,ptValFmt:v=>v+'M',ptPlace:e=>`${e.n} (${placeName(e.c)})`,ptYear:e=>e.y,
  ptRow:e=>[`<b>${e.n}</b> <small>${e.c}</small>`,`<b>${e.v}M</b>`,placeName(e.c)],
  ptHead:()=>['Airport','Passengers','Country'],ptTopT:()=>'✈️ Busiest',ptBotT:()=>'✈️ Quietest',
@@ -92,8 +94,8 @@ const DATASETS=[
  ptTip:e=>`<b>${e.n}</b> — ${e.v}M passengers (2023)<br><small>${placeName(e.c)}</small>`},
 {id:'meteorites',icon:'☄️',label:'Famous Meteorites',cat:'Curiosities',type:'points',unit:'falls & finds',fmt:'int',range:[1492,2013],desc:'Famous meteorite falls and finds — dot size = mass (log). Drag time.',source:'Meteoritical Society database • Curated list',
  points:{store:'meteorites',key:'meteorites'},
- ptSize:e=>e.v==null?2:2+Math.log10(e.v+1)*1.6,ptColor:()=>'#475569',
- ptLegendCSS:()=> '#475569',ptLegendLabels:()=>['● size = mass (log)',''],
+ ptSize:e=>e.v==null?2:2+Math.log10(e.v+1)*1.6,ptColor:()=>'#d3d7f5',
+ ptLegendCSS:()=> '#d3d7f5',ptLegendLabels:()=>['● size = mass (log)',''],
  ptVal:e=>e.v??-1,ptValFmt:v=>v<0?'unknown':v>=1000?(v/1000).toFixed(1)+' t':Math.round(v)+' kg',ptPlace:e=>`${e.n} (${placeName(e.c)})`,ptYear:e=>e.y,
  ptRow:e=>[`<b>${e.n}</b> <small>${placeName(e.c)}</small>`,`<b>${e.v==null?'—':e.v>=1000?(e.v/1000).toFixed(1)+' t':Math.round(e.v)+' kg'}</b>`,e.y],
  ptHead:()=>['Name','Mass','Year'],ptTopT:()=>'☄️ Heaviest',ptBotT:()=>'☄️ Lightest',
@@ -119,11 +121,11 @@ const DATASETS=[
 {id:'legal',icon:'⚖️',label:'Legal System',cat:'Curiosities',type:'curated',map:'legal',unit:'system',fmt:'legal',discrete:{0:'#7fb3d5',1:'#2a9d8f',2:'#e9c46a',3:'#c2255c'},snapshot:2024,desc:'Civil, common, mixed or religious legal tradition',source:'JuriGlobe (Univ. of Ottawa) • Curated, approx.'},
 {id:'plugs',icon:'🔌',label:'Plug Types',cat:'Curiosities',type:'curated',map:'plugs',unit:'plug type',fmt:'plug',discrete:{0:'#e8590c',1:'#2a9d8f',2:'#3a86ff',3:'#8338ec',4:'#ff006e',5:'#6c757d'},snapshot:2024,desc:'Which mains plug each country uses (primary type)',source:'WorldStandards • Curated, approx.'},
 {id:'metric',icon:'📏',label:'Metric System',cat:'Curiosities',type:'curated',map:'metric',unit:'system',fmt:'metric',discrete:{0:'#e8590c',1:'#2a9d8f'},snapshot:2024,desc:'Only 3 countries have not adopted metric',source:'WorldStandards • Curated'},
-{id:'eu',icon:'🇪🇺',label:'EU Members',cat:'Curiosities',type:'curated',map:'eu',unit:'member?',fmt:'bloc',discrete:{0:'#dbeafe',1:'#1d4ed8'},snapshot:2024,desc:'27 European Union member states',source:'European Union • Curated'},
-{id:'nato',icon:'🛡️',label:'NATO Members',cat:'Curiosities',type:'curated',map:'nato',unit:'member?',fmt:'bloc',discrete:{0:'#dbeafe',1:'#1d4ed8'},snapshot:2024,desc:'32 NATO allies',source:'NATO • Curated'},
-{id:'brics',icon:'🧱',label:'BRICS',cat:'Curiosities',type:'curated',map:'brics',unit:'member?',fmt:'bloc',discrete:{0:'#dbeafe',1:'#1d4ed8',2:'#93c5fd'},snapshot:2025,desc:'10 full members + partner countries (approx.)',source:'BRICS summits • Curated, approx.'},
-{id:'opec',icon:'🛢️',label:'OPEC Members',cat:'Curiosities',type:'curated',map:'opec',unit:'member?',fmt:'bloc',discrete:{0:'#dbeafe',1:'#1d4ed8'},snapshot:2024,desc:'12 OPEC oil exporters',source:'OPEC • Curated'},
-{id:'g20',icon:'🤝',label:'G20 Members',cat:'Curiosities',type:'curated',map:'g20',unit:'member?',fmt:'bloc',discrete:{0:'#dbeafe',1:'#1d4ed8'},snapshot:2024,desc:'19 states + EU + African Union',source:'G20 • Curated'},
+{id:'eu',icon:'🇪🇺',label:'EU Members',cat:'Curiosities',type:'curated',map:'eu',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'27 European Union member states',source:'European Union • Curated'},
+{id:'nato',icon:'🛡️',label:'NATO Members',cat:'Curiosities',type:'curated',map:'nato',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'32 NATO allies',source:'NATO • Curated'},
+{id:'brics',icon:'🧱',label:'BRICS',cat:'Curiosities',type:'curated',map:'brics',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff',2:'#d9b8ff'},snapshot:2025,desc:'10 full members + partner countries (approx.)',source:'BRICS summits • Curated, approx.'},
+{id:'opec',icon:'🛢️',label:'OPEC Members',cat:'Curiosities',type:'curated',map:'opec',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'12 OPEC oil exporters',source:'OPEC • Curated'},
+{id:'g20',icon:'🤝',label:'G20 Members',cat:'Curiosities',type:'curated',map:'g20',unit:'member?',fmt:'bloc',discrete:{0:'#5d6290',1:'#8fb3ff'},snapshot:2024,desc:'19 states + EU + African Union',source:'G20 • Curated'},
 {id:'langfam',icon:'💬',label:'Language Families',cat:'Curiosities',type:'curated',map:'langfam',unit:'family',fmt:'langfam',discrete:{0:'#4e79a7',1:'#f28e2b',2:'#e15759',3:'#76b7b2',4:'#59a14f',5:'#edc949',6:'#af7aa1',7:'#ff9da7',8:'#9c755f',9:'#bab0ac',10:'#e377c2',11:'#7f7f7f',12:'#bcbd22',13:'#17becf',14:'#8c564b',15:'#9467bd'},snapshot:2024,desc:'Dominant language family of each country',source:'Ethnologue • Curated, approx.'},
 {id:'gov',icon:'🏛️',label:'Government Type',cat:'Curiosities',type:'curated',map:'gov',unit:'system',fmt:'gov',discrete:{0:'#7fb3d5',1:'#f59e0b',2:'#c2255c',3:'#6d28d9'},snapshot:2024,desc:'Republic, monarchy, one-party or theocracy',source:'CIA World Factbook field • Curated, approx.'},
 {id:'coffeeProd',icon:'🌱',label:'Coffee Growing',cat:'Economy',type:'curated',map:'coffeeProd',unit:'tonnes / yr',fmt:'compact',log:true,color:d3.interpolateYlGn,snapshot:2023,desc:'Coffee production in tonnes (approx.) — pairs with Coffee Drinking',source:'FAOSTAT • Curated, rounded, approx.'},
@@ -282,10 +284,11 @@ function neighbours(){
  const [[x0,y0],[x1,y1]]=INDIA_BOX;
  return (GEO.world?.features||[]).filter(f=>{if(f.id==='IND')return false;const [[a,b],[c,d]]=d3.geoBounds(f);return a<=x1&&c>=x0&&b<=y1&&d>=y0});
 }
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let svg,g,path,zoomBeh,landFc,dotLayer,utLayer,projRef,mapW=960,mapH=500;
 const PT={}; // point-dataset id -> {events, byYear, meta}
 function P(){return PT[cur.id]||{events:[],byYear:{},meta:{}}}
-const quakeColor=d3.scaleSequential(d3.interpolateTurbo).domain([600,0]);
+const quakeColor=d3.scaleSequential(t=>d3.interpolateTurbo(.14+.68*t)).domain([600,0]); // without the ends, which are too dark for a night map
 const quakeDate=t=>new Date(t).toISOString().slice(0,10);
 // The SVG is sized to the exact pixel box and the projection is fitted to it,
 // so the map fills the frame edge to edge with no letterbox gap.
@@ -293,7 +296,7 @@ const quakeDate=t=>new Date(t).toISOString().slice(0,10);
 function drawMap(){
  svg=d3.select('#map').append('svg').attr('width','100%');
  const defs=svg.append('defs');
- defs.html('<pattern id="nodata-pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#dfe3e0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#b9c0bb" stroke-width="2"/></pattern>');
+ defs.html('<pattern id="nodata-pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2b2e45"/><line x1="0" y1="0" x2="0" y2="6" stroke="#454965" stroke-width="2"/></pattern>');
  g=svg.append('g');
  landFc={type:'FeatureCollection',features:geo.features};
  // Ocean + graticule are drawn in a fixed colour and are never part of
@@ -308,7 +311,7 @@ function drawMap(){
   .on('mousemove',showTip).on('mouseleave',()=>$('#tooltip').style.opacity=0)
   .on('click',(e,d)=>chooseCountry(d.id,d.properties.name));
  utLayer=g.append('g').attr('class','ut-dots');
- fitProjection();
+ setGlobe(view.id==='world'&&wantGlobe);
  updateMap();
 }
 // States/UTs too small to see or click at full view (Chandigarh, Puducherry,
@@ -337,18 +340,23 @@ const zoomFilter=e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):e.type.startsWith('t
 const isPinch=e=>e.ctrlKey&&e.deltaMode===0&&Math.abs(e.deltaY)<50; // trackpad pinch: small pixel deltas
 const zoomWheelDelta=e=>-e.deltaY*(e.deltaMode===1?.05:e.deltaMode?1:.002)*(isPinch(e)?10:1);
 let zoomHintT;function flashZoomHint(){const h=$('#zoomHint');if(!h)return;h.classList.add('show');clearTimeout(zoomHintT);zoomHintT=setTimeout(()=>h.classList.remove('show'),1200)}
-let globeView=false,gRot=[-30,-15],globeK=1;
+let globeView=false,gRot=[-80,-15],globeK=1;
+// The world opens as a globe. Someone who chose the flat map gets it again on their next visit.
+let wantGlobe=true; try{wantGlobe=localStorage.getItem('mm-flat')!=='1'}catch(e){}
 let globeQueued=false;
-function turnGlobe(dx,dy){gRot[0]+=dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-dy*.35));if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;fitProjection(true)})}
+function turnGlobe(dx,dy){cancelAnimationFrame(spinFrame);gRot[0]+=dx*.35;gRot[1]=Math.max(-60,Math.min(60,gRot[1]-dy*.35));redrawGlobe()}
+function redrawGlobe(){if(globeQueued)return;globeQueued=true;requestAnimationFrame(()=>{globeQueued=false;if(globeView)fitProjection(true)})}
 const globeDrag=d3.drag().filter(e=>!e.touches&&!e.ctrlKey&&!e.button).on('drag',e=>turnGlobe(e.dx,e.dy));
 // Touch: the first 10px decide. Up or down is left to the page (touch-action:
-// pan-y), sideways turns the globe, and a second finger does neither.
+// pan-y), sideways turns the globe, and two fingers zoom it.
 let globeTouch=null;
 function globeSwipe(on){
- const end=()=>{globeTouch=null};
- svg.on('touchstart.globe',on?e=>{const t=e.touches[0];globeTouch=e.touches.length===1?{x:t.clientX,y:t.clientY,turning:false}:null}:null)
+ const end=()=>{globeTouch=null}, apart=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+ svg.on('touchstart.globe',on?e=>{const t=e.touches[0];cancelAnimationFrame(spinFrame);
+   globeTouch=e.touches.length===1?{x:t.clientX,y:t.clientY,turning:false}:e.touches.length===2?{apart:apart(e),k:globeK}:null}:null)
   .on('touchmove.globe',on?e=>{
    if(!globeTouch)return;
+   if(globeTouch.apart){if(e.touches.length===2){zoomGlobe(globeTouch.k*apart(e)/globeTouch.apart);if(e.cancelable)e.preventDefault()}return}
    const t=e.touches[0],dx=t.clientX-globeTouch.x,dy=t.clientY-globeTouch.y;
    if(!globeTouch.turning){
     if(Math.hypot(dx,dy)<10)return;
@@ -359,10 +367,28 @@ function globeSwipe(on){
    globeTouch.x=t.clientX;globeTouch.y=t.clientY}:null,{passive:false})
   .on('touchend.globe',on?end:null).on('touchcancel.globe',on?end:null);
 }
+function zoomGlobe(k){globeK=Math.max(.7,Math.min(5,k));redrawGlobe()}
 // Turn the globe so that a country picked in the search or the table is in front.
-function faceCountry(iso){
- const f=globeView&&geo.features.find(f=>f.id===iso); if(!f)return;
- const [lon,lat]=anchorOf(f); gRot=[-lon,Math.max(-60,Math.min(60,-lat))]; fitProjection(true);
+const facing=iso=>{const f=geo.features.find(f=>f.id===iso); if(!f)return null; const [lon,lat]=anchorOf(f); return [-lon,Math.max(-60,Math.min(60,-lat*.8))]};
+function faceCountry(iso){const to=globeView&&facing(iso); if(to)spinTo(to,700)}
+let spinFrame=0;
+function spinTo(to,ms){
+ cancelAnimationFrame(spinFrame);
+ let from=[...gRot], t0=performance.now(), n=0; to=[from[0]+((to[0]-from[0])%360+540)%360-180,to[1]]; // the short way round
+ if(calm.matches||document.hidden){gRot=to;fitProjection(true);return}
+ const step=t=>{
+  if(++n===6&&t-t0>360&&ms>800){from=[...gRot];t0=t;ms=400} // a slow phone gets there sooner
+  const k=Math.min(1,Math.max(0,(t-t0)/ms)), e=1-Math.pow(1-k,3);
+  gRot=[0,1].map(i=>from[i]+(to[i]-from[i])*e); fitProjection(true);
+  if(k<1&&globeView)spinFrame=requestAnimationFrame(step);
+ };
+ spinFrame=requestAnimationFrame(step);
+}
+// As the world opens, the globe turns to the visitor's country, or to India.
+function openingSpin(iso){
+ if(!globeView)return; const to=facing(iso)||facing('IND');
+ if(!calm.matches){gRot=[to[0]+150,to[1]];fitProjection(true)}
+ spinTo(to,2400);
 }
 function fitProjection(spin){
  const box=$('#map'); const W=Math.max(280,Math.round(box.clientWidth||960));
@@ -383,20 +409,26 @@ function fitProjection(spin){
  g.select('.graticule').attr('d',path(india?d3.geoGraticule().extent([[55,-5],[110,45]]).step([5,5])():d3.geoGraticule10()));
  g.selectAll('.context path').attr('d',path);
  g.selectAll('path.country').attr('d',path);
+ // A new map's colours cross the world from west to east (style.css).
+ if(!spin)g.selectAll('path.country').style('--wash',d=>{const x=path.centroid(d)[0];return isFinite(x)?Math.round(380*Math.max(0,Math.min(1,x/W)))+'ms':'0ms'});
  placeUtDots();
  renderPoints();
 }
 function showMapHint(){
  const touch=matchMedia('(pointer:coarse)').matches, end=`${touch?'Tap':'Click'} a ${view.unit} for details, sparkline & rankings`;
- $('#mapHint').textContent=`💡 ${touch?(globeView?'Swipe sideways to turn the globe':'Pinch with two fingers to zoom'):`Ctrl/⌘ + scroll (or pinch) to zoom • Drag to ${globeView?'turn the globe':'pan'}`} • ${end}`;
+ $('#mapHint').textContent=`💡 ${touch?(globeView?'Swipe sideways to turn the globe, pinch to zoom':'Pinch with two fingers to zoom'):`Ctrl/⌘ + scroll (or pinch) to zoom • Drag to ${globeView?'turn the globe':'pan'}`} • ${end}`;
 }
-function setGlobe(on){globeView=on;showMapHint();const b=$('#globeBtn');if(b){b.textContent=globeView?'🗺️ Map':'🌐 Globe';b.classList.toggle('play',globeView)}
+function setGlobe(on){
+ cancelAnimationFrame(spinFrame); globeView=on; showMapHint(); $('#mapCtl').classList.toggle('globe',on);
+ $('#globeBtn').textContent=on?'🗺️ Flat map':'🌐 Globe'; $$('.turn').forEach(b=>{b.hidden=!on});
  if(!svg)return; try{svg.call(zoomBeh.transform,d3.zoomIdentity)}catch(e){} g.attr('transform',null);
- if(globeView){svg.on('.zoom',null);svg.on('wheel.globe',e=>{if(!(e.ctrlKey||e.metaKey)){flashZoomHint();return}e.preventDefault();globeK=Math.max(.7,Math.min(5,globeK*Math.pow(1.0015,-e.deltaY)));fitProjection(true)});svg.call(globeDrag);globeSwipe(true);svg.style('touch-action','pan-y')}
- else{svg.on('wheel.globe',null);svg.on('.drag',null);globeSwipe(false);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection();resetZoom();return}
- fitProjection(true);}
+ if(on){svg.on('.zoom',null);svg.on('wheel.globe',e=>{if(!(e.ctrlKey||e.metaKey)){flashZoomHint();return}e.preventDefault();zoomGlobe(globeK*Math.pow(1.0015,-e.deltaY))});svg.call(globeDrag);globeSwipe(true);svg.style('touch-action','pan-y');fitProjection()}
+ else{svg.on('wheel.globe',null);svg.on('.drag',null);globeSwipe(false);svg.call(zoomBeh);svg.style('touch-action','pan-x pan-y');fitProjection()}
+}
+// The far side, for a tap or the keyboard.
+$$('.turn').forEach(b=>b.onclick=()=>spinTo([gRot[0]+ +b.dataset.turn,gRot[1]],600));
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(svg&&g)fitProjection();renderCompare()},200)});
-function resetZoom(){if(globeView){gRot=[-30,-15];globeK=1;fitProjection(true);return}if(svg)svg.transition().duration(500).call(zoomBeh.transform,d3.zoomIdentity)}
+function resetZoom(){if(globeView){globeK=1;spinTo(facing(selected||'IND')||facing('IND'),700);return}if(svg)svg.transition().duration(500).call(zoomBeh.transform,d3.zoomIdentity)}
 // The map frame clips its contents, so near the right or bottom edge the tooltip
 // flips to the other side of the pointer, and never leaves the frame.
 function placeTip(e){
@@ -473,7 +505,7 @@ async function loadIndiaRecord(ds){
 // The year a timeline should show: the picked one if it has it, else its latest.
 const yearToShow=(mn,mx,latest=mx,step=1)=>picked==null||picked<mn||picked>mx||(picked-mn)%step?latest:picked;
 // The same when a refresh changes the range, but play goes on from where it is.
-const yearAfterRefresh=(mn,mx)=>playing?Math.min(Math.max(year,mn),mx):yearToShow(mn,mx);
+const yearAfterRefresh=(mn,mx)=>playing||race.on?Math.min(Math.max(year,mn),mx):yearToShow(mn,mx);
 async function revalidate(ds){
  if(revalidated.has(ds.id)||revalidating.has(ds.id))return;
  revalidated.add(ds.id);
@@ -563,7 +595,7 @@ function renderPoints(){
  const evs=(P().byYear[year])||[];
  const cullGlobe=d=>{if(!globeView)return false;try{return d3.geoDistance([d.lon,d.lat],[-gRot[0],-gRot[1]])>Math.PI/2-.02}catch(e){return true}};
  dotLayer.selectAll('circle').data(evs,d=>d.id).join(
-  enter=>enter.append('circle').attr('stroke','#0e2a22').attr('opacity',.88)
+  enter=>enter.append('circle').attr('stroke','#0d0f1c').attr('opacity',.88)
    .on('mousemove',showPointTip).on('mouseleave',()=>$('#tooltip').style.opacity=0))
   .attr('cx',d=>{try{return projRef([d.lon,d.lat])[0]}catch(e){return -9999}})
   .attr('cy',d=>{try{return projRef([d.lon,d.lat])[1]}catch(e){return -9999}})
@@ -575,7 +607,7 @@ function renderPoints(){
 }
 function showPointTip(e,d){$('#tooltip').innerHTML=cur.ptTip(d);placeTip(e)}
 function zoomToPoint(id){const ev=P().events.find(e=>e.id===id);if(!ev||!projRef||!svg)return;
- if(globeView){gRot=[-ev.lon,Math.max(-60,Math.min(60,-ev.lat))];globeK=3;fitProjection();}
+ if(globeView){cancelAnimationFrame(spinFrame);gRot=[-ev.lon,Math.max(-60,Math.min(60,-ev.lat))];globeK=3;fitProjection();}
  else{const p=projRef([ev.lon,ev.lat]);svg.transition().duration(750).call(zoomBeh.transform,d3.zoomIdentity.translate(mapW/2-3.5*p[0],mapH/2-3.5*p[1]).scale(3.5))}
  goExplore()}
 // Small trend line + first/last values, shared by the country and point panels.
@@ -590,11 +622,11 @@ function pointSpark(){
   +`<div class="kv"><span>${cur.ptCount} / year (first)</span><b>${s[0][1]}</b></div><div class="kv"><span>${cur.ptCount} / year (latest)</span><b>${s[s.length-1][1]}</b></div>`;
 }
 /* ---------- timeline visibility ---------- */
-function playLabel(text,icon,label){$('#playBtn').textContent=text;$('#playBtn2').textContent=icon;['#playBtn','#playBtn2'].forEach(b=>$(b).setAttribute('aria-label',label))}
-function stopPlay(){if(playing){clearInterval(playing);playing=null;playLabel('▶ Play timeline','▶','Play timeline');$('#timelineBar').classList.remove('playing');syncAddress()}}
+function playLabel(icon,label){const b=$('#playBtn');b.textContent=icon;b.setAttribute('aria-label',label)}
+function stopPlay(){if(playing){clearInterval(playing);playing=null;playLabel('▶','Play timeline');$('#timelineBar').classList.remove('playing');syncAddress()}}
 function setTimelineUI(){
  const bar=$('#timelineBar'),na=$('#timelineNA');
- bar.hidden=!hasTimeline; $('#playBtn').style.display=hasTimeline?'':'none';
+ bar.hidden=!hasTimeline;
  na.hidden=hasTimeline;
  if(!hasTimeline){
   const snap=cur.type==='curated'?cur.snapshot:cur.type==='in'?(k=>k?yl(k):'')(Object.keys(cache[cur.id]||{})[0]):'';
@@ -605,7 +637,7 @@ function setTimelineUI(){
 /* ---------- dataset loading ---------- */
 let loadSeq=0;
 async function loadDataset(ds){
- stopPlay(); cur=ds; const token=++loadSeq; // a later click supersedes this load
+ stopPlay(); stopRace(); cur=ds; const token=++loadSeq; // a later click supersedes this load
  $('#yearSlider').step=ds.step||1; // survey rounds: the slider only stops on years with data
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
@@ -648,13 +680,16 @@ async function loadDataset(ds){
  if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
  if(ok)revalidate(ds);
 }
-let rafQueued=false;
+let rafQueued=false, shownDs=null;
 function scheduleApplyYear(){if(rafQueued)return;rafQueued=true;requestAnimationFrame(()=>{rafQueued=false;applyYear(true)})}
 function applyYear(light){
  const c=cache[cur.id];
+ if(race.on&&!light)planRace(); // newer figures may have arrived
+ $('#map').classList.toggle('steady',!!light||!!playing||race.on||shownDs===cur.id); shownDs=cur.id;
  vals=cur.type==='points'?new Map():isSeries(cur)?(c?.[year]||c?.[String(year)]||new Map()):(c?.snap||new Map());
  buildScale();updateMap();renderPoints();renderRankings();
  if(!light)renderTable();
+ if(race.on)drawRace();else raceButton();
  if(selected&&names[selected])selectCountry(selected,names[selected]);
  else renderCompare();
  if(acted&&!light)syncAddress();
@@ -667,11 +702,11 @@ function buildScale(){
   // Categories get one swatch each — a gradient would blend unrelated colours.
   $('#legend').hidden=true;$('#legendLabels').classList.add('legend-swatches');
   $('#legendLabels').innerHTML=discreteLegend(cur).map(([k,label])=>`<span><i style="background:${cols[k]}"></i>${label}</span>`).join('');return}
- const sc=numberScale(cur,arr);
+ const sc=race.on?race.scale:numberScale(cur,arr); // one scale for a whole race, so growth shows as colour
  if(!sc){colorScale=()=>NODATA;$('#legend').style.background='none';$('#legendLabels').innerHTML='<span>No data for this view</span>';return}
  colorScale=v=>v==null?NODATA:sc.color(v);
  $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.0001,.1).map(t=>sc.color(sc.at(t))).join(',')})`;
- $('#legendLabels').innerHTML=sc.ticks.map(v=>`<span>${fmt(v)}</span>`).join('');
+ $('#legendLabels').innerHTML=legendTicks(sc,cur).map(t=>`<span>${t}</span>`).join('');
 }
 // Colours for a map of numbers: color(value), at(0…1) for the legend, and the legend's ticks.
 // Also run by scripts/app-config.mjs, so preview pictures match the map.
@@ -683,24 +718,36 @@ function numberScale(ds,arr){
  // Log scales with zeros use log(1+v), so 0 and 1 stay distinguishable.
  let tf=v=>v,inv=t=>t;
  if(ds.log){if(min<=0){tf=v=>Math.log1p(Math.max(0,v));inv=Math.expm1}else{tf=Math.log;inv=Math.exp}}
- let lo=tf(min),hi=tf(max);
- if(ds.diverging){const a=Math.max(Math.abs(min),Math.abs(max),1e-9);lo=-a;hi=a}
- // Compress the scale so the LOWEST country is still clearly visible against
- // the fixed ocean colour — otherwise pale low values (e.g. Australia on
- // density, Argentina on several indicators) visually vanish.
- const at=t=>inv(lo+(hi-lo)*t);
- return {at,color:v=>ds.color(.16+.84*Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo)))),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
+ // The ends of the scale leave out the most extreme places, which take the end colour and are
+ // covered by "or less" and "or more" in the legend (cut). Otherwise a handful of tiny countries
+ // would use up half the colours, and the rest of the world would look alike.
+ const s=arr.map(tf).sort(d3.ascending); let lo=s[0],hi=s.at(-1),cut=[false,false];
+ if(ds.diverging){const a=Math.max(d3.quantile(s,.97),-d3.quantile(s,.03),1e-9);lo=-a;hi=a;cut=[s[0]<lo,s.at(-1)>hi]}
+ else if(ds.log){const a=d3.quantile(s,.12),b=d3.quantile(s,.98);if(b>a){cut=[a>lo,b<hi];lo=a;hi=b}}
+ // The middle place gets the middle colour; the legend's middle figure moves with it.
+ let k=1; if(ds.log&&hi>lo){const m=(d3.median(s)-lo)/(hi-lo);if(m>0&&m<1)k=Math.max(.6,Math.min(2,Math.log(.5)/Math.log(m)))}
+ const at=t=>inv(lo+(hi-lo)*Math.pow(t,1/k)), paint=nightRamp(ds.color);
+ return {at,cut,color:v=>paint(Math.pow(Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo))),k)),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
 }
+// On the dark map more is brighter, like city lights, so colours that run from pale to deep are
+// turned round. The first few percent are skipped: they would melt into the sea.
+function nightRamp(color){
+ const l=t=>d3.lab(color(t)).l, turned=color!==LOW_HIGH&&l(0)>l(1);
+ return t=>{const u=.08+.92*t;return color(turned?1-Math.pow(u,1.4):u)};
+}
+const legendTicks=(sc,ds)=>sc.ticks.map((v,i,all)=>fmt(v,ds)+(i===0&&sc.cut[0]?' or less':i&&i===all.length-1&&sc.cut[1]?' or more':''));
 // [key, label] per category, in legend order.
 function discreteLegend(ds){return Object.keys(ds.discrete).map(Number).map(k=>[k,fmt(k,ds).replace(/^— /,'')])}
-const PT_BASE='#ece5d3';
+const PT_BASE='#2f3352';
 function updateMap(){
  if(!g)return;
  const marked=d=>d.id===selected||(d.id===compare&&cur.type!=='points'); // dot maps have no comparison
  g.selectAll('.country')
   .attr('fill',d=>{if(cur.type==='points')return PT_BASE;const v=vals.get(d.id);return v==null?NODATA:colorScale(v)})
-  .attr('stroke',d=>marked(d)?'#000':'#1a1a1a')
-  .attr('stroke-width',d=>marked(d)?2.2:.7);
+  .classed('sel',marked);
+ // Bring the picked places above their neighbours, but never above India, whose official outline stays on top.
+ let next=g.selectAll('path.country').filter(d=>d.id==='IND').node()||utLayer.node(); const top=next;
+ g.selectAll('path.country.sel').nodes().reverse().forEach(n=>{if(n===top)return;if(n.nextSibling!==next)next.parentNode.insertBefore(n,next);next=n});
 }
 function sortedVals(){return [...vals.entries()].filter(([,v])=>v!=null).map(([iso,v])=>({iso,name:names[iso]||iso,v})).sort((a,b)=>b.v-a.v)}
 function renderRankings(){if(cur.type==='points')return renderPointRankings();
@@ -829,7 +876,7 @@ let addressT;
 function syncAddress(){
  clearTimeout(addressT);
  addressT=setTimeout(()=>{ // browsers limit how often the address may change, and a drag changes the year fast
-  if(!acted||playing||mapLoading())return; // loading and Play both end in another call
+  if(!acted||playing||race.timer||mapLoading())return; // loading, Play and a race all end in another call
   history.replaceState(null,'',address()); document.title=mapTitle(cur); setCanonical();
  },300);
 }
@@ -870,7 +917,7 @@ function openCard(focus,scroll=true){
  const fits=map.height<=end-top, el=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), shape=el&&rect(el).width>0, r=shape?rect(el):map; // no width: behind the globe
  if(r.top>=top&&r.bottom<=end)return;
  const by=shape?(r.top+r.bottom)/2-(top+end)/2:map.top-top-Math.min(12,end-top-map.height);
- scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+ scrollBy({top:by,behavior:calm.matches?'instant':'smooth'});
 }
 function closeCard(){
  const had=$('#detailCard').contains(document.activeElement); cardOpen(false); clearTimeout(cardT); cardShut=true;
@@ -884,7 +931,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&$('
 // A visitor's own pick, from the map, the table or the search.
 function chooseCountry(iso,name,card=true){
  if(iso===compare)compare=selected; // picked the other one of the pair: they trade places
- chosen=iso;selectCountry(iso,name,true);touched();if(card)openCard(true);
+ chosen=iso;selectCountry(iso,name,true);touched();if(race.on)drawRace();else if(card)openCard(true);
 }
 /* ---------- compare two places ---------- */
 let compare=null; // the second place, beside `selected`
@@ -1086,20 +1133,95 @@ function runCompare(e){
 }
 $('#compareWith').addEventListener('change',runCompare);
 $('#compareWith').addEventListener('input',e=>{e.target.classList.remove('nomatch');if(nameComplete(e))runCompare(e)});
-$('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
+$('#yearSlider').addEventListener('input',e=>{stopPlay();if(race.timer)pauseRace();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
 function togglePlay(){
  if(playing){stopPlay();return}
  if(!hasTimeline||mapLoading())return; // still loading: the slider is the last map's
- const sl=$('#yearSlider');
+ stopRace(); const sl=$('#yearSlider');
  touched();showYear(picked=+sl.value>=+sl.max?+sl.min:+sl.value); // a pause keeps its year when the dataset changes
- playLabel('⏸ Pause','⏸','Pause timeline');$('#timelineBar').classList.add('playing');
+ playLabel('⏸','Pause timeline');$('#timelineBar').classList.add('playing');
  playing=setInterval(()=>{const sl=$('#yearSlider'),max=+sl.max;showYear(picked=Math.min(year+(+sl.step||1),max));if(year>=max){stopPlay();picked=null}},700);
 }
-$('#playBtn').onclick=togglePlay;$('#playBtn2').onclick=togglePlay;
-$('#latestBtn').onclick=()=>{stopPlay();touched();picked=null;showYear(+$('#yearSlider').max)};
-$('#globeBtn').onclick=()=>setGlobe(!globeView);
+$('#playBtn').onclick=togglePlay;
+$('#latestBtn').onclick=()=>{stopPlay();if(race.timer)pauseRace();touched();picked=null;showYear(+$('#yearSlider').max)};
+$('#globeBtn').onclick=()=>{
+ setGlobe(wantGlobe=!globeView); if(globeView&&selected)faceCountry(selected);
+ try{if(wantGlobe)localStorage.removeItem('mm-flat');else localStorage.setItem('mm-flat','1')}catch(e){}
+};
+/* ---------- the race ---------- */
+// The leading places as bars that overtake each other year by year, under a map that keeps one
+// colour scale throughout. The place in the spotlight always runs, whatever its rank.
+const race={on:false,timer:null,from:0,to:0,scale:null}, RACE_STEP=520, RACE_ROW=32;
+const racePlans=new WeakMap(); // a dataset's figures → its plan; a refresh replaces the figures
+// The first and last year of a fair race on this map, or null where there is none.
+function racePlan(){
+ const c=cache[cur.id]; if(!isSeries(cur)||!hasTimeline||cur.step||cur.diverging||!c)return null; // gains and losses don't race
+ if(racePlans.has(c))return racePlans.get(c);
+ const [min,,max]=deriveRange(cur), years=d3.range(min,max+1), n=years.map(y=>c[y]?.size||0), full=d3.max(n)*.5;
+ let i=n.length; while(i&&n[i-1]>=full)i--; const from=years[i]; let plan=null; // from here on, every year covers enough places
+ if(from!=null&&max-from>=7){
+  let gone=0; // leaders that drop out for lack of a figure
+  for(let y=from;y<max;y++)[...c[y]].sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([iso])=>{if(!c[y+1].has(iso))gone++});
+  if(gone<=2)plan={from,to:max};
+ }
+ racePlans.set(c,plan); return plan;
+}
+function planRace(){
+ const p=racePlan(); if(!p){stopRace();return false}
+ const c=cache[cur.id]; Object.assign(race,p,{scale:numberScale(cur,d3.range(p.from,p.to+1).flatMap(y=>[...c[y].values()]))}); return true;
+}
+function raceButton(){
+ $('.race').hidden=!race.on&&!racePlan(); $('#raceEnd').hidden=$('#raceBars').hidden=!race.on;
+ $('#raceBtn').textContent=!race.on?'🏁 Start the race':race.timer?'Pause the race':year>=race.to?'Race again':'Carry on';
+}
+function raceYear(y){year=y;$('#yearSlider').value=y;$('#yearLabel').textContent=yl(y);applyYear(true)}
+function runRace(){
+ picked=null; clearInterval(race.timer);
+ race.timer=setInterval(()=>{if(year<race.to)raceYear(Math.max(year+1,race.from));if(year>=race.to)pauseRace()},RACE_STEP);
+ raceButton();
+}
+function pauseRace(){
+ clearInterval(race.timer); race.timer=null; picked=year<race.to?year:null;
+ raceButton(); renderTable(); touched();
+}
+function startRace(){
+ if(mapLoading())return; stopPlay(); if(!planRace())return;
+ race.on=true; document.body.classList.add('racing'); $('#raceBars').replaceChildren(); if(narrow.matches)closeCard();
+ if(selected)faceCountry(selected);
+ raceYear(year>=race.to||year<race.from?race.from:year); runRace(); touched();
+ scrollBy({top:$('.mapwrap').getBoundingClientRect().top-$('.nav').offsetHeight-4,behavior:calm.matches?'instant':'smooth'});
+}
+function stopRace(){
+ if(!race.on)return; clearInterval(race.timer); Object.assign(race,{on:false,timer:null,scale:null});
+ document.body.classList.remove('racing'); raceButton();
+}
+$('#raceBtn').onclick=()=>{
+ if(!race.on)startRace(); else if(race.timer)pauseRace(); else{if(year>=race.to)raceYear(race.from);runRace();touched()}
+};
+$('#raceEnd').onclick=()=>{stopRace();picked=null;showYear(+$('#yearSlider').max);touched();$('#raceBtn').focus({preventScroll:true})};
+const RACE_NAMES={USA:'United States',COD:'DR Congo',TZA:'Tanzania',SRB:'Serbia',ARE:'UAE'}; // the long ones
+function drawRace(){
+ $('#bigYear').textContent=yl(year); raceButton();
+ const all=sortedVals(), n=narrow.matches?7:8, rows=all.slice(0,n).map((x,i)=>({...x,row:i,rank:i+1})), mine=all.findIndex(x=>x.iso===selected);
+ if(mine>=n)rows.push({...all[mine],row:n,rank:mine+1});
+ const box=$('#raceBars'), max=all[0]?.v||1, at=row=>`translateY(${row*RACE_ROW}px)`, wide=x=>Math.max(.4,100*x.v/max)+'%';
+ box.style.height=(n+1)*RACE_ROW+'px';
+ box.setAttribute('aria-label',`${cur.label}, ${yl(year)}: `+rows.map(x=>`${x.rank} ${x.name} ${fmt(x.v)}`).join(', '));
+ const old=new Map([...box.children].map(el=>[el.dataset.iso,el]));
+ for(const x of rows){
+  let el=old.get(x.iso); old.delete(x.iso);
+  if(!el){
+   el=document.createElement('div'); el.className='racer'; el.dataset.iso=x.iso;
+   el.innerHTML=`<i></i><b>${esc(RACE_NAMES[x.iso]||x.name)}</b><em></em><span></span>`;
+   el.style.cssText=`opacity:0;transform:${at(n+.6)}`; el.children[2].style.width=wide(x); box.append(el); el.getBoundingClientRect(); // so that it slides in from below
+  }
+  el.classList.toggle('me',x.iso===selected); el.children[0].textContent=x.rank; el.children[3].textContent=fmt(x.v);
+  el.style.opacity=1; el.style.transform=at(x.row); el.children[2].style.width=wide(x);
+ }
+ for(const el of old.values()){el.style.opacity=0;el.style.transform=at(n+.6);setTimeout(()=>{if(el.style.opacity==='0')el.remove()},500)}
+}
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
 // `at` comes from the address: the dataset, year and place to open on.
@@ -1108,8 +1230,7 @@ async function setView(id,at={}){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
  const token=++viewSeq; stopPlay(); view=v; selected=chosen=compare=null; picked=at.year??null; clicked=null; closeCard();
- if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
- $('#globeBtn').hidden=id!=='world';
+ stopRace(); cancelAnimationFrame(spinFrame); globeK=1; $('#mapCtl').hidden=id!=='world';
  $('#viewTitle').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
  $('#data .sec-head h2').textContent=v.table;
  const sb=$('#search'); sb.placeholder=v.search; sb.setAttribute('aria-label',v.search.replace(/^🔍\s*|….*$/g,'')); sb.value=''; sb.classList.remove('nomatch');
@@ -1135,7 +1256,7 @@ async function setView(id,at={}){
  if(token!==viewSeq)return;
  geo=gj; names=id==='world'?{...OFF_MAP}:{}; geo.features.forEach(f=>{names[f.id]=f.properties.name});
  $('#countryList').innerHTML=searchable().map(f=>f.properties.name).sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
- $('#map svg')?.remove(); svg=null; utLayer=null; drawMap();
+ $('#map svg')?.remove(); svg=null; utLayer=null; drawMap(); openingSpin(at.place);
  renderDatasetList();
  // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
  const pick=clicked||at.ds||(v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first));

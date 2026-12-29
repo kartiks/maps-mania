@@ -27,7 +27,7 @@ vm.createContext(ctx);
 vm.runInContext(read('data/curated-extra.js') + ';this.CURATED_EXTRA=CURATED_EXTRA;', ctx);
 vm.runInContext(read('data/points.js') + ';this.POINT_DATA=POINT_DATA;', ctx);
 vm.runInContext([
-  'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s;',
+  'const quakeColor=()=>0,quakeDate=()=>"",esc=s=>s,LOW_HIGH=()=>"#000";',
   slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const COUNTRY_ALIAS={', '};'), slice('const RELATED_PAIR={', '};'),
   slice('const AGG=new Set(', ');'),
   slice('const NFHS={', '}};'), slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),

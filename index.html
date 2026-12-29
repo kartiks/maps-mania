@@ -13,14 +13,15 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="World map coloured by population">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /page -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0d0f1c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
-<link id="themeLink" rel="stylesheet" href="/themes/theme-abyss.css">
-<noscript><style>#mapLoading,#dataStatus,.toolbar-btns,.timeline,.map-legend,.compare,.rankings,.detail,.datasets>:not(.source-note),.view-switch,#mapHint{display:none!important}.no-map{padding:20px;color:#fff}</style></noscript>
+<link id="themeLink" rel="stylesheet" href="/themes/theme-night.css">
+<noscript><style>#mapLoading,#mapCtl,.race,#dataStatus,.toolbar-btns,.timeline,.map-legend,.compare,.rankings,.detail,.datasets>:not(.source-note),.view-switch,#mapHint{display:none!important}.no-map{padding:20px;color:#fff}</style></noscript>
 <script src="/vendor/d3-7.9.0.min.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head><body>
-<header class="nav"><a class="logo" href="/">🌍 MAPS<span>MANIA</span></a><nav><a href="#explore">Explore</a><a href="#data">All Data</a><a href="#sources">Sources</a></nav><a class="navcta" href="#explore">Start Exploring →</a></header>
+<header class="nav"><a class="logo" href="/">🌍 MAPS<span>MANIA</span></a><nav><a href="#explore">Explore</a><a href="#data">All Data</a><a href="#sources">Sources</a></nav></header>
 
 <main id="explore" class="explorer">
  <div class="sec-head"><div class="view-switch" id="viewSwitch" role="group" aria-label="Map view"><button type="button" data-view="world" class="active" aria-pressed="true">🌍 World</button><button type="button" data-view="india" aria-pressed="false">🇮🇳 India <small>states &amp; UTs</small></button></div><h1 id="viewTitle">World Explorer</h1><p>Pick a dataset → read the colours → drag time → click any country for its full story.</p></div>
@@ -28,12 +29,15 @@
   <div class="layout">
    <aside class="panel datasets"><div class="panel-h">DATASETS <span id="dsCount"></span></div><input id="dsSearch" placeholder="🔍 Filter datasets…" aria-label="Filter datasets"><div id="datasetList"></div><p id="sourceNote" class="source-note"></p></aside>
    <section class="mapwrap">
-    <div id="searchSlot"></div>
-    <div class="map-toolbar"><div><h2 id="mapTitle">Population</h2><p id="mapSub"></p><p id="dataStatus" class="data-status" role="status" aria-live="polite">Loading saved record…</p></div><div class="toolbar-btns"><button id="globeBtn" title="Toggle globe view" aria-label="Toggle globe view">🌐 Globe</button><button id="playBtn" class="play" aria-label="Play timeline">▶ Play timeline</button><button onclick="resetZoom()" aria-label="Reset map view">Reset view</button><button class="share-btn" title="Share a link to this map, year and country">🔗 Share</button></div></div>
-    <div id="map"><noscript><p class="no-map">The interactive map needs JavaScript. <a href="/map/">Every map</a> also has a page with its figures in a table.</p></noscript><div id="tooltip"></div><div id="zoomHint" class="zoom-hint" aria-hidden="true">Hold Ctrl (⌘ on Mac) and scroll to zoom</div><div id="mapLoading" class="loading">Loading saved data record…</div></div>
+    <div class="map-toolbar"><div><h2 id="mapTitle">Population</h2><p id="mapSub"></p><p id="dataStatus" class="data-status" role="status" aria-live="polite">Loading saved record…</p></div></div>
+    <div id="map"><noscript><p class="no-map">The interactive map needs JavaScript. <a href="/map/">Every map</a> also has a page with its figures in a table.</p></noscript><div id="tooltip"></div><div id="zoomHint" class="zoom-hint" aria-hidden="true">Hold Ctrl (⌘ on Mac) and scroll to zoom</div><div id="bigYear" aria-hidden="true"></div><div id="mapLoading" class="loading">Loading saved data record…</div></div>
+    <div id="mapCtl" role="group" aria-label="Globe"><button class="turn" data-turn="60" aria-label="Turn the globe west">◀</button><button class="turn" data-turn="-60" aria-label="Turn the globe east">▶</button><button id="globeBtn">🗺️ Flat map</button></div>
     <div class="map-legend"><div class="map-legend-bar"><div id="legend"></div><div id="legendLabels" class="legend-labels"></div></div><div class="map-legend-meta"><span><span class="nodata-chip"></span>No data</span><span>🌊 Ocean: fixed colour</span></div></div>
-    <div class="timeline" id="timelineBar"><button id="playBtn2" aria-label="Play timeline">▶</button><span id="yearLabel" class="year">2024</span><input type="range" id="yearSlider" min="2000" max="2024" value="2024" step="1" aria-label="Year"><button id="latestBtn" title="Jump to latest year" aria-label="Jump to latest year">⏭</button><span class="range-label" id="rangeLabel">1960 — 2024</span></div>
+    <div class="race"><button id="raceBtn">Start the race</button><button id="raceEnd" hidden>Close the race</button><div id="raceBars" role="img" hidden></div></div>
+    <div class="timeline" id="timelineBar"><button id="playBtn" aria-label="Play timeline">▶</button><span id="yearLabel" class="year">2024</span><input type="range" id="yearSlider" min="2000" max="2024" value="2024" step="1" aria-label="Year"><button id="latestBtn" title="Jump to latest year" aria-label="Jump to latest year">⏭</button><span class="range-label" id="rangeLabel">1960 — 2024</span></div>
    <div class="timeline-na" id="timelineNA" hidden>🕰️ <b>Timeline unavailable</b> for this dataset — it is a single snapshot<span id="timelineNAYear"></span>, so there is no year slider. <span id="timelineNASource"></span></div>
+   <div class="toolbar-btns"><button onclick="resetZoom()" aria-label="Reset map view">Reset view</button><button class="share-btn" title="Share a link to this map, year and country">🔗 Share</button></div>
+   <div id="searchSlot"></div>
    <p class="hint" id="mapHint">💡 Ctrl/⌘ + scroll (or pinch) to zoom • Drag to pan • Click a country for details, sparkline &amp; rankings</p>
    <section class="compare" id="compare" aria-labelledby="compareTitle"><h4 id="compareTitle">⚖️ Compare two countries</h4>
     <div class="compare-pick"><b id="compareFirst"></b><span id="comparePick"> and <input id="compareWith" list="countryList" autocomplete="off" aria-label="Compare with"><button id="compareClear" aria-label="Stop comparing" hidden>✕</button></span></div>
