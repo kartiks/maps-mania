@@ -3,7 +3,7 @@
 const q=new URLSearchParams(location.search),out=document.getElementById('out'),box=document.getElementById('f'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),log=[],say=t=>{log.push(t);out.textContent=log.join('\n')};
 addEventListener('unhandledrejection',e=>say('REJ '+e.reason));
 async function frame(s,u){const [w,h]=s.split('x').map(Number),f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src=u;box.append(f);await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>say('PAGE ERROR '+u+' '+e.message+' '+e.lineno));const d=()=>f.contentDocument;for(let i=0;d().querySelector('#map')&&i<150&&!(d().querySelector('#map svg')&&d().querySelector('#tableBody')?.children.length&&d().querySelector('#mapLoading').style.display==='none');i++)await sleep(100);await sleep(300);return f}
-(async()=>{const us=(q.get('u')||'/').split(','),ss=(q.get('s')||'390x844').split(',');
+(async()=>{await sleep(2500);const us=(q.get('u')||'/').split(','),ss=(q.get('s')||'390x844').split(',');
  await Promise.all(us.map(async(u,k)=>{const f=await frame(ss[k%ss.length],u);if(q.get('js')){try{const r=await f.contentWindow.eval(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));${q.get('js')}})()`);if(r!==undefined)say(u+': '+(typeof r==='string'?r:JSON.stringify(r)))}catch(e){say('ERR '+u+' '+e)}}}));
  say('done');
 })().catch(e=>say('ERR '+e.stack));

@@ -38,7 +38,7 @@
 .lab #map{background:none;border:0;border-radius:0;overflow:hidden}
 .lab .ocean{fill:var(--sea)}.lab .graticule{stroke:var(--grat)}.lab .context path{fill:var(--land);stroke:var(--edge);stroke-opacity:.4}
 .lab .country{stroke:var(--edge);stroke-width:.6}
-.lab .country.sel{stroke:var(--sel);stroke-width:2.4;stroke-linejoin:round}
+.lab .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .lab .country:hover{stroke:var(--sel);stroke-width:1.6}
 .lab #map.pts .country{fill:var(--land)}
 .lab #nodata-pattern rect{fill:var(--nd1)}.lab #nodata-pattern line{stroke:var(--nd2)}
@@ -48,7 +48,7 @@
 .lab .map-legend{border:0}.lab .legend-labels{color:var(--ink);font-variant-numeric:tabular-nums}
 .lab .timeline{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:var(--rb)}.lab .timeline.playing{box-shadow:inset 0 0 0 2px var(--accent)}
 .lab .year{color:var(--ink);font-variant-numeric:tabular-nums}.lab .timeline input[type=range]{accent-color:var(--accent)}
-.lab .timeline-na,.lab .honest{background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:var(--rb)}
+.lab .timeline-na,.lab .honest{background:var(--field);border:1px solid var(--line);color:var(--ink)}.lab :is(.timeline,.timeline-na,.honest,#tooltip,#labFact){border-radius:min(var(--r),14px)!important}
 .lab .rank-col h4,.lab .compare h4{color:var(--ink);font-family:var(--head);font-size:17px}
 .lab .rank-col ol{font-size:14px}.lab .rank-col b{color:var(--ink)}
 .lab .detail .big{color:var(--big);font-family:var(--head);font-size:44px;line-height:1.05;font-weight:var(--hw)}
@@ -65,7 +65,7 @@
 .lab[data-look=chart] .nav{border-bottom:3px double #132a3c}
 .lab .coast{fill:none;stroke-linejoin:round;pointer-events:none}.lab .coast.a{stroke:var(--ring1);stroke-width:15}.lab .coast.b{stroke:var(--ring2);stroke-width:7}
 /* Night globe: a few fixed stars, and a rim of air around the Earth */
-.lab[data-look=night] body{background:radial-gradient(1.5px 1.5px at 12% 18%,#fff9,#0000),radial-gradient(1px 1px at 78% 9%,#fffc,#0000),radial-gradient(1.5px 1.5px at 64% 31%,#ffd9c999,#0000),radial-gradient(1px 1px at 33% 47%,#fff9,#0000),radial-gradient(1px 1px at 91% 58%,#fffb,#0000),radial-gradient(1.5px 1.5px at 22% 77%,#cdd2ff99,#0000),radial-gradient(1px 1px at 55% 88%,#fffa,#0000),var(--bg);background-size:420px 420px}
+.lab[data-look=night] body{background:radial-gradient(2px 2px at 12% 18%,#fffc,#0000),radial-gradient(1px 1px at 78% 9%,#fffc,#0000),radial-gradient(1.5px 1.5px at 64% 31%,#ffd9c999,#0000),radial-gradient(1px 1px at 33% 47%,#fff9,#0000),radial-gradient(1px 1px at 91% 58%,#fffb,#0000),radial-gradient(1.5px 1.5px at 22% 77%,#cdd2ff99,#0000),radial-gradient(1px 1px at 55% 88%,#fffa,#0000),var(--bg);background-size:420px 420px}
 .lab[data-look=night] .mapwrap{background:none;border-color:transparent;padding:0 6px}
 .lab[data-look=night] .ocean{stroke:#8790ff;stroke-opacity:.38;stroke-width:5}
 /* Game board: buttons you can press */
@@ -125,7 +125,7 @@
  .lab .datasets .source-note{display:none}.lab .datasets .badge{display:none}.lab .layout{gap:10px}
  .lab .mapwrap{padding:12px}.lab[data-look=night] .mapwrap{padding:0}.lab #mapTitle{font-size:27px}.lab .data-status{display:none}.lab .map-toolbar p{font-size:14px}
  .lab[data-look=chart] #map{border-width:5px}.lab .toolbar-btns button{min-height:44px;font-size:14px}.lab #search{font-size:16px;min-height:44px}
- .lab .timeline{margin-top:0}.labGo button{font-size:14px}.rr{grid-template-columns:18px minmax(0,36%) minmax(0,1fr) 62px;font-size:13px}
+ .lab .timeline{margin-top:0}.lab .timeline #latestBtn{order:3}.lab #datasetList{scroll-padding-left:12px}.labGo button{font-size:14px}.rr{grid-template-columns:18px minmax(0,36%) minmax(0,1fr) 62px;font-size:13px}
 }
 
 /* The preview's own bar and review sheet */

@@ -45,8 +45,10 @@ numberScale=function(ds,arr){
  if(ds.diverging){const a=Math.max(d3.quantile(s,.97),-d3.quantile(s,.03),1e-9);lo=-a;hi=a;cut=[s[0]<lo,s.at(-1)>hi]}
  else if(ds.log){ // a handful of tiny places no longer use up half the colours
   const a=d3.quantile(s,.12),b=d3.quantile(s,.98); if(b>a){cut=[a>lo,b<hi];lo=a;hi=b}}
- const at=t=>inv(lo+(hi-lo)*t), f=quiz.on?d3.interpolateRgbBasis(L().ramp):ramp(ds.color);
- return {at,cut,color:v=>f(Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo)))),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
+ // The middle place gets the middle colour, so a map isn't nearly all one shade. The legend's middle figure moves with it.
+ let k=1; if(ds.log&&hi>lo){const m=(d3.median(s)-lo)/(hi-lo); if(m>0&&m<1)k=Math.max(.6,Math.min(2,Math.log(.5)/Math.log(m)))}
+ const at=t=>inv(lo+(hi-lo)*Math.pow(t,1/k)), f=quiz.on?d3.interpolateRgbBasis(L().ramp):ramp(ds.color);
+ return {at,cut,color:v=>f(Math.pow(Math.max(0,Math.min(1,hi===lo?.5:(tf(v)-lo)/(hi-lo))),k)),ticks:hi===lo?[min]:[at(0),at(.5),at(1)]};
 };
 const NON_MEMBER={chart:'#e3cc8d',play:'#dcc488'}; // the site's pale blue for "not a member" is too close to a pale sea
 const build0=buildScale;
@@ -235,5 +237,5 @@ if(window.LAB_STATIC){ // the private copy: no address changes, no live checks, 
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(a){a.href=SITE+a.getAttribute('href');a.target='_blank';a.rel='noopener'}},true);
 }
 setLook(LOOKS[location.hash.slice(1)]?location.hash.slice(1):new URLSearchParams(location.search).get('look')||'night');
-window.LAB={setLook,race,quiz,startRace,startQuiz,LOOKS};
+window.LAB={setLook,race,quiz,startQuiz,async tryRace(){if(view.id!=='world')return startRace();if(!racePlan()||cur.id!=='population'){const p=DATASETS[0];clicked=p;await loadDataset(p)}if(selected!=='IND')selectCountry('IND',names.IND);startRace()}};
 }
