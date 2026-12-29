@@ -154,8 +154,8 @@ only re-checks the source in the background for newer data.
   dissolve (see `scripts/build-india-world.py`). It also fixes Bermuda in the
   base file, whose reversed ring made D3 paint the whole sphere — i.e. the
   "ocean" — in Bermuda's data colour. The app draws the ocean separately in
-  one fixed colour that no dataset can change (`#bfe0ee` in the base styles,
-  `#0a2f52` in the Deep Ocean Glass theme).
+  one fixed colour that no dataset can change (`--sea` in
+  `themes/theme-night.css`).
 
 ## `india/` — India view: 36 states and union territories
 Built by `scripts/build-india.py`, which downloads every source itself, checks

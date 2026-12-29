@@ -1,0 +1,65 @@
+/* NIGHT GLOBE: the Earth from space. Loaded after style.css, which holds the layout.
+   The colours are the tokens here. Data colours live in app.js (numberScale). */
+:root{
+ --bg:#0d0f1c;--panel:#171a2d;--field:#20243c;--line:#343858;--control:#7479a8; /* control: the edge of anything to press or type in */
+ --ink:#f3f1fa;--mute:#b5b2cf;--accent:#ffa58a;--on-accent:#2b110c;--link:#ffb9a3;
+ --sea:#0f1226;--nodata:#2b2e45;--nodata-line:#454965;--context:#272a42;
+ --head:"Red Hat Display",system-ui,sans-serif;--body:"Red Hat Text",system-ui,sans-serif;
+ --round:16px;--inner:14px;color-scheme:dark}
+/* a few fixed stars */
+:root body{color:var(--ink);font-family:var(--body);background:radial-gradient(2px 2px at 12% 18%,#fffc,#0000),radial-gradient(1px 1px at 78% 9%,#fffc,#0000),radial-gradient(1.5px 1.5px at 64% 31%,#ffd9c999,#0000),radial-gradient(1px 1px at 33% 47%,#fff9,#0000),radial-gradient(1px 1px at 91% 58%,#fffb,#0000),radial-gradient(1.5px 1.5px at 22% 77%,#cdd2ff99,#0000),radial-gradient(1px 1px at 55% 88%,#fffa,#0000),var(--bg);background-size:420px 420px}
+:root button,:root input{font-family:inherit}
+:root ::selection{background:var(--accent);color:var(--on-accent)}
+:root :focus-visible,:root .view-switch button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:root :is(tr[tabindex],.pill,.ds-item):focus-visible{outline-offset:-3px}
+:root ::placeholder{color:var(--mute);opacity:1}
+/* type */
+:root #mapTitle,:root #bigYear,:root :is(.logo,.sec-head h1,.sec-head h2,.detail h3,.detail .big,.year,.rank-col h4,.compare h4,.place-table caption){font-family:var(--head);font-weight:800;color:var(--ink);letter-spacing:-.015em}
+:root .logo span{color:inherit}
+:root :is(.sec-head p,.map-toolbar p,.src span,.detail .intro,.rank-col p,.rank-col ol,.map-legend-meta,.hint,.source-note,.ds-item small,.range-label,.panel-h){color:var(--mute);opacity:1}
+:root .data-status{color:var(--mute)!important}
+:root :is(.rank-col b,.src b,.legend-labels){color:var(--ink)}
+:root .detail .big{color:var(--link)}
+:root :is(.place,.no-map) a{color:var(--link)}
+/* surfaces */
+:root .nav{background:var(--bg);color:var(--ink)}
+:root :is(.panel,.tablewrap,.src,.rank-col,.compare){background:var(--panel);border:1px solid var(--line);border-radius:var(--round)}
+:root .mapwrap{background:none;border-color:transparent}
+:root :is(.timeline,.timeline-na,.honest){background:var(--field);border:1px solid var(--line);color:var(--ink);border-radius:var(--inner)}
+:root .timeline.playing{box-shadow:inset 0 0 0 2px var(--accent)}
+:root .timeline input[type=range]{accent-color:var(--accent)}
+:root .loading{background:rgba(13,15,28,.75);color:var(--ink)}
+:root :is(#tooltip,.zoom-hint){background:var(--ink);color:var(--bg);border-radius:var(--inner)}
+:root :is(.kv,.map-legend,table td){border-color:var(--line)}
+:root table th{background:var(--field);color:var(--mute);box-shadow:0 1px 0 var(--line)}
+:root .place-table tbody th{background:none;color:var(--ink);box-shadow:none;border-color:var(--line)}
+:root tr:is([data-iso],[data-qid]):hover{background:var(--field)}
+:root footer{background:var(--bg);border-top:1px solid var(--line);color:var(--mute)}:root footer :is(a,b){color:var(--ink)}
+/* controls */
+:root #mapCtl button,:root #raceEnd,:root :is(.pill,.toolbar-btns button,.timeline button,.card-bar button){background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:99px}
+:root :is(#search,#dsSearch,#compareWith){background:var(--field);border:1.5px solid var(--control);color:var(--ink);border-radius:99px;padding-inline:14px}
+:root .view-switch{background:var(--panel);border:1.5px solid var(--line)}:root .view-switch button{color:var(--ink)}
+:root :is(.pill,.view-switch button).active{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+:root #raceBtn{background:var(--accent);color:var(--on-accent);border:0;border-radius:99px}
+:root .ds-item{background:none;border-color:transparent;color:var(--ink);border-radius:var(--inner)}:root .ds-item:hover{background:var(--field)}
+:root .badge,:root .badge.cur{background:none;color:var(--mute);padding:0;font-size:10.5px;font-weight:600;letter-spacing:0}
+:root .spot-links :is(a,button){border-color:var(--control);color:var(--link)}
+/* the map */
+:root #map{background:none;border:0;border-radius:0}
+:root .ocean{fill:var(--sea);stroke:#8790ff;stroke-opacity:.38;stroke-width:5}:root .ocean.frame{stroke:none} /* a rim of air, but none round the India map's frame */
+:root .graticule{stroke:rgba(160,165,220,.17)}
+:root .context path{fill:var(--context);stroke:var(--bg);stroke-opacity:.4}
+:root .country{stroke:var(--bg);stroke-width:.6}
+:root .country:not(.sel):hover{stroke:#fff;stroke-width:1.6}
+:root .country.sel{stroke:#fff;stroke-width:2.4;stroke-linejoin:round}:root .ut-dot.sel{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}:root .casing{stroke:var(--bg);stroke-width:7}
+:root .nodata-chip{background:repeating-linear-gradient(45deg,var(--nodata-line),var(--nodata-line) 2px,var(--nodata) 2px,var(--nodata) 4px)}
+/* charts */
+:root svg.spark path{stroke:var(--accent)}
+:root #compareBody svg text{fill:var(--mute)}:root #compareBody .grid{stroke:var(--line)}:root #compareBody .cross{stroke:var(--mute)}
+:root .racer i{color:var(--mute)}:root .racer em{background:var(--mute)}:root .racer.me em{background:var(--accent)}:root .racer.me b{color:var(--link)}
+@media(max-width:1050px){
+ :root #detailCard{background:var(--panel);border-color:var(--control);border-radius:var(--round) var(--round) 0 0}
+ :root .datasets{background:none;border:0;border-radius:0}
+ :root .ds-item{background:var(--panel);border-color:var(--line)}
+}
+:root .ds-item.active{background:var(--field);border-color:var(--accent)}

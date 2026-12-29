@@ -1,6 +1,6 @@
 *{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:66px}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14201c;background:#f6f3ec}
 a{color:inherit}.nav{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:#0e2a22;color:#fff}
-.logo{font-family:Fraunces,serif;font-weight:900;font-size:22px;text-decoration:none}.logo span{color:#ffc53d}.nav nav{display:flex;gap:22px}.nav nav a{text-decoration:none;font-weight:600;font-size:14px;opacity:.9}.navcta{background:#ffc53d;color:#111!important;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800;font-size:14px}
+.logo{font-family:Fraunces,serif;font-weight:900;font-size:22px;text-decoration:none}.logo span{color:#ffc53d}.nav nav{display:flex;gap:22px}.nav nav a{text-decoration:none;font-weight:600;font-size:14px;opacity:.9}
 .section,.explorer{max-width:1440px;margin:auto;padding:42px 28px}.section.alt,.explorer{background:transparent}.sec-head h2{font-family:Fraunces,serif;font-size:36px;margin:0 0 6px}.sec-head p{color:#5a6d66;margin:0 0 20px}
 .cat-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.pill{border:2px solid #d8d2c2;background:#fff;padding:8px 14px;border-radius:999px;font-weight:700;cursor:pointer}.pill.active{background:#0e2a22;color:#fff;border-color:#0e2a22}
 .layout{display:grid;grid-template-columns:232px minmax(0,1fr) 288px;gap:14px;align-items:start}.layout>*{min-width:0}.panel{background:#fff;border:1px solid #e6e0d2;border-radius:18px;padding:14px}.panel-h{font-size:11px;letter-spacing:.1em;font-weight:900;color:#0e7a5f;margin-bottom:10px}
@@ -9,7 +9,7 @@ a{color:inherit}.nav{position:sticky;top:0;z-index:50;display:flex;justify-conte
 .ds-item{display:flex;gap:8px;width:100%;text-align:left;background:#fbfaf6;border:1.5px solid #eee8d8;padding:7px 9px;border-radius:10px;cursor:pointer;font-family:inherit;align-items:center;line-height:1.25}.ds-item.active{border-color:#0e2a22;background:#eaf4ef}.ds-item .ic{font-size:16px;flex:none}.ds-item b{font-size:12.5px;display:inline;font-weight:700}.ds-item small{display:none;color:#7a8a83;font-size:11px;line-height:1.4;margin-top:4px}.ds-item.active small{display:block}.ds-item.active b{display:block}.badge{font-size:8.5px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:99px;background:#f0ebe0;color:#7a8a83;white-space:nowrap}.badge.cur{background:#e4ecf7;color:#5b7290}
 .source-note{font-size:11px;color:#7a8a83;line-height:1.5;margin:10px 2px 0}
 #legend{height:12px;border-radius:99px}.legend-labels{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-top:6px}
-.mapwrap{background:#fff;border:1px solid #e6e0d2;border-radius:18px;padding:18px}.map-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.map-toolbar>div{min-width:0}#mapTitle{font-family:Fraunces,serif;font-size:26px;margin:0}.map-toolbar p{margin:4px 0;color:#6b7d76;font-size:13px}.toolbar-btns{display:flex;gap:8px;flex:none;flex-wrap:wrap;max-width:100%}.toolbar-btns button,.timeline button{border:2px solid #0e2a22;background:#fff;padding:8px 13px;border-radius:999px;font-weight:800;cursor:pointer;white-space:nowrap}.play{background:#ffc53d!important}
+.mapwrap{background:#fff;border:1px solid #e6e0d2;border-radius:18px;padding:18px}.map-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.map-toolbar>div{min-width:0}#mapTitle{font-family:Fraunces,serif;font-size:26px;margin:0}.map-toolbar p{margin:4px 0;color:#6b7d76;font-size:13px}.toolbar-btns{display:flex;gap:8px;flex:none;flex-wrap:wrap;max-width:100%}.toolbar-btns button,.timeline button{border:2px solid #0e2a22;background:#fff;padding:8px 13px;border-radius:999px;font-weight:800;cursor:pointer;white-space:nowrap}
 #map{position:relative;background:#0e2a22;border:2px solid #0e2a22;border-radius:14px 14px 0 0;overflow:hidden;min-height:440px}#map svg{width:100%;display:block}.ocean{fill:#bfe0ee;pointer-events:none}.graticule{fill:none;stroke:rgba(255,255,255,.45);stroke-width:.4;pointer-events:none}.country{stroke:#1a1a1a;stroke-width:.7;cursor:pointer}.country:hover{stroke:#000;stroke-width:1.4}.data-status{font-size:11px!important;color:#8a9a93!important;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}.map-legend{padding:10px 4px 12px;border-bottom:1px solid #eee8d8}.map-legend-bar #legend{height:14px;border-radius:99px}.map-legend-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#3d4f48;margin-top:6px}.timeline-na{margin-top:0;background:#fff7d6;border:1.5px solid #ffc53d;border-top:none;color:#5b4a00;padding:13px 15px;border-radius:0 0 12px 12px;font-size:13.5px;line-height:1.55}.nodata-chip{display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(45deg,#cfd4d1,#cfd4d1 2px,#eef0ee 2px,#eef0ee 4px);vertical-align:-1px;margin-right:5px}
 #tooltip{position:absolute;pointer-events:none;background:#0e2a22;color:#fff;padding:9px 11px;border-radius:10px;font-size:12.5px;opacity:0;z-index:5;max-width:240px;line-height:1.45}.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0e7a5f;background:rgba(255,255,255,.75);z-index:4}
 .timeline{display:flex;align-items:center;gap:12px;margin-top:0;background:#0e2a22;color:#fff;padding:12px 14px;border-radius:0 0 12px 12px}.timeline.playing{box-shadow:inset 0 0 0 2px #ffc53d}.timeline input[type=range]{flex:1;accent-color:#ffc53d;height:28px;cursor:pointer}.timeline button#latestBtn{padding:8px 11px}.year{font-family:Fraunces,serif;font-size:24px;min-width:64px;color:#ffc53d}.range-label{font-size:11px;opacity:.7}.hint{font-size:12px;color:#8a9a93}
@@ -26,7 +26,7 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 #search.nomatch{border-color:#e76f51!important}
 .zoom-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(2,13,24,.85);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:6}.zoom-hint.show{opacity:1}
 /* phones: compact header, datasets as a horizontal strip so the map is near the top */
-@media(max-width:600px){html{scroll-padding-top:46px}.nav{padding:10px 14px}.navcta{display:none}.logo{white-space:nowrap;font-size:19px}.section,.explorer{padding:24px 14px}.sec-head h2{font-size:28px}#datasetList{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px;scroll-snap-type:x proximity}#datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;scroll-snap-align:start}#datasetList .ds-item small{display:none}}
+@media(max-width:600px){html{scroll-padding-top:46px}.nav{padding:10px 14px}.logo{white-space:nowrap;font-size:19px}.section,.explorer{padding:24px 14px}.sec-head h2{font-size:28px}#datasetList{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px;scroll-snap-type:x proximity}#datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;scroll-snap-align:start}#datasetList .ds-item small{display:none}}
 #map:has(svg){min-height:0} /* the SVG sets the height once drawn */
 /* World / India switch */
 .view-switch{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#e9e4d6;margin-bottom:12px}
@@ -69,3 +69,50 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 @media(max-width:600px){.sec-head h1{font-size:28px}.place-table th:first-child{width:46%}.place-table th:last-child{width:74px}.place-table td,.place-table tbody th,.place-table thead th{padding:10px 8px}}
 .map-list{columns:3 280px;padding:0;margin:0 0 30px;list-style:none}.map-list li{break-inside:avoid;margin:0 0 14px;line-height:1.45}.map-list a{font-weight:700}.map-list span{display:block;font-size:13px;opacity:.8}#map noscript img{width:100%;height:100%;object-fit:contain}
 .place .sec-head h2{font-size:26px;margin-top:26px}
+
+/* ---------- the map comes first ---------- */
+.explorer{padding-top:18px}.section{padding-top:36px}.nav{padding:10px 28px}
+.explorer>.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin-bottom:12px}
+.explorer>.sec-head p{flex-basis:100%;order:3;margin:0;font-size:15px}.explorer>.sec-head .view-switch{order:2;margin:0}#viewTitle{font-size:30px;margin:0;line-height:1.1}
+.mapwrap{padding:0 6px}.map-toolbar{margin-bottom:8px}#mapTitle{font-size:32px;line-height:1.1}.panel-h{font-size:12px;letter-spacing:.02em;font-weight:700}
+.pill,.view-switch button,#search,#dsSearch,#compareWith,.spot-links :is(a,button){min-height:40px}.spot-links a{display:inline-flex;align-items:center}
+.toolbar-btns{margin-top:10px}:is(.toolbar-btns,.timeline,#mapCtl,.card-bar) button{min-height:44px;min-width:44px;font-weight:700}
+.year{font-variant-numeric:tabular-nums}.detail .big{font-size:44px;line-height:1.05}.rank-col h4,.compare h4{font-size:17px}.rank-col ol{font-size:14px}.map-legend{border:0}.legend-labels{font-variant-numeric:tabular-nums}
+.timeline-na{border-radius:12px;margin-top:0}
+/* Turn the globe, or open the flat map. The corners under a globe are empty, so the buttons sit there. */
+#mapCtl{display:flex;gap:8px;position:relative;z-index:3;margin-top:4px;pointer-events:none}#mapCtl.globe{margin-top:-44px}.turn{font-size:24px!important;line-height:1}#compareClear{min-width:44px;min-height:44px}#mapCtl button{pointer-events:auto;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;font-size:14px}#globeBtn{margin-left:auto}
+.racing #mapCtl{display:none}
+/* A new map's colours cross the world from west to east; a new year's change all at once. */
+.casing{fill:none;stroke-linejoin:round;pointer-events:none}.casing,.country.sel{vector-effect:non-scaling-stroke}
+#map .country{transition:fill .5s ease var(--wash,0ms)}#map.steady .country{transition:fill .5s linear}
+/* ---------- the race ---------- */
+.race{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.race button{flex:1;min-height:48px;padding:6px 14px;font-weight:800;font-size:15px;line-height:1.15;cursor:pointer}
+#bigYear{display:none;position:absolute;right:10px;bottom:6px;font-size:clamp(40px,11vw,92px);line-height:1;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #0d0f1c,0 0 2px #0d0f1c}.racing #bigYear{display:block}
+#raceBars{position:relative;flex-basis:100%}
+.racer{position:absolute;left:0;right:0;top:0;height:28px;display:grid;grid-template-columns:22px minmax(0,34%) minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:14px;transition:transform .5s cubic-bezier(.3,0,.3,1),opacity .4s}
+.racer i,.racer span{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.racer span{font-weight:700}.racer b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.racer em{height:18px;border-radius:0 4px 4px 0;transition:width .5s linear}
+.racing .map-legend-meta,.racing .rank-col:not(.insight){display:none}.racing .rankings{grid-template-columns:1fr}
+.racing #map{min-height:0}.racing #map svg{max-height:max(150px,calc(100vh - 500px))} /* so that the bars are on the same screen */
+/* phones and tablets: the lists of maps are slim strips, and the map starts on the first screen */
+@media(max-width:1050px){
+ .nav{padding:8px 14px}.logo{font-size:20px}.explorer{padding:10px 12px}
+ .explorer>.sec-head{margin-bottom:8px}.explorer>.sec-head p{display:none}#viewTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .explorer>.sec-head .view-switch{width:100%;max-width:420px}.view-switch button{flex:1;padding:4px 8px}
+ .cat-pills{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 6px;padding:2px 12px;scrollbar-width:none}.pill{flex:none;padding:4px 14px}
+ .datasets{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:0}.datasets .panel-h{margin:0}
+ #dsSearch{margin:0;padding:7px 12px;font-size:16px;max-width:360px}
+ #datasetList{grid-column:1/-1;margin:0 -12px;padding:3px 12px;flex-direction:row;overflow-x:auto;max-height:none;scrollbar-width:none;scroll-padding-left:12px}
+ #datasetList .ds-item{flex:0 0 auto;width:auto;max-width:210px;min-height:44px}#datasetList .ds-item small,.datasets .badge,.data-status:not(.error){display:none!important}.data-status.error{white-space:normal}
+ .layout{gap:10px}.mapwrap{padding:0}#mapTitle{font-size:27px}.map-toolbar p{font-size:14px}
+ .toolbar-btns button{flex:1}#searchSlot{margin-top:10px}#search{font-size:16px;min-height:44px}
+}
+@media(max-width:600px){.section{padding-inline:14px}.timeline #latestBtn{order:3}.racer{grid-template-columns:18px minmax(0,36%) minmax(0,1fr) 66px;font-size:13px}}
+@media(max-height:720px){.racing #bigYear{font-size:clamp(40px,6vw,64px)}}
+/* a phone on its side, or a low window: the race beside its map */
+@media(max-height:720px) and (min-width:600px) and (max-width:1050px),(max-height:720px) and (min-width:1280px){
+ .racing .mapwrap{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 16px;align-items:start;align-content:start}.racing .mapwrap>*{grid-column:1/-1}
+ .racing #map svg{max-height:calc(100vh - 150px)}.racing .mapwrap>#map{grid-column:1;grid-row:2}.racing .mapwrap>.map-legend{grid-column:1;grid-row:3}.racing .mapwrap>.race{grid-column:2;grid-row:2/span 2}
+ .racing #mapSub{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}

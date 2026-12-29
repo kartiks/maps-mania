@@ -8,7 +8,7 @@ own terms. Detailed provenance per dataset is in `data/README.md`.
 | What | Where | Licence |
 |---|---|---|
 | D3 v7.9.0 (Mike Bostock and contributors) | `vendor/d3-7.9.0.min.js` | ISC — `vendor/d3-LICENSE` |
-| Fraunces and Outfit fonts | loaded from Google Fonts, not bundled | SIL Open Font License 1.1 |
+| Red Hat Display and Red Hat Text fonts | loaded from Google Fonts, not bundled | SIL Open Font License 1.1 |
 
 ## Data bundled in this repository
 | Data | Files | Source and licence |
