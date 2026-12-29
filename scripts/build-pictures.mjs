@@ -7,7 +7,7 @@
  *   node scripts/build-pictures.mjs --check    # draws nothing, needs no packages; fails if any is out of date (CI)
  *
  * The PNGs are committed, so neither the site nor its deployment needs those packages.
- * pictures/manifest.json holds a hash of what each picture was drawn from.
+ * pictures/manifest.json holds two hashes for each: of what it was drawn from, and of the PNG.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,8 @@ function spec(ds) {
   out.sub = `${inIndia ? 'India by state' : 'World map'}, ${yl(r.start, ds)}`;
   if (ds.discrete) {
     const used = new Set(values.values());
-    out.swatches = discreteLegend(ds).filter(([k]) => used.has(k)).slice(0, 6).map(([k, label]) => [ds.discrete[k], label.replace(/[^\p{L}\p{N}\p{P} ]/gu, '').trim()]);
+    out.swatches = discreteLegend(ds).filter(([k]) => used.has(k)).map(([k, label]) => [ds.discrete[k], label.replace(/[^\p{L}\p{N}\p{P} ]/gu, '').trim()]);
+    if (out.swatches.length > 7) out.swatches.splice(6, Infinity, ['none', `and ${out.swatches.length - 6} more, on the site`]); // the most there is room for
     out.fills = Object.fromEntries([...values].map(([p, v]) => [p, color(v)]));
   } else {
     const sc = numberScale(ds, [...values.values()]);
@@ -80,10 +81,12 @@ ${legend}</svg>`;
 }
 
 // ---------------------------------------------------------------- draw or check
-const geoHash = createHash('sha256').update(readFileSync(file('data/world.geo.json'))).update(readFileSync(file('data/india/states.geo.json'))).digest('hex');
-const hashes = Object.fromEntries(Object.entries(specs).map(([id, s]) => [id, createHash('sha256').update(JSON.stringify([DESIGN, geoHash, s])).digest('hex').slice(0, 16)]));
+const sha = (...parts) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest('hex').slice(0, 16);
+const geoHash = sha(readFileSync(file('data/world.geo.json')), readFileSync(file('data/india/states.geo.json')));
+const png = id => file(`pictures/${id}.png`), pngHash = id => existsSync(png(id)) ? sha(readFileSync(png(id))) : null;
+const hashes = Object.fromEntries(Object.entries(specs).map(([id, s]) => [id, sha(JSON.stringify([DESIGN, geoHash, s]))]));
 const old = existsSync(file('pictures/manifest.json')) ? json('pictures/manifest.json') : {};
-const stale = Object.keys(specs).filter(id => old[id] !== hashes[id] || !existsSync(file(`pictures/${id}.png`)));
+const stale = Object.keys(specs).filter(id => old[id]?.[0] !== hashes[id] || old[id][1] !== pngHash(id));
 const extra = ['', 'map/', 'india/'].flatMap(d => existsSync(file(`pictures/${d}`)) ? readdirSync(file(`pictures/${d}`)).filter(f => f.endsWith('.png')).map(f => d + f.slice(0, -4)) : []).filter(id => !specs[id]);
 
 if (process.argv.includes('--check')) {
@@ -97,12 +100,10 @@ if (process.argv.includes('--check')) {
   const fonts = d => dirname(require.resolve(`@expo-google-fonts/${d}/package.json`));
   const font = { loadSystemFonts: false, fontFiles: [`${fonts('fraunces')}/900Black/Fraunces_900Black.ttf`, ...['600SemiBold/Outfit_600SemiBold', '800ExtraBold/Outfit_800ExtraBold'].map(f => `${fonts('outfit')}/${f}.ttf`)] };
   for (const id of stale) {
-    const out = file(`pictures/${id}.png`);
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, await sharp(new Resvg(svg(specs[id]), { font }).render().asPng()).png({ palette: true, colours: 64, compressionLevel: 9 }).toBuffer());
-    old[id] = hashes[id];
+    mkdirSync(dirname(png(id)), { recursive: true });
+    writeFileSync(png(id), await sharp(new Resvg(svg(specs[id]), { font }).render().asPng()).png({ palette: true, colours: 64, compressionLevel: 9 }).toBuffer());
   }
-  writeFileSync(file('pictures/manifest.json'), JSON.stringify(Object.fromEntries(Object.keys(specs).map(id => [id, hashes[id]])), null, 1) + '\n');
+  writeFileSync(file('pictures/manifest.json'), JSON.stringify(Object.fromEntries(Object.keys(specs).map(id => [id, [hashes[id], pngHash(id)]])), null, 1).replace(/\[\s+(\S+)\s+(\S+)\s+\]/g, '[$1 $2]') + '\n');
   console.log(`Drew ${stale.length} pictures.`);
 } else console.log('Every picture is up to date.');
 if (!process.argv.includes('--check') && extra.length) console.warn(`No longer used, delete them: ${extra.join(', ')}`);

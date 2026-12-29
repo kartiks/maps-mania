@@ -743,7 +743,7 @@ function renderTable(){
  const s=order?sortedVals().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||a.name.localeCompare(b.name)):sortedVals();
  $('#tableSub').textContent=(order?'Grouped by category.':'Ranked highest-first.')+` Click a row (or press Enter) to spotlight the ${view.unit} on the map.`;
  body.innerHTML=s.map((x,i)=>row(`data-iso="${x.iso}"`,[i+1,`<b>${esc(x.name)}</b> <small>${x.iso}</small>`,`<b>${fmt(x.v)}</b>`,isSeries(cur)?yl(year):cur.snapshot])).join('');
- $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{chooseCountry(tr.dataset.iso,names[tr.dataset.iso]);faceCountry(tr.dataset.iso);if(!narrow.matches)goExplore()});
+ $$('#tableBody tr[data-iso]').forEach(tr=>tr.onclick=()=>{faceCountry(tr.dataset.iso);chooseCountry(tr.dataset.iso,names[tr.dataset.iso]);if(!narrow.matches)goExplore()});
 }
 // Keyboard: Enter / Space on a focused table row acts like a click.
 $('#tableBody').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[tabindex]')){e.preventDefault();e.target.click()}});
@@ -803,7 +803,7 @@ function readAddress(){
 // opening on the latest. A link made with Share always has it: it should open on what the sender saw.
 function address(forShare){
  const q=new URLSearchParams();
- if(hasTimeline&&!mapLoading()){
+ if(hasTimeline){
   const opensOn=cur.type==='points'?+$('#yearSlider').max:deriveRange(cur)[2];
   if(forShare||picked===year||year!==opensOn)q.set('year',year);
  }
@@ -811,7 +811,12 @@ function address(forShare){
  return mapPath(cur)+(String(q)&&'?'+q);
 }
 // Chrome on Android shares the page's canonical link, not its address, so that follows too.
-const setCanonical=()=>{const l=$('link[rel=canonical]');if(l)l.href=l.href.replace(/^(https?:\/\/[^/]+).*/,'$1')+location.pathname+location.search};
+// It is untouched until a visitor does something, so search engines see the page's own.
+function setCanonical(){
+ const l=$('link[rel=canonical]'), q=new URLSearchParams(location.search); if(!l)return;
+ [...q.keys()].forEach(k=>{if(!['view','year','country','state'].includes(k))q.delete(k)}); // no tracking tags
+ l.href=new URL(location.pathname+(String(q)&&'?'+q),l.href);
+}
 let addressT;
 function syncAddress(){
  clearTimeout(addressT);
@@ -822,39 +827,45 @@ function syncAddress(){
 }
 function touched(){acted=true;syncAddress()}
 document.addEventListener('pointerdown',setCanonical,{once:true});
+window.addEventListener('popstate',()=>{if(acted)syncAddress()}); // Back over a #section link: the map on show hasn't changed
 async function share(btn){
+ const flash=t=>{btn.textContent=t;clearTimeout(btn.resetT);btn.resetT=setTimeout(()=>{btn.textContent='🔗 Share'},2000)};
+ if(mapLoading()){flash('⏳ Still loading');return}
  const url=location.origin+address(true);
  const title=[cur.label,chosen&&names[chosen],hasTimeline&&yl(year)].filter(Boolean).join(', ')+' | Maps Mania';
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
   try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return} // closed the share sheet
  }
  try{await navigator.clipboard.writeText(url)}catch(e){prompt('Copy this link:',url);return}
- btn.textContent='✓ Link copied'; say('Link copied');
- clearTimeout(btn.resetT); btn.resetT=setTimeout(()=>{btn.textContent='🔗 Share'},2000);
+ flash('✓ Link copied'); say('Link copied');
 }
 $$('.share-btn').forEach(b=>b.onclick=()=>share(b));
 /* ---------- the spotlight as a card on small screens ---------- */
 // Under 1050px there is no room beside the map, so the spotlight is a card at the bottom of
 // the screen, over the page (style.css), and the search sits above the map.
 const narrow=matchMedia('(max-width:1050px)');
-function placeSearch(){(narrow.matches?$('#searchSlot'):$('.detail')).prepend($('#search'))}
-narrow.addEventListener('change',placeSearch);
-let cardFrom=null; // where the focus was before the card took it
+function placeSearch(){
+ const box=$('#search'), focused=document.activeElement===box;
+ (narrow.matches?$('#searchSlot'):$('.detail')).prepend(box); if(focused)box.focus({preventScroll:true});
+}
+narrow.addEventListener('change',()=>{placeSearch();if(chosen)openCard(false)}); // turning a tablet keeps the details open
+let cardFrom=null, cardT; // where the focus was before the card took it; the timer of a card about to open
 const cardOpen=on=>{$('#detailCard').classList.toggle('open',on);document.body.classList.toggle('card-open',on)};
 function openCard(focus){
  if(!narrow.matches)return;
- const card=$('#detailCard'); cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
- if(focus){if(!card.contains(document.activeElement))cardFrom=document.activeElement;card.focus({preventScroll:true})}
+ const card=$('#detailCard'), was=card.classList.contains('open'); cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
+ if(focus){if(!was)cardFrom=document.activeElement;card.focus({preventScroll:true})}
  // Scroll until the map is between the header and the card; if it is too tall, the picked place.
  const rect=el=>el.getBoundingClientRect(), top=rect($('.nav')).bottom, end=rect(card).top, map=rect($('#map'));
- const fits=map.height<=end-top, shape=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), r=shape?rect(shape):map;
+ const fits=map.height<=end-top, el=fits?null:g?.selectAll('.country').filter(d=>d.id===selected).node(), shape=el&&rect(el).width>0, r=shape?rect(el):map; // no width: behind the globe
  if(r.top>=top&&r.bottom<=end)return;
  const by=shape?(r.top+r.bottom)/2-(top+end)/2:map.top-top-Math.min(12,end-top-map.height);
  scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 }
 function closeCard(){
- const had=$('#detailCard').contains(document.activeElement); cardOpen(false);
- if(had&&cardFrom?.isConnected)cardFrom.focus({preventScroll:true});
+ const had=$('#detailCard').contains(document.activeElement); cardOpen(false); clearTimeout(cardT);
+ // A table row is drawn again when the map changes, so go to the new one.
+ if(had&&cardFrom)(cardFrom.isConnected?cardFrom:$(`#tableBody tr[data-iso="${selected}"]`))?.focus({preventScroll:true});
  cardFrom=null;
 }
 $('#closeCard').onclick=closeCard;
@@ -910,7 +921,7 @@ function renderDatasetList(cat=curCat,q=($('#dsSearch')?.value||'').trim().toLow
  $('#datasetList').innerHTML=list.map(d=>`<button class="ds-item ${d.id===cur.id?'active':''}" data-id="${d.id}" aria-pressed="${d.id===cur.id}"><span class="ic" aria-hidden="true">${d.icon}</span><span><b>${d.label} ${badge(d)}</b><small>${d.desc}</small></span></button>`).join('')
   ||'<p class="hint">No datasets match — clear the filter.</p>';
  $('#dsCount').textContent=`• ${list.length} of ${all.length}`;
- $$('.ds-item').forEach(el=>el.onclick=()=>{loadDataset(all.find(d=>d.id===el.dataset.id));touched()});
+ $$('.ds-item').forEach(el=>el.onclick=()=>{loadDataset(clicked=all.find(d=>d.id===el.dataset.id));touched()});
 }
 $$('#catPills .pill').forEach(p=>p.onclick=()=>{$$('#catPills .pill').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false')});p.classList.add('active');p.setAttribute('aria-pressed','true');curCat=p.dataset.cat;renderDatasetList()});
 $('#dsSearch').addEventListener('input',()=>renderDatasetList());
@@ -950,13 +961,20 @@ function runSearch(e){
  e.target.classList.toggle('nomatch',miss);
  e.target.title=miss?`No ${view.unit} matches`:'';
  if(!f)return;
- chooseCountry(f.id,f.properties.name,!pressedAway);
  if(!pressedAway)faceCountry(f.id);
+ chooseCountry(f.id,f.properties.name,!pressedAway);
  // The press that left the box must land first: the card would slide in under the finger.
- else setTimeout(()=>{if(selected===f.id)openCard(false)},400);
+ clearTimeout(cardT);
+ if(pressedAway)cardT=setTimeout(()=>{if(selected===f.id)openCard(false)},400);
 }
 $('#search').addEventListener('change',runSearch);
-$('#search').addEventListener('input',e=>{pressedAway=false;e.target.classList.remove('nomatch');if(geo&&searchable().some(f=>f.properties.name===e.target.value))runSearch(e)}); // picked from the suggestion list
+// Picked from the suggestion list, or typed in full. Not while a longer name is still
+// possible: the card would take the focus at "Niger" from someone typing "Nigeria".
+$('#search').addEventListener('input',e=>{
+ pressedAway=false; e.target.classList.remove('nomatch');
+ const q=e.target.value, all=geo?searchable().map(f=>f.properties.name):[], fromList=!e.inputType||e.inputType==='insertReplacementText';
+ if(all.includes(q)&&(fromList||!all.some(n=>n!==q&&n.startsWith(q))))runSearch(e);
+});
 $('#yearSlider').addEventListener('input',e=>{stopPlay();year=picked=+e.target.value;$('#yearLabel').textContent=yl(year);scheduleApplyYear();touched()});
 $('#yearSlider').addEventListener('change',()=>{applyYear()});
 function showYear(y){const sl=$('#yearSlider');year=y;sl.value=y;$('#yearLabel').textContent=yl(y);applyYear()}
@@ -974,11 +992,11 @@ $('#globeBtn').onclick=()=>setGlobe(!globeView);
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
 // `at` comes from the address: the dataset, year and place to open on.
-let viewSeq=0; const lastDs={}; // view id -> the dataset last shown there
+let viewSeq=0, clicked=null; const lastDs={}; // clicked: a dataset picked since the view changed. lastDs: view id -> the dataset last shown there
 async function setView(id,at={}){
  const v=VIEWS[id]; if(!v)return;
  if(geo)lastDs[view.id]=cur;
- const token=++viewSeq; stopPlay(); view=v; selected=chosen=null; picked=at.year??null; closeCard(); const was=cur;
+ const token=++viewSeq; stopPlay(); view=v; selected=chosen=null; picked=at.year??null; clicked=null; closeCard();
  if(globeView){globeView=false;const b=$('#globeBtn');b.textContent='🌐 Globe';b.classList.remove('play')}
  $('#globeBtn').hidden=id!=='world';
  $('#explore .sec-head h2').textContent=v.title; $('#explore .sec-head p').textContent=v.lead;
@@ -1009,7 +1027,7 @@ async function setView(id,at={}){
  $('#map svg')?.remove(); svg=null; utLayer=null; drawMap();
  renderDatasetList();
  // A dataset clicked in the new list while the map loaded wins; else the one last shown in this view.
- const pick=cur!==was&&v.datasets.includes(cur)?cur:at.ds||(v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first));
+ const pick=clicked||at.ds||(v.datasets.includes(lastDs[id])?lastDs[id]:v.datasets.find(d=>d.id===v.first));
  await loadDataset(pick);
  if(token!==viewSeq)return;
  if(selected)return; // picked while the data loaded
