@@ -10,8 +10,7 @@ Birthplace is used because the API gives it for every country on the same basis;
 
 Usage:
   python3 scripts/build-nobel.py                         # download the current list
-  python3 scripts/build-nobel.py --file laureates.json   # use a saved copy of the API's reply
-  python3 scripts/build-nobel.py --file laureates.json --retrieved 2026-12-18
+  python3 scripts/build-nobel.py --file laureates.json --retrieved 2026-12-18   # use a saved copy of the reply
 Then run scripts/build-curated-extra.py, which merges the counts into data/curated-extra.js.
 """
 import argparse, collections, datetime, json, pathlib, sys, urllib.request
@@ -25,6 +24,7 @@ FIXES = {
     "389": ("H. Gobind Khorana", "India", "PAK", "his nobelprize.org biography puts Raipur, the village, in today's Pakistan"),
     "833": ("Martti Ahtisaari", "Finland", "RUS", "Viipuri is today's Vyborg, Russia"),
     "142": ("Georges Charpak", "Poland", "UKR", "Dabrowica is today's Dubrovytsia, Ukraine"),
+    "683": ("Wassily Leontief", "Russia", "DEU", "a note in his nobelprize.org biography says newer information puts his birth in Munich"),
     "1004": ("Abdulrazak Gurnah", None, "TZA", "born in Zanzibar"),
     "1046": ("James A. Robinson", None, "GBR", "born in England"),
     "1052": ("John M. Martinis", None, "USA", "born in California"),
@@ -39,8 +39,10 @@ NAMES = {
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--file", type=pathlib.Path, help="saved reply of the API instead of a download")
-ap.add_argument("--retrieved", default=datetime.date.today().isoformat(), help="date the list was downloaded")
+ap.add_argument("--retrieved", help="date the saved reply was downloaded (needed with --file)")
 args = ap.parse_args()
+if bool(args.file) != bool(args.retrieved):
+    ap.error("--file and --retrieved go together")
 
 if args.file:
     data = json.loads(args.file.read_text())
@@ -51,10 +53,14 @@ else:
 laureates = data["laureates"]
 if len(laureates) != data["meta"]["count"]:
     sys.exit(f"got {len(laureates)} of {data['meta']['count']} laureates")
+ids = {l["id"] for l in laureates}
+if len(ids) != len(laureates):
+    sys.exit("the list has a laureate twice")
 
 names = {f["properties"]["name"]: f["id"] for f in json.loads((ROOT / "data/world.geo.json").read_text())["features"]}
 names.update(NAMES)
-counts, orgs, problems = collections.Counter(), 0, []
+counts, orgs = collections.Counter(), 0
+problems = [f"{f[0]} ({i}): in FIXES but not in the list" for i, f in FIXES.items() if i not in ids]
 for l in laureates:
     if "orgName" in l:
         orgs += 1
@@ -76,7 +82,7 @@ if problems:
 
 meta = {
     "source": "Nobel Prize API v2.1, api.nobelprize.org",
-    "retrieved": args.retrieved,
+    "retrieved": args.retrieved or datetime.date.today().isoformat(),
     "through": max(int(p["awardYear"]) for l in laureates for p in l["nobelPrizes"]),
     "basis": "country of birth, today's borders; each person once; organisations left out",
     "people": sum(counts.values()),

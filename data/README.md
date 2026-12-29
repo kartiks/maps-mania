@@ -44,11 +44,12 @@ only re-checks the source in the background for newer data.
 - Scotland and Northern Ireland count for the United Kingdom, and Guadeloupe
   for France. Saint Lucia and the Faroe Islands are too small for the map, so
   they are in the table and the search only.
-- Six laureates are set by hand (`FIXES` in the script). The API leaves three
+- Seven laureates are set by hand (`FIXES` in the script). The API leaves three
   birthplaces out: Abdulrazak Gurnah (Zanzibar, Tanzania), James A. Robinson
-  (England) and John M. Martinis (California). It puts three in the wrong
-  present-day country: H. Gobind Khorana's Raipur is in Pakistan, Martti
-  Ahtisaari's Viipuri in Russia and Georges Charpak's Dabrowica in Ukraine.
+  (England) and John M. Martinis (California). It puts four in the wrong
+  country: H. Gobind Khorana's Raipur is in today's Pakistan, Martti Ahtisaari's
+  Viipuri in Russia and Georges Charpak's Dabrowica in Ukraine, and a note in
+  Wassily Leontief's nobelprize.org biography puts his birth in Munich.
 
 ## `curated-sourced.json` — snapshots computed from public datasets
 - Built by `scripts/build-sourced.py` (downloads the sources itself; pass

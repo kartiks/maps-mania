@@ -468,9 +468,10 @@ async function loadIndiaRecord(ds){
  try{const r=await fetch(`data/india/${ds.rec}.json`);if(!r.ok)throw new Error(r.status);ingest(ds,await r.json(),'saved record');return true}
  catch(e){return false}
 }
-// Asked when a refresh arrives, not when it starts: only a visitor who is still
-// sitting on the latest year is moved on to a newer one. Play and the slider win.
-const onLatest=()=>!playing&&year>=+$('#yearSlider').max;
+// The year a timeline should show: the picked one if it has it, else its latest.
+const yearToShow=(mn,mx,latest=mx,step=1)=>picked==null||picked<mn||picked>mx||(picked-mn)%step?latest:picked;
+// The same when a refresh changes the range, but play goes on from where it is.
+const yearAfterRefresh=(mn,mx)=>playing?Math.min(Math.max(year,mn),mx):yearToShow(mn,mx);
 async function revalidate(ds){
  if(revalidated.has(ds.id)||revalidating.has(ds.id))return;
  revalidated.add(ds.id);
@@ -499,7 +500,7 @@ async function revalidate(ds){
   if(!changes){writeStored(WB_KEY+ds.id,recordMeta[ds.id]?.patchApplied?{...stored,checkedAt:now}:{checkedAt:now});recordMeta[ds.id].origin+=' (checked, up to date)';setDsStatus(ds,'✅ Saved record is up to date — checked World Bank just now.');return}
   writeStored(WB_KEY+ds.id,{fetchedAt:now,checkedAt:now,countries:overlay(recordMeta[ds.id]?.patchApplied?stored?.countries:{},diff)});
   ingest(ds,{fetchedAt:now,countries:overlay(recordMeta[ds.id]?.countries,diff)},'saved record + World Bank refresh'); recordMeta[ds.id].patchApplied=true;
-  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'), follow=onLatest(); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; if(follow&&picked===year)picked=mx; year=follow?mx:Math.min(Math.max(year,mn),mx); sl.value=year; $('#yearLabel').textContent=yl(year);
+  if(isCur()){const [mn,mx]=deriveRange(ds); const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; $('#rangeLabel').textContent=`${mn} — ${mx}`; year=yearAfterRefresh(mn,mx); sl.value=year; $('#yearLabel').textContent=yl(year);
    applyYear()}
   setDsStatus(ds,`✨ Updated just now from the World Bank API — ${changes} newer value${changes>1?'s':''}.`);
  }catch(e){
@@ -549,7 +550,7 @@ async function revalidatePoints(ds){
   if(add.length){
    const merged=[...st0.events,...add]; ingestPoints(ds.id,merged,'live refresh',new Date().toISOString());
    try{localStorage.setItem('mm-pt3-'+ds.id,JSON.stringify({fetchedAt:PT[ds.id].meta.fetchedAt,events:merged}))}catch(e){}
-   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'), follow=onLatest(); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; if(follow){if(picked===year)picked=+sl.max;year=+sl.max} sl.value=year; $('#yearLabel').textContent=year; applyYear()}
+   if(cur.id===ds.id){const ys=Object.keys(PT[ds.id].byYear).map(Number).sort((a,b)=>a-b); const sl=$('#yearSlider'); sl.min=ys[0]; sl.max=ys[ys.length-1]; $('#rangeLabel').textContent=`${ys[0]} — ${ys[ys.length-1]}`; year=yearAfterRefresh(+sl.min,+sl.max); sl.value=year; $('#yearLabel').textContent=year; applyYear()}
    setDsStatus(ds,`✨ Added ${add.length} new ${ds.ptCount||'point'}${add.length>1?'s':''} just now.`);
   }else setDsStatus(ds,`✅ Point record is up to date — ${st0.meta.count} ${ds.ptCount||'points'}, checked just now.`);
  }catch(e){ setDsStatus(ds,`📦 Showing saved record — live check unavailable (${e.message}).`); }
@@ -616,7 +617,7 @@ async function loadDataset(ds){
    if(!ok){setStatus('⚠️ Could not load the point record for '+ds.id+'. Serve the site over http — file:// blocks local data files.');PT[ds.id]={events:[],byYear:{},meta:{}}}
    const ys=Object.keys(P().byYear).map(Number).sort((a,b)=>a-b);
    hasTimeline=ys.length>1; setTimelineUI();
-   const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; year=picked==null||picked>+sl.max||picked<+sl.min?+sl.max:picked; sl.value=year;
+   const sl=$('#yearSlider'); sl.min=ys[0]??2000; sl.max=ys[ys.length-1]??2000; year=yearToShow(+sl.min,+sl.max); sl.value=year;
    $('#rangeLabel').textContent=`${sl.min} — ${sl.max}`; $('#yearLabel').textContent=year;
    applyYear();
    if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
@@ -638,7 +639,7 @@ async function loadDataset(ds){
  if(!ok){setStatus(`⚠️ Could not load the saved record (data/${india?'india/'+ds.rec:'wb/'+ds.id}.json). Serve the site over http (python3 -m http.server) — file:// blocks local data files.`);cache[ds.id]={};series[ds.id]={}}
  const [mn,mx,start=mx]=deriveRange(ds);
  hasTimeline=Object.keys(cache[ds.id]||{}).length>1; setTimelineUI();
- const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; year=picked==null||picked>mx||picked<mn||(picked-mn)%(ds.step||1)?start:picked; sl.value=year; // off-step: e.g. 2021 between NFHS rounds
+ const sl=$('#yearSlider'); sl.min=mn; sl.max=mx; year=yearToShow(mn,mx,start,ds.step||1); sl.value=year; // off-step: e.g. 2021 between NFHS rounds
  $('#rangeLabel').textContent=`${yl(mn)} — ${yl(mx)}`; $('#yearLabel').textContent=yl(year);
  applyYear();
  if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
