@@ -68,3 +68,4 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 .place-notes{margin:18px 0;font-size:13.5px;line-height:1.6}.place-notes summary{cursor:pointer;font-weight:700}.place-list{columns:4 200px;padding:0;margin:0 0 34px;list-style:none;line-height:2.1}
 @media(max-width:600px){.sec-head h1{font-size:28px}.place-table th:first-child{width:46%}.place-table th:last-child{width:74px}.place-table td,.place-table tbody th,.place-table thead th{padding:10px 8px}}
 .map-list{columns:3 280px;padding:0;margin:0 0 30px;list-style:none}.map-list li{break-inside:avoid;margin:0 0 14px;line-height:1.45}.map-list a{font-weight:700}.map-list span{display:block;font-size:13px;opacity:.8}#map noscript img{width:100%;height:100%;object-fit:contain}
+.place .sec-head h2{font-size:26px;margin-top:26px}
