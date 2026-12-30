@@ -1318,9 +1318,9 @@ function hint(){
  const s=drawnVals(), top=s.slice(0,3).map(x=>x.name), tie=s[2].v===s[3].v;
  $('#quizSay').textContent=`${tie?'Among the highest':'Highest'} on this map: ${top.join(', ')}.${s.at(-1).v===s.at(-2).v?'':` Lowest: ${s.at(-1).name}.`}`;
 }
-// "Highest: China, Nepal, 8,849 m." Many curated lists are rounded, and say so in their source.
+// "Highest: China, Nepal, 8,849 m." Many curated lists are rounded or approximate, and say so in their source.
 function highest(){
- const s=sortedVals(), same=s.filter(x=>x.v===s[0].v), about=/rounded/.test(cur.source)?'about ':'';
+ const s=sortedVals(), same=s.filter(x=>x.v===s[0].v), about=/rounded|approx/.test(cur.source)?'about ':'';
  const v=about?about+spoken(s[0].v).replace('.0 ',' '):/^pct/.test(cur.fmt)?fmt(s[0].v):spoken(s[0].v).replace(/^\d{4,}/,n=>d3.format(',')(n));
  if(same.length>3)return `${same.length} places share the highest figure, ${v}.`;
  return `Highest: ${same.map(x=>x.name+(OFF_MAP[x.iso]?' (too small to draw here)':'')).join(', ')}, ${v}.`;
