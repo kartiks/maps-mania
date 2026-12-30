@@ -103,7 +103,8 @@ python3 scripts/build-india.py
   gaps (`racePlan()` in `app.js`).
 - **Guess the map** shows five world maps without their names, with four answers each, a hint in
   words and a score at the end. It plays on the flat map, where the whole pattern shows at once, and
-  in one set of colours. Leaving it brings back the map, year, globe and place on the page from before.
+  in one set of colours. Leaving it brings back the map, year, globe and place on the page from before;
+  **Open this map** goes to the map of the question instead.
   The maps it asks about are listed in `QUIZ` in `app.js`, in families that look alike: a map never
   stands beside a wrong answer from its own family.
 - Ctrl/⌘ + scroll, or a trackpad pinch, zooms; drag pans; a plain scroll wheel
