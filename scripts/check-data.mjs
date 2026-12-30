@@ -28,12 +28,12 @@ vm.runInContext(read('data/curated-extra.js') + ';this.CURATED_EXTRA=CURATED_EXT
 vm.runInContext(read('data/points.js') + ';this.POINT_DATA=POINT_DATA;', ctx);
 vm.runInContext([
   'const quakeColor=()=>0,quakeDate=()=>"",veiColor=()=>0,esc=s=>s,LOW_HIGH=()=>"#000";',
-  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const COUNTRY_ALIAS={', '};'), slice('const RELATED_PAIR={', '};'),
+  slice('const DATASETS=[', '];'), slice('const LABELS={', '};'), slice('const OFF_MAP={', '};'), slice('const COUNTRY_ALIAS={', '};'), slice('const RELATED_PAIR={', '};'), slice('const QUIZ=[', '];'),
   slice('const AGG=new Set(', ');'),
   slice('const NFHS={', '}};'), slice('const INDIA_DATASETS=[', '];'), slice('const INDIA_RELATED={', '};'),
-  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.OFF_MAP=OFF_MAP;this.COUNTRY_ALIAS=COUNTRY_ALIAS;this.RELATED_PAIR=RELATED_PAIR;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
+  'this.DATASETS=DATASETS;this.LABELS=LABELS;this.OFF_MAP=OFF_MAP;this.COUNTRY_ALIAS=COUNTRY_ALIAS;this.RELATED_PAIR=RELATED_PAIR;this.QUIZ=QUIZ;this.AGG=AGG;this.INDIA_DATASETS=INDIA_DATASETS;this.INDIA_RELATED=INDIA_RELATED;',
 ].join('\n'), ctx);
-const { DATASETS, LABELS, OFF_MAP, COUNTRY_ALIAS, RELATED_PAIR, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
+const { DATASETS, LABELS, OFF_MAP, COUNTRY_ALIAS, RELATED_PAIR, QUIZ, AGG, CURATED_EXTRA, POINT_DATA, INDIA_DATASETS, INDIA_RELATED } = ctx;
 // Every place in the data needs a name: from the map, or from OFF_MAP if it is too small to draw.
 const named = i => idSet.has(i) || !!OFF_MAP[i];
 for (const i of Object.keys(OFF_MAP)) if (idSet.has(i)) err(`app.js OFF_MAP: ${i} is on the map, so its name comes from there`);
@@ -102,6 +102,16 @@ for (const d of DATASETS.filter(d => d.type === 'points')) {
     const idsP = new Set(ev.map(e => e.id));
     if (idsP.size !== ev.length) err(`${d.id}: duplicate event ids in ${d.points.file}`);
   }
+}
+
+// ---------------------------------------------------------------- the game: maps of numbers, each in one family
+const asked = QUIZ.flat();
+if (new Set(asked).size !== asked.length) err('app.js QUIZ: a map is listed twice');
+if (QUIZ.length < 4) err('app.js QUIZ: four answers need four families');
+for (const id of asked) {
+  const d = byId[id];
+  if (!d) err(`app.js QUIZ: no world dataset "${id}"`);
+  else if (d.type === 'points' || d.discrete || d.diverging) err(`app.js QUIZ: "${id}" is not a map where brighter means more`);
 }
 
 // ---------------------------------------------------------------- India view (data/india/, built by scripts/build-india.py)

@@ -94,6 +94,14 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 .racer em{height:18px;border-radius:0 4px 4px 0;transition:width .5s linear}
 .racing .map-legend-meta,.racing .rank-col:not(.insight){display:none}.racing .rankings{grid-template-columns:1fr}
 .racing #map{min-height:0}.racing #map svg{max-height:max(150px,calc(100vh - 500px))} /* so that the bars are on the same screen */
+/* ---------- guess the map ---------- */
+.quizzing :is(.nav nav,.cat-pills,.explorer>.sec-head,.datasets,.map-toolbar,#mapCtl,.map-legend-meta,.race,.timeline,.timeline-na,.toolbar-btns,#searchSlot,#sourceNote,#mapHint,.compare,.rankings,.detail,#data,#sources),.quizzing>footer{display:none!important}
+.quizzing .layout{grid-template-columns:minmax(0,820px);justify-content:center}
+.quizzing #map{min-height:0}.quizzing #map svg{max-height:max(150px,calc(100vh - 475px))} /* so that the answers are on the same screen */
+#quizHead>div{display:flex;align-items:center;justify-content:space-between;font-weight:700}#quizQ{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:4px 0 10px}#quizQ:focus{outline:0} /* the focus is there for screen readers; it is not a control */
+#quizOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px}#quizOpts button{min-height:52px;font-size:16px}#quizHead button{min-height:44px;font-size:14px}
+:is(#quizHead,#quiz) button{padding:6px 14px;font-weight:700;line-height:1.2;cursor:pointer}#quizOpts button:disabled{cursor:default}
+#quizSay{font-size:16px;line-height:1.45;margin:12px 0;min-height:2.9em}#quizNext{display:flex;gap:10px}#quizNext button{flex:1;min-height:48px;font-size:15px}
 /* phones and tablets: the lists of maps are slim strips, and the map starts on the first screen */
 @media(max-width:1050px){
  .nav{padding:8px 14px}.logo{font-size:20px}.explorer{padding:10px 12px}
@@ -115,4 +123,11 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
  .racing #map svg{max-height:calc(100vh - 150px)}.racing .mapwrap>#map{grid-column:1;grid-row:2}.racing .mapwrap>.map-legend{grid-column:1;grid-row:3}.racing .mapwrap>.race{grid-column:2;grid-row:2/span 2}
  .racing #mapSub{display:none}
 }
+/* the same for the game: the answers beside their map */
+@media(max-height:720px) and (min-width:600px){
+ .quizzing .layout{grid-template-columns:minmax(0,1100px)}.quizzing .mapwrap{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 16px;align-items:start}
+ .quizzing #quizHead{grid-column:1/-1}.quizzing #map{grid-column:1;grid-row:2}.quizzing .map-legend{grid-column:1;grid-row:3}.quizzing #quiz{grid-column:2;grid-row:2/span 2}
+ .quizzing #map svg{max-height:calc(100vh - 190px)}
+}
+@media(max-height:500px) and (min-width:600px){#quizHead{display:flex;flex-flow:row-reverse;justify-content:space-between;align-items:center;margin-bottom:8px}#quizHead[hidden]{display:none}#quizHead>div{gap:14px}#quizQ{font-size:24px;margin:0}#quizOpts button,#quizNext button{min-height:44px;font-size:15px}#quizSay{font-size:15px;margin:8px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
