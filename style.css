@@ -129,5 +129,5 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
  .quizzing #quizHead{grid-column:1/-1}.quizzing #map{grid-column:1;grid-row:2}.quizzing .map-legend{grid-column:1;grid-row:3}.quizzing #quiz{grid-column:2;grid-row:2/span 2}
  .quizzing #map svg{max-height:calc(100vh - 190px)}
 }
-@media(max-height:500px) and (min-width:600px){#quizHead{display:flex;flex-flow:row-reverse;justify-content:space-between;align-items:center}#quizHead[hidden]{display:none}#quizHead>div{gap:14px}#quizQ{font-size:24px;margin:0}#quizOpts button,#quizNext button{min-height:44px;font-size:15px}#quizSay{font-size:15px;margin:8px 0}}
+@media(max-height:500px) and (min-width:600px){#quizHead{display:flex;flex-flow:row-reverse;justify-content:space-between;align-items:center;margin-bottom:8px}#quizHead[hidden]{display:none}#quizHead>div{gap:14px}#quizQ{font-size:24px;margin:0}#quizOpts button,#quizNext button{min-height:44px;font-size:15px}#quizSay{font-size:15px;margin:8px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
