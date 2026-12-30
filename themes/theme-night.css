@@ -14,9 +14,9 @@
 :root :is(tr[tabindex],.pill,.ds-item):focus-visible{outline-offset:-3px}
 :root ::placeholder{color:var(--mute);opacity:1}
 /* type */
-:root #mapTitle,:root #bigYear,:root :is(.logo,.sec-head h1,.sec-head h2,.detail h3,.detail .big,.year,.rank-col h4,.compare h4,.place-table caption){font-family:var(--head);font-weight:800;color:var(--ink);letter-spacing:-.015em}
+:root #mapTitle,:root #bigYear,:root :is(.logo,.sec-head h1,.sec-head h2,.detail h3,.detail .big,.year,.rank-col h4,.compare h4,.place-table caption,#quizQ){font-family:var(--head);font-weight:800;color:var(--ink);letter-spacing:-.015em}
 :root .logo span{color:inherit}
-:root :is(.sec-head p,.map-toolbar p,.src span,.detail .intro,.rank-col p,.rank-col ol,.map-legend-meta,.hint,.source-note,.ds-item small,.range-label,.panel-h){color:var(--mute);opacity:1}
+:root :is(.sec-head p,.map-toolbar p,.src span,.detail .intro,.rank-col p,.rank-col ol,.map-legend-meta,#quizN,.hint,.source-note,.ds-item small,.range-label,.panel-h){color:var(--mute);opacity:1}
 :root .data-status{color:var(--mute)!important}
 :root :is(.rank-col b,.src b,.legend-labels){color:var(--ink)}
 :root .detail .big{color:var(--link)}
@@ -36,14 +36,17 @@
 :root tr:is([data-iso],[data-qid]):hover{background:var(--field)}
 :root footer{background:var(--bg);border-top:1px solid var(--line);color:var(--mute)}:root footer :is(a,b){color:var(--ink)}
 /* controls */
-:root #mapCtl button,:root #raceEnd,:root :is(.pill,.toolbar-btns button,.timeline button,.card-bar button){background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:99px}
+:root #mapCtl button,:root :is(#raceEnd,#quizBtn,#quizEnd,#quizNext button),:root :is(.pill,.toolbar-btns button,.timeline button,.card-bar button){background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:99px}
 :root :is(#search,#dsSearch,#compareWith){background:var(--field);border:1.5px solid var(--control);color:var(--ink);border-radius:99px;padding-inline:14px}
 :root .view-switch{background:var(--panel);border:1.5px solid var(--line)}:root .view-switch button{color:var(--ink)}
 :root :is(.pill,.view-switch button).active{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-:root #raceBtn{background:var(--accent);color:var(--on-accent);border:0;border-radius:99px}
+:root :is(#raceBtn,#quizNext .main){background:var(--accent);color:var(--on-accent);border:0;border-radius:99px}
 :root .ds-item{background:none;border-color:transparent;color:var(--ink);border-radius:var(--inner)}:root .ds-item:hover{background:var(--field)}
 :root .badge,:root .badge.cur{background:none;color:var(--mute);padding:0;font-size:10.5px;font-weight:600;letter-spacing:0}
 :root .spot-links :is(a,button){border-color:var(--control);color:var(--link)}
+/* the answers of the game */
+:root #quizOpts button{background:var(--panel);border:1.5px solid var(--control);color:var(--ink);border-radius:var(--inner)}:root #quizOpts button:hover:enabled{background:var(--field)}
+:root #quizOpts button:disabled{border-color:var(--line);color:var(--mute)}:root #quizOpts .right:disabled{background:#12694a;border-color:#12694a;color:#fff}:root #quizOpts .wrong:disabled{background:#9c1f2e;border-color:#9c1f2e;color:#fff}
 /* the map */
 :root #map{background:none;border:0;border-radius:0}
 :root .ocean{fill:var(--sea);stroke:#8790ff;stroke-opacity:.38;stroke-width:5}:root .ocean.frame{stroke:none} /* a rim of air, but none round the India map's frame */

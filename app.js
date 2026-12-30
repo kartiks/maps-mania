@@ -263,7 +263,7 @@ function fmt(v,ds=cur){
  }
  return d3.format(',')(v);
 }
-function setStatus(t){const el=$('#dataStatus');if(el){el.textContent=t;el.title=t;el.classList.toggle('error',t.startsWith('⚠️'))}}
+function setStatus(t){if(quiz.on)return;const el=$('#dataStatus');if(el){el.textContent=t;el.title=t;el.classList.toggle('error',t.startsWith('⚠️'))}}
 const statusMsg={};let keepError=false; // a map that couldn't open: its message stays until the visitor moves on
 function setDsStatus(ds,t){statusMsg[ds.id]=t;if(cur.id===ds.id&&!keepError)setStatus(t)}
 const RETRY=location.protocol==='file:'?'Serve the site over http (python3 -m http.server).':'Please check your connection and try again.';
@@ -446,7 +446,8 @@ function placeTip(e){
  tt.style.opacity=1}
 function showTip(e,d){
  const tt=$('#tooltip'),name=esc(d.properties.name);
- if(cur.type==='points'){
+ if(quiz.open)tt.innerHTML=`<b>${name}</b>`; // the figure and its unit would give the map away
+ else if(cur.type==='points'){
   const n=((P().byYear[year])||[]).length;
   tt.innerHTML=`<b>${name}</b><br>${cur.icon} ${n} ${cur.ptCount} worldwide in ${year}<br><small>Click for the year summary • hover a dot for details</small>`;
  }else{
@@ -631,6 +632,7 @@ function pointSpark(){
 function playLabel(icon,label){const b=$('#playBtn');b.textContent=icon;b.setAttribute('aria-label',label)}
 function stopPlay(){if(playing){clearInterval(playing);playing=null;playLabel('▶','Play timeline');$('#timelineBar').classList.remove('playing');syncAddress()}}
 function setTimelineUI(){
+ if(quiz.on)return;
  const bar=$('#timelineBar'),na=$('#timelineNA');
  bar.hidden=!hasTimeline;
  na.hidden=hasTimeline;
@@ -642,17 +644,20 @@ function setTimelineUI(){
 }
 /* ---------- dataset loading ---------- */
 let loadSeq=0;
-async function loadDataset(ds){
+// back: returning from the game, so the globe stays as the visitor left it.
+async function loadDataset(ds,back){
  stopPlay(); stopRace(); keepError=false; cur=ds; const token=++loadSeq; // a later click supersedes this load
  $('#yearSlider').step=ds.step||1; // survey rounds: the slider only stops on years with data
+ labelMap();
+ if(!quiz.on){ // the page keeps quiet about the game's maps
   $('#mapTitle').textContent=`${ds.icon} ${ds.label}`; $('#mapSub').textContent=ds.desc;
   $('#sourceNote').textContent='Source: '+ds.source;
   $$('.ds-item').forEach(el=>{const on=el.dataset.id===ds.id;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on)});
- // On small screens the list is a strip: bring the map on show into it.
- const strip=$('#datasetList'), active=strip.querySelector('.active');
- if(active&&narrow.matches)strip.scrollLeft+=active.getBoundingClientRect().left-strip.getBoundingClientRect().left-12;
- if(ds.face&&!chosen&&svg)faceCountry(ds.face); // Europe's maps open on Europe
- $('#map svg')?.setAttribute('aria-label',`${ds.label} ${view.id==='india'?'map of India by state':'world map'} — use the ${view.unit} search or the table below to explore by keyboard`);
+  // On small screens the list is a strip: bring the map on show into it.
+  const strip=$('#datasetList'), active=strip.querySelector('.active');
+  if(active&&narrow.matches)strip.scrollLeft+=active.getBoundingClientRect().left-strip.getBoundingClientRect().left-12;
+  if(ds.face&&!chosen&&svg&&!back)faceCountry(ds.face); // Europe's maps open on Europe
+ }
   if(ds.type==='points'){
    $('#mapLoading').style.display=P().events.length?'none':'flex';
    const ok=await loadPointRecord(ds);
@@ -688,7 +693,11 @@ async function loadDataset(ds){
  applyYear();
  if(india){if(ok)setStatus(`📦 Saved record${recordMeta[ds.id].builtAt?' · built '+recordMeta[ds.id].builtAt:''} from official statistics — there is no live source to re-check.`);return}
  if(statusMsg[ds.id])setStatus(statusMsg[ds.id]);
- if(ok)revalidate(ds);
+ if(ok&&!quiz.on)revalidate(ds); // newer figures don't arrive in the middle of a question
+}
+// What a screen reader calls the map.
+function labelMap(){
+ $('#map svg')?.setAttribute('aria-label',quiz.open?'Mystery world map. “Give me a hint” has a clue in words.':`${cur.label} ${view.id==='india'?'map of India by state':'world map'}${quiz.on?'':` — use the ${view.unit} search or the table below to explore by keyboard`}`);
 }
 let rafQueued=false, shownDs=null;
 function scheduleApplyYear(){if(rafQueued)return;rafQueued=true;requestAnimationFrame(()=>{rafQueued=false;applyYear(true)})}
@@ -697,7 +706,9 @@ function applyYear(light){
  if(race.on&&!light)planRace(); // newer figures may have arrived
  $('#map').classList.toggle('steady',!!light||!!playing||race.on||shownDs===cur.id); shownDs=cur.id;
  vals=cur.type==='points'?new Map():isSeries(cur)?(c?.[year]||c?.[String(year)]||new Map()):(c?.snap||new Map());
- buildScale();updateMap();renderPoints();renderRankings();
+ buildScale();updateMap();renderPoints();
+ if(quiz.on)return; // the rest of the page is put away, and stays as it was
+ renderRankings();
  if(!light)renderTable();
  if(race.on)drawRace();else raceButton();
  if(selected&&names[selected])selectCountry(selected,names[selected]);
@@ -712,11 +723,11 @@ function buildScale(){
   // Categories get one swatch each — a gradient would blend unrelated colours.
   $('#legend').hidden=true;$('#legendLabels').classList.add('legend-swatches');
   $('#legendLabels').innerHTML=discreteLegend(cur).map(([k,label])=>`<span><i style="background:${cols[k]}"></i>${label}</span>`).join('');return}
- const sc=race.on?race.scale:numberScale(cur,arr); // one scale for a whole race, so growth shows as colour
+ const sc=race.on?race.scale:numberScale(quiz.on?{...cur,color:QUIZ_COLOR}:cur,arr); // one scale for a whole race, so growth shows as colour
  if(!sc){colorScale=()=>NODATA;$('#legend').style.background='none';$('#legendLabels').innerHTML='<span>No data for this view</span>';return}
  colorScale=v=>v==null?NODATA:sc.color(v);
  $('#legend').style.background=`linear-gradient(90deg,${d3.range(0,1.0001,.1).map(t=>sc.color(sc.at(t))).join(',')})`;
- $('#legendLabels').innerHTML=legendTicks(sc,cur).map(t=>`<span>${t}</span>`).join('');
+ $('#legendLabels').innerHTML=(quiz.open?['Less','More']:legendTicks(sc,cur)).map(t=>`<span>${t}</span>`).join('');
 }
 // Colours for a map of numbers: color(value), at(0…1) for the legend, and the legend's ticks.
 // Also run by scripts/app-config.mjs, so preview pictures match the map.
@@ -753,7 +764,7 @@ function discreteLegend(ds){return Object.keys(ds.discrete).map(Number).map(k=>[
 const PT_BASE='#2f3352';
 function updateMap(){
  if(!g)return;
- const marked=d=>d.id===selected||(d.id===compare&&cur.type!=='points'); // dot maps have no comparison
+ const marked=d=>!quiz.on&&(d.id===selected||(d.id===compare&&cur.type!=='points')); // dot maps have no comparison
  g.selectAll('.country')
   .attr('fill',d=>{if(cur.type==='points')return PT_BASE;const v=vals.get(d.id);return v==null?NODATA:colorScale(v)})
   .classed('sel',marked);
@@ -891,7 +902,7 @@ let addressT;
 function syncAddress(){
  clearTimeout(addressT);
  addressT=setTimeout(()=>{ // browsers limit how often the address may change, and a drag changes the year fast
-  if(!acted||playing||race.timer||mapLoading())return; // loading, Play and a race all end in another call
+  if(!acted||playing||race.timer||quiz.on||mapLoading())return; // loading, Play, a race and the game all end in another call
   history.replaceState(null,'',address()); document.title=mapTitle(cur); setCanonical();
  },300);
 }
@@ -923,7 +934,7 @@ narrow.addEventListener('change',()=>{placeSearch();if(chosen&&!cardShut)openCar
 let cardFrom=null, cardT, cardShut=false;
 const cardOpen=on=>{$('#detailCard').classList.toggle('open',on);document.body.classList.toggle('card-open',on)};
 function openCard(focus,scroll=true){
- if(!narrow.matches)return;
+ if(!narrow.matches||quiz.on)return;
  const card=$('#detailCard'), from=document.activeElement; cardShut=false; cardOpen(true); card.scrollTop=0; $('#tooltip').style.opacity=0;
  if(focus){if(from!==document.body&&!card.contains(from))cardFrom=from;card.focus({preventScroll:true})}
  if(!scroll)return;
@@ -946,6 +957,7 @@ $('#closeCard').onclick=closeCard;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&$('#detailCard').classList.contains('open'))closeCard()});
 // A visitor's own pick, from the map, the table or the search.
 function chooseCountry(iso,name,card=true){
+ if(quiz.on)return;
  if(iso===compare)compare=selected; // picked the other one of the pair: they trade places
  chosen=iso;selectCountry(iso,name,true);touched();if(race.on)drawRace();if(card&&!race.timer)openCard(true);
 }
@@ -958,6 +970,7 @@ function setCompare(iso){
  updateMap();renderCompare();touched();
 }
 function renderCompare(){
+ if(quiz.on)return;
  const box=$('#compare'), input=$('#compareWith'), india=view.id==='india', many=india?'states':'countries';
  box.hidden=cur.type==='points'; if(box.hidden)return; // dots belong to places on the map, not to countries
  $('#compareTitle').textContent=`⚖️ Compare two ${many}`;
@@ -1191,7 +1204,8 @@ function planRace(){
  const c=cache[cur.id]; Object.assign(race,p,{scale:numberScale(cur,d3.range(p.from,p.to+1).flatMap(y=>[...c[y].values()]))}); return true;
 }
 function raceButton(){
- $('.race').hidden=!race.on&&!racePlan(); $('#raceEnd').hidden=$('#raceBars').hidden=!race.on;
+ const can=race.on||!!racePlan(), game=!race.on&&view.id==='world';
+ $('.race').hidden=!can&&!game; $('#raceBtn').hidden=!can; $('#quizBtn').hidden=!game; $('#raceEnd').hidden=$('#raceBars').hidden=!race.on;
  $('#raceBtn').textContent=!race.on?'🏁 Start the race':race.timer?'Pause the race':year>=race.to?'Race again':'Carry on';
 }
 function raceYear(y){year=y;$('#yearSlider').value=y;$('#yearLabel').textContent=yl(y);applyYear(true)}
@@ -1248,6 +1262,103 @@ function drawRace(){
  }
  for(const el of old.values()){el.style.opacity=0;el.style.transform=at(n+.6);setTimeout(()=>{if(el.style.opacity==='0')el.remove()},500)}
 }
+/* ---------- guess the map ---------- */
+// Five world maps without their names, four answers each. While a question is open nothing on the
+// page, in the address or in what a screen reader reads says what the map is: loadDataset() and
+// applyYear() draw it and leave the rest of the page alone. It plays on the flat map, where the
+// whole pattern shows at once, in one set of colours, because a green map would say "forest".
+// Each line is a family of maps that look alike, so an answer never stands beside one of its own family.
+const QUIZ=[
+ ['gdpCap','internet','lifeExpect','medianAge','co2','fertility','urban','beer','wine','coffee'],
+ ['population','gdp','olympics','nobel','unesco'],
+ ['birds','mammals','reptiles','languages'],
+ ['forest','rainfall'],['volcanoes','peak'],['lakes','coastline'],['temperature'],['renewable'],['density'],['military'],['dino'],['tea'],['coffeeProd'],
+];
+const QUIZ_COLOR=d3.interpolateRgbBasis(['#4b3b86','#a2477f','#ff8a6b','#ffe9b0']), QUIZ_ROUNDS=5;
+// open: a question waits for its answer. left: maps not asked yet, so that games differ.
+// seen: this game's maps, and the one the visitor came from. was: how they left the page.
+const quiz={on:false,open:false,seq:0,n:0,score:0,ds:null,left:[],seen:[],was:null};
+const quizDraw=ids=>ids.splice(Math.floor(Math.random()*ids.length),1)[0];
+const quizButtons=(...list)=>$('#quizNext').replaceChildren(...list.map(([text,go,main])=>{const b=document.createElement('button');b.textContent=text;b.onclick=go;b.classList.toggle('main',!!main);return b}));
+const KEEP_SCROLL=['#datasetList','#catPills','#data .tablewrap']; // lists lose their place when they are put away
+function startQuiz(){
+ if(quiz.on||view.id!=='world'||!svg||mapLoading())return;
+ stopPlay(); stopRace(); if(spinGoal)gRot=[...spinGoal]; stopSpin();
+ quiz.was={ds:cur,picked,title:document.title,globe:globeView,gRot:[...gRot],globeK,zoom:d3.zoomTransform(svg.node()),card:$('#detailCard').classList.contains('open'),cardShut,y:scrollY,lists:KEEP_SCROLL.map(s=>[$(s).scrollTop,$(s).scrollLeft])};
+ closeCard(); quiz.on=true; document.body.classList.add('quizzing'); $('#quizHead').hidden=$('#quiz').hidden=false;
+ document.title='Guess the map | Maps Mania'; setGlobe(false); newGame();
+}
+function newGame(){
+ quiz.n=quiz.score=0; quiz.seen=[quiz.was.ds.id]; nextQuestion();
+}
+function nextQuestion(){quiz.n++;return ask()}
+async function ask(tries=2){
+ const all=QUIZ.flat(), fresh=ids=>ids.filter(id=>!quiz.seen.includes(id)), family=id=>QUIZ.find(f=>f.includes(id)), find=id=>DATASETS.find(d=>d.id===id), token=++quiz.seq;
+ quiz.left=fresh(quiz.left); if(!quiz.left.length)quiz.left=fresh(all); // every map has had its turn: start over
+ const id=quizDraw(quiz.left), wrong=[], rest=fresh(all).filter(x=>family(x)!==family(id)); quiz.seen.push(id);
+ while(wrong.length<3){const w=quizDraw(rest);if(!wrong.some(x=>family(x)===family(w)))wrong.push(w)}
+ quiz.ds=find(id); quiz.open=true; picked=null; $('#tooltip').style.opacity=0; svg.call(zoomBeh.transform,d3.zoomIdentity);
+ $('#quizN').textContent=`Map ${quiz.n} of ${QUIZ_ROUNDS}`; $('#quizQ').textContent='What does this map show?';
+ $('#quizOpts').replaceChildren(); $('#quizSay').textContent=''; quizButtons();
+ await loadDataset(quiz.ds); if(token!==quiz.seq)return; // they left, or went on
+ if(!drawnVals().length){ // it didn't load
+  if(tries)return ask(tries-1);
+  await leaveQuiz(); keepError=true; setStatus('⚠️ The game stopped because its next map could not load. '+RETRY); return;
+ }
+ $('#quizOpts').replaceChildren(...d3.shuffle([id,...wrong]).map(find).map(ds=>{const b=document.createElement('button');b.textContent=`${ds.icon} ${ds.label}`;b.dataset.id=ds.id;b.onclick=()=>answer(b);return b}));
+ $('#quizSay').textContent='Brighter means more. Hatched means no data.';
+ quizButtons(['Give me a hint',hint]); toQuestion();
+}
+function toQuestion(){
+ scrollBy({top:$('#quizHead').getBoundingClientRect().top-$('.nav').getBoundingClientRect().height-6,behavior:'instant'});
+ $('#quizQ').focus({preventScroll:true});
+}
+// Highest first, only the places drawn on the map.
+const drawnVals=()=>sortedVals().filter(x=>!OFF_MAP[x.iso]);
+const andList=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names.at(-1);
+function hint(){
+ const s=drawnVals(), top=s.slice(0,3).map(x=>x.name), tie=s[2].v===s[3].v;
+ $('#quizSay').textContent=`${tie?'Among the highest':'Highest'} on this map: ${andList(top)}.${s.at(-1).v===s.at(-2).v?'':` Lowest: ${s.at(-1).name}.`}`;
+}
+// "Kuwait is highest, with 84.6 years.", unless several places share the figure as shown.
+function highest(){
+ const show=v=>/^pct/.test(cur.fmt)?fmt(v):spoken(v), s=sortedVals(), v=show(s[0].v), same=s.filter(x=>show(x.v)===v);
+ if(same.length>3)return `${same.length} places share the highest figure, ${v}.`;
+ if(same.length>1)return `${andList(same.map(x=>x.name))} share the highest figure, ${v}.`;
+ return `${s[0].name} is highest, with ${v}${OFF_MAP[s[0].iso]?', but is too small to draw here':''}.`;
+}
+function answer(b){
+ if(!quiz.open)return; const ds=quiz.ds, right=b.dataset.id===ds.id, last=quiz.n===QUIZ_ROUNDS;
+ quiz.open=false; if(right)quiz.score++;
+ $$('#quizOpts button').forEach(x=>{
+  x.disabled=true; const mark=x.dataset.id===ds.id?'right':x===b?'wrong':''; if(!mark)return;
+  x.classList.add(mark); x.textContent=(mark==='right'?'✓ ':'✕ ')+x.textContent;
+ });
+ buildScale(); labelMap(); // now with the real figures
+ $('#quizSay').textContent=`${right?'Yes, it’s':'No, it’s'} ${ds.label}, ${isSeries(ds)?yl(year):ds.snapshot}. ${highest()}`;
+ quizButtons([last?'See your score':'Next map',last?endGame:nextQuestion,true],['Open this map',()=>leaveQuiz(true)]);
+ $('#quizNext button').focus({preventScroll:true});
+}
+function endGame(){
+ $('#quizN').textContent='The end'; $('#quizQ').textContent=`You got ${quiz.score} out of ${QUIZ_ROUNDS}`; $('#quizOpts').replaceChildren();
+ $('#quizSay').textContent=['That was a hard set. The next five are different maps.','You got one. The next five are different maps.','Two right. The next five are different maps.','More right than wrong. Well read.','Very good, only one missed.','All five. You can read a map.'][quiz.score];
+ quizButtons(['Play again',newGame,true]); toQuestion();
+}
+// Back to the page as they left it, or, with `open`, to the map of the question on show.
+async function leaveQuiz(open){
+ if(!quiz.on)return; const w=quiz.was, top=$('.mapwrap');
+ quiz.on=quiz.open=false; quiz.seq++; $('#tooltip').style.opacity=0;
+ document.body.classList.remove('quizzing'); $('#quizHead').hidden=$('#quiz').hidden=true; document.title=w.title;
+ picked=open?null:w.picked; gRot=w.gRot; globeK=w.globeK; setGlobe(w.globe); if(!w.globe)svg.call(zoomBeh.transform,w.zoom);
+ await loadDataset(open?quiz.ds:w.ds,!open);
+ KEEP_SCROLL.forEach((s,i)=>{if(!open||s!=='#datasetList')[$(s).scrollTop,$(s).scrollLeft]=w.lists[i]});
+ cardShut=w.cardShut; if(w.card&&!open)openCard(false,false);
+ if(open){touched();say(mapTitle(cur).replace(' | Maps Mania',''))}
+ scrollTo({top:open?scrollY+top.getBoundingClientRect().top-$('.nav').offsetHeight-4:w.y,behavior:'instant'});
+ $('#quizBtn').focus({preventScroll:true});
+}
+$('#quizBtn').onclick=startQuiz;
+$('#quizEnd').onclick=()=>leaveQuiz();
 /* ---------- World ⇄ India ---------- */
 // Switching rebuilds the map from the other view's shapes and dataset list.
 // `at` comes from the address: the dataset, year and place to open on.
