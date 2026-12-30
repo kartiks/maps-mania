@@ -97,7 +97,7 @@ footer{background:#0e2a22;color:#fff;padding:36px 28px;text-align:center;margin-
 /* ---------- guess the map ---------- */
 .quizzing :is(.nav nav,.cat-pills,.explorer>.sec-head,.datasets,.map-toolbar,#mapCtl,.map-legend-meta,.race,.timeline,.timeline-na,.toolbar-btns,#searchSlot,#sourceNote,#mapHint,.compare,.rankings,.detail,#data,#sources),.quizzing>footer{display:none!important}
 .quizzing .layout{grid-template-columns:minmax(0,820px);justify-content:center}
-.quizzing #map{min-height:0}.quizzing #map svg{max-height:max(150px,calc(100vh - 440px))} /* so that the answers are on the same screen */
+.quizzing #map{min-height:0}.quizzing #map svg{max-height:max(150px,calc(100vh - 475px))} /* so that the answers are on the same screen */
 #quizHead>div{display:flex;align-items:center;justify-content:space-between;font-weight:700}#quizQ{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:4px 0 10px}#quizQ:focus{outline:0} /* the focus is there for screen readers; it is not a control */
 #quizOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px}#quizOpts button{min-height:52px;font-size:16px}#quizHead button{min-height:44px;font-size:14px}
 :is(#quizHead,#quiz) button{padding:6px 14px;font-weight:700;line-height:1.2;cursor:pointer}#quizOpts button:disabled{cursor:default}
