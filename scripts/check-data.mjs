@@ -107,7 +107,7 @@ for (const d of DATASETS.filter(d => d.type === 'points')) {
 // ---------------------------------------------------------------- the game: maps of numbers, each in one family
 const asked = QUIZ.flat();
 if (new Set(asked).size !== asked.length) err('app.js QUIZ: a map is listed twice');
-if (QUIZ.length < 4) err('app.js QUIZ: four answers need four families');
+if (QUIZ.length < 9) err('app.js QUIZ: a game can use up five small families, and its last question needs four more');
 for (const id of asked) {
   const d = byId[id];
   if (!d) err(`app.js QUIZ: no world dataset "${id}"`);

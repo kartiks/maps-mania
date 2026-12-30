@@ -516,7 +516,7 @@ const yearAfterRefresh=(mn,mx)=>playing||race.on?Math.min(Math.max(year,mn),mx):
 async function revalidate(ds){
  if(revalidated.has(ds.id)||revalidating.has(ds.id))return;
  revalidated.add(ds.id);
- const isCur=()=>cur.id===ds.id;
+ const isCur=()=>cur.id===ds.id&&!quiz.on;
  const label=()=>`📦 saved record${recordMeta[ds.id]?.fetchedAt?' · '+recordMeta[ds.id].fetchedAt.slice(0,10):''}`;
  const stored=readStored(WB_KEY+ds.id), age=Date.now()-Date.parse(stored?.checkedAt||0);
  if(age<CHECK_EVERY){setDsStatus(ds,`${label()} · checked World Bank ${ago(age)}`);return}
@@ -1269,34 +1269,33 @@ function drawRace(){
 // whole pattern shows at once, in one set of colours, because a green map would say "forest".
 // Each line is a family of maps that look alike, so an answer never stands beside one of its own family.
 const QUIZ=[
- ['gdpCap','internet','lifeExpect','medianAge','co2','fertility','urban','beer','wine','coffee'],
- ['population','gdp','olympics','nobel','unesco'],
- ['birds','mammals','reptiles','languages'],
- ['forest','rainfall'],['volcanoes','peak'],['lakes','coastline'],['temperature'],['renewable'],['density'],['military'],['dino'],['tea'],['coffeeProd'],
+ ['gdpCap','internet','lifeExpect','medianAge','co2','fertility','renewable','urban','beer','wine','coffee'],
+ ['population','gdp','olympics','nobel','unesco','birds','mammals','reptiles','languages','lakes','coastline'],
+ ['forest','rainfall'],['volcanoes','peak'],['temperature'],['density'],['dino'],['tea'],['coffeeProd'],
 ];
 const QUIZ_COLOR=d3.interpolateRgbBasis(['#4b3b86','#a2477f','#ff8a6b','#ffe9b0']), QUIZ_ROUNDS=5;
 // open: a question waits for its answer. left: maps not asked yet, so that games differ.
-// seen: this game's maps, and the one the visitor came from. was: how they left the page.
-const quiz={on:false,open:false,seq:0,n:0,score:0,ds:null,left:[],seen:[],was:null};
+// seen: this game's maps, and the one the visitor came from. last: the game's before it. was: how they left the page.
+const quiz={on:false,open:false,seq:0,n:0,score:0,ds:null,left:[],seen:[],last:[],was:null};
 const quizDraw=ids=>ids.splice(Math.floor(Math.random()*ids.length),1)[0];
 const quizButtons=(...list)=>$('#quizNext').replaceChildren(...list.map(([text,go,main])=>{const b=document.createElement('button');b.textContent=text;b.onclick=go;b.classList.toggle('main',!!main);return b}));
 const KEEP_SCROLL=['#datasetList','#catPills','#data .tablewrap']; // lists lose their place when they are put away
 function startQuiz(){
  if(quiz.on||view.id!=='world'||!svg||mapLoading())return;
  stopPlay(); stopRace(); if(spinGoal)gRot=[...spinGoal]; stopSpin();
- quiz.was={ds:cur,picked,title:document.title,globe:globeView,gRot:[...gRot],globeK,zoom:d3.zoomTransform(svg.node()),card:$('#detailCard').classList.contains('open'),cardShut,y:scrollY,lists:KEEP_SCROLL.map(s=>[$(s).scrollTop,$(s).scrollLeft])};
+ quiz.was={ds:cur,picked,title:document.title,globe:globeView,gRot:[...gRot],globeK,zoom:d3.zoomTransform(svg.node()),card:$('#detailCard').classList.contains('open'),cardY:$('#detailCard').scrollTop,cardShut,y:scrollY,lists:KEEP_SCROLL.map(s=>[$(s).scrollTop,$(s).scrollLeft])};
  closeCard(); quiz.on=true; document.body.classList.add('quizzing'); $('#quizHead').hidden=$('#quiz').hidden=false;
  document.title='Guess the map | Maps Mania'; setGlobe(false); newGame();
 }
 function newGame(){
- quiz.n=quiz.score=0; quiz.seen=[quiz.was.ds.id]; nextQuestion();
+ quiz.n=quiz.score=0; quiz.last=quiz.seen; quiz.seen=[quiz.was.ds.id]; nextQuestion();
 }
 function nextQuestion(){quiz.n++;return ask()}
 async function ask(tries=2){
  const all=QUIZ.flat(), fresh=ids=>ids.filter(id=>!quiz.seen.includes(id)), family=id=>QUIZ.find(f=>f.includes(id)), find=id=>DATASETS.find(d=>d.id===id), token=++quiz.seq;
- quiz.left=fresh(quiz.left); if(!quiz.left.length)quiz.left=fresh(all); // every map has had its turn: start over
- const id=quizDraw(quiz.left), wrong=[], rest=fresh(all).filter(x=>family(x)!==family(id)); quiz.seen.push(id);
- while(wrong.length<3){const w=quizDraw(rest);if(!wrong.some(x=>family(x)===family(w)))wrong.push(w)}
+ quiz.left=fresh(quiz.left); if(!quiz.left.length)quiz.left=fresh(all).filter(id=>!quiz.last.includes(id)); // every map has had its turn: start over
+ const id=quizDraw(quiz.left), wrong=[], other=x=>family(x)!==family(id); let rest=fresh(all).filter(other); quiz.seen.push(id);
+ while(wrong.length<3){if(!rest.length)rest=all.filter(other);const w=quizDraw(rest);if(!wrong.some(x=>family(x)===family(w)))wrong.push(w)}
  quiz.ds=find(id); quiz.open=true; picked=null; $('#tooltip').style.opacity=0; svg.call(zoomBeh.transform,d3.zoomIdentity);
  $('#quizN').textContent=`Map ${quiz.n} of ${QUIZ_ROUNDS}`; $('#quizQ').textContent='What does this map show?';
  $('#quizOpts').replaceChildren(); $('#quizSay').textContent=''; quizButtons();
@@ -1313,19 +1312,18 @@ function toQuestion(){
  scrollBy({top:$('#quizHead').getBoundingClientRect().top-$('.nav').getBoundingClientRect().height-6,behavior:'instant'});
  $('#quizQ').focus({preventScroll:true});
 }
-// Highest first, only the places drawn on the map.
-const drawnVals=()=>sortedVals().filter(x=>!OFF_MAP[x.iso]);
-const andList=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names.at(-1);
+// Highest first, only the places that can be seen on the map: Bermuda and Malta are drawn, but as less than a dot.
+const drawnVals=()=>sortedVals().filter(x=>!OFF_MAP[x.iso]&&!['BMU','MLT'].includes(x.iso));
 function hint(){
  const s=drawnVals(), top=s.slice(0,3).map(x=>x.name), tie=s[2].v===s[3].v;
- $('#quizSay').textContent=`${tie?'Among the highest':'Highest'} on this map: ${andList(top)}.${s.at(-1).v===s.at(-2).v?'':` Lowest: ${s.at(-1).name}.`}`;
+ $('#quizSay').textContent=`${tie?'Among the highest':'Highest'} on this map: ${top.join(', ')}.${s.at(-1).v===s.at(-2).v?'':` Lowest: ${s.at(-1).name}.`}`;
 }
-// "Kuwait is highest, with 84.6 years.", unless several places share the figure as shown.
+// "Highest: China, Nepal, 8,849 m." Many curated lists are rounded, and say so in their source.
 function highest(){
- const show=v=>/^pct/.test(cur.fmt)?fmt(v):spoken(v), s=sortedVals(), v=show(s[0].v), same=s.filter(x=>show(x.v)===v);
+ const s=sortedVals(), same=s.filter(x=>x.v===s[0].v), about=/rounded/.test(cur.source)?'about ':'';
+ const v=about?about+spoken(s[0].v).replace('.0 ',' '):/^pct/.test(cur.fmt)?fmt(s[0].v):spoken(s[0].v).replace(/^\d{4,}/,n=>d3.format(',')(n));
  if(same.length>3)return `${same.length} places share the highest figure, ${v}.`;
- if(same.length>1)return `${andList(same.map(x=>x.name))} share the highest figure, ${v}.`;
- return `${s[0].name} is highest, with ${v}${OFF_MAP[s[0].iso]?', but is too small to draw here':''}.`;
+ return `Highest: ${same.map(x=>x.name+(OFF_MAP[x.iso]?' (too small to draw here)':'')).join(', ')}, ${v}.`;
 }
 function answer(b){
  if(!quiz.open)return; const ds=quiz.ds, right=b.dataset.id===ds.id, last=quiz.n===QUIZ_ROUNDS;
@@ -1335,13 +1333,13 @@ function answer(b){
   x.classList.add(mark); x.textContent=(mark==='right'?'✓ ':'✕ ')+x.textContent;
  });
  buildScale(); labelMap(); // now with the real figures
- $('#quizSay').textContent=`${right?'Yes, it’s':'No, it’s'} ${ds.label}, ${isSeries(ds)?yl(year):ds.snapshot}. ${highest()}`;
+ $('#quizSay').textContent=`${right?'Yes, it’s':'No, it’s'} ${ds.label}${isSeries(ds)?` (${yl(year)})`:''}. ${highest()}`; // a snapshot's year is its source's, not always the figures'
  quizButtons([last?'See your score':'Next map',last?endGame:nextQuestion,true],['Open this map',()=>leaveQuiz(true)]);
- $('#quizNext button').focus({preventScroll:true});
+ const next=$('#quizNext button'); next.setAttribute('aria-describedby','quizSay'); next.focus({preventScroll:true}); // the focus can cut the result short
 }
 function endGame(){
  $('#quizN').textContent='The end'; $('#quizQ').textContent=`You got ${quiz.score} out of ${QUIZ_ROUNDS}`; $('#quizOpts').replaceChildren();
- $('#quizSay').textContent=['That was a hard set. The next five are different maps.','You got one. The next five are different maps.','Two right. The next five are different maps.','More right than wrong. Well read.','Very good, only one missed.','All five. You can read a map.'][quiz.score];
+ $('#quizSay').textContent=['That was a hard set. Play again for five more maps.','One right. Play again for five more maps.','Two right. Play again for five more maps.','More right than wrong. Well read.','Very good, only one missed.','All five. You can read a map.'][quiz.score];
  quizButtons(['Play again',newGame,true]); toQuestion();
 }
 // Back to the page as they left it, or, with `open`, to the map of the question on show.
@@ -1350,9 +1348,9 @@ async function leaveQuiz(open){
  quiz.on=quiz.open=false; quiz.seq++; $('#tooltip').style.opacity=0;
  document.body.classList.remove('quizzing'); $('#quizHead').hidden=$('#quiz').hidden=true; document.title=w.title;
  picked=open?null:w.picked; gRot=w.gRot; globeK=w.globeK; setGlobe(w.globe); if(!w.globe)svg.call(zoomBeh.transform,w.zoom);
- await loadDataset(open?quiz.ds:w.ds,!open);
+ const load=loadDataset(open?quiz.ds:w.ds,!open), token=loadSeq; await load; if(token!==loadSeq)return; // they have gone on to another map
  KEEP_SCROLL.forEach((s,i)=>{if(!open||s!=='#datasetList')[$(s).scrollTop,$(s).scrollLeft]=w.lists[i]});
- cardShut=w.cardShut; if(w.card&&!open)openCard(false,false);
+ cardShut=w.cardShut; if(w.card&&!open){openCard(false,false);$('#detailCard').scrollTop=w.cardY}
  if(open){touched();say(mapTitle(cur).replace(' | Maps Mania',''))}
  scrollTo({top:open?scrollY+top.getBoundingClientRect().top-$('.nav').offsetHeight-4:w.y,behavior:'instant'});
  $('#quizBtn').focus({preventScroll:true});
